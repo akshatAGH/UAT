@@ -47,42 +47,31 @@ public class PurchaseOrderController implements BaseController {
     private MassagesUtil massagesUtil;
 
     /**
-     * Pre-fills a Purchase Order DTO from an existing Inventory Requisition.
-     * Use this to populate the create-PO form on the frontend.
+     * Retrieve all Purchase Orders with optional pagination, keyword search, and date filters.
      *
-     * @param requisitionId the requisition group ID (e.g. "REQ-2026-001")
-     * @return pre-filled (unsaved) PurchaseOrderDTO with items from the requisition
-     * @apiNote {@code GET /api/v1/mill-mitra/inventory/purchase-orders/build-from-requisition?requisitionId=REQ-001}
-     */
-    @GetMapping("/build-from-requisition")
-    public ResponseEntity<Object> buildFromRequisition(
-            @RequestParam(name = "requisitionId") String requisitionId) throws EntityNotFoundException {
-
-        GlobalResponse<Object> response = new GlobalResponse<>();
-        response.setStatus(HttpStatus.OK.value());
-        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
-        response.setData(purchaseOrderService.buildFromRequisition(requisitionId));
-        return ResponseEntity.ok(response);
-    }
-
-    /**
-     * Retrieve all Purchase Orders with optional pagination and keyword search.
-     *
-     * @param page   0-based page number (default 0)
-     * @param size   page size; 0 = no pagination
-     * @param search optional keyword (invoice number, requisition ID, supplier name)
+     * @param page     0-based page number (default 0)
+     * @param size     page size; 0 = no pagination
+     * @param search   optional keyword (invoice number, requisition ID, supplier name)
+     * @param date     optional exact date filter (yyyy-MM-dd)
+     * @param fromDate optional range start date (yyyy-MM-dd)
+     * @param toDate   optional range end date (yyyy-MM-dd)
+     * @param status   optional status filter (e.g. ACTIVE, IN_ACTIVE)
      * @apiNote {@code GET /api/v1/mill-mitra/inventory/purchase-orders/get}
      */
     @GetMapping("/get")
     public ResponseEntity<Object> getAll(
             @RequestParam(name = "page", defaultValue = "0", required = false) int page,
             @RequestParam(name = "size", defaultValue = "0", required = false) int size,
-            @RequestParam(name = "search", required = false) String search) {
+            @RequestParam(name = "search", required = false) String search,
+            @RequestParam(name = "date", required = false) String date,
+            @RequestParam(name = "fromDate", required = false) String fromDate,
+            @RequestParam(name = "toDate", required = false) String toDate,
+            @RequestParam(name = "status", required = false) String status) {
 
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
-        response.setData(purchaseOrderService.getAllPurchaseOrders(page, size, search));
+        response.setData(purchaseOrderService.getAllPurchaseOrders(page, size, search, date, fromDate, toDate, status));
         return ResponseEntity.ok(response);
     }
 

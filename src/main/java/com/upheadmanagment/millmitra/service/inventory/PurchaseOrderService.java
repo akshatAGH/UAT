@@ -34,6 +34,7 @@ import org.springframework.util.StringUtils;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -58,53 +59,6 @@ public class PurchaseOrderService extends BaseService {
     @Autowired
     private ModelMapper modelMapper;
 
-    // ────────────────────────────────────────────────────────────────────────
-    // Pre-fill helper — load requisition items as a PO template
-    // ────────────────────────────────────────────────────────────────────────
-
-    /**
-     * Loads all approved InventoryRequest lines for a given requisitionId
-     * and returns a pre-filled PurchaseOrderDTO ready for the frontend to
-     * show in the "create PO" form.
-     *
-     * @param requisitionId the requisition group ID
-     * @return pre-filled PurchaseOrderDTO (id is null — not yet saved)
-     */
-    public PurchaseOrderDTO buildFromRequisition(String requisitionId) throws EntityNotFoundException {
-        log.info("Building PO template from requisitionId: {}", requisitionId);
-
-        List<InventoryRequest> requests = inventoryRequestRepo
-                .findAllByRequisitionID(requisitionId);
-
-        if (requests.isEmpty()) {
-            throw new EntityNotFoundException("No requisition items found for ID: " + requisitionId);
-        }
-
-        List<PurchaseOrderItemDTO> itemDTOs = requests.stream()
-                .map(req -> {
-                    PurchaseOrderItemDTO item = new PurchaseOrderItemDTO();
-                    item.setInventoryRequestId(req.getId());
-                    item.setRequisitionID(req.getRequisitionID());
-                    item.setQuantity(req.getQuantity());
-                    item.setQuantityUnit(req.getQuantityType() != null
-                            ? req.getQuantityType().name() : null);
-                    if (req.getInventory() != null) {
-                        item.setInventoryId(req.getInventory().getId());
-                        item.setInventoryName(req.getInventory().getName());
-                        item.setStockKeepingUnit(req.getInventory().getStockKeepingUnit());
-                    }
-                    return item;
-                })
-                .collect(Collectors.toList());
-
-        PurchaseOrderDTO dto = new PurchaseOrderDTO();
-        dto.setRequisitionId(requisitionId);
-        dto.setSgstPercentage(BigDecimal.ZERO);
-        dto.setCgstPercentage(BigDecimal.ZERO);
-        dto.setStatus(InventoryEnums.PurchaseOrderStatus.DRAFT);
-        dto.setItems(itemDTOs);
-        return dto;
-    }
 
     // ────────────────────────────────────────────────────────────────────────
     // Create
@@ -170,14 +124,28 @@ public class PurchaseOrderService extends BaseService {
     // Read
     // ────────────────────────────────────────────────────────────────────────
 
-    public Object getAllPurchaseOrders(int page, int size, String search) {
-        log.info("Fetching purchase orders — page: {}, size: {}, search: {}", page, size, search);
+    public Object getAllPurchaseOrders(int page, int size, String search,
+                                       String date, String fromDate, String toDate, String status) {
+        log.info("Fetching purchase orders — page: {}, size: {}, search: {}, date: {}, fromDate: {}, toDate: {}, status: {}",
+                page, size, search, date, fromDate, toDate, status);
+
+        String searchParam = StringUtils.hasText(search) ? search : null;
+        LocalDate dateParam = StringUtils.hasText(date) ? LocalDate.parse(date) : null;
+        LocalDate fromDateParam = StringUtils.hasText(fromDate) ? LocalDate.parse(fromDate) : null;
+        LocalDate toDateParam = StringUtils.hasText(toDate) ? LocalDate.parse(toDate) : null;
+        InventoryEnums.PurchaseOrderStatus statusParam = null;
+        if (StringUtils.hasText(status)) {
+            try {
+                statusParam = InventoryEnums.PurchaseOrderStatus.valueOf(status.toUpperCase());
+            } catch (IllegalArgumentException e) {
+                log.warn("Invalid status filter value: {}", status);
+            }
+        }
 
         if (size > 0) {
             Pageable pageable = PageRequest.of(page, size);
-            Page<PurchaseOrder> pageResult = StringUtils.hasText(search)
-                    ? purchaseOrderRepo.searchAllByDeletedFalse(search, pageable)
-                    : purchaseOrderRepo.findAllByDeletedFalse(pageable);
+            Page<PurchaseOrder> pageResult = purchaseOrderRepo.filterAllByDeletedFalse(
+                    searchParam, dateParam, fromDateParam, toDateParam, statusParam, pageable);
 
             List<PurchaseOrderDTO> content = pageResult.getContent().stream()
                     .map(this::toDTO).collect(Collectors.toList());
@@ -188,10 +156,8 @@ public class PurchaseOrderService extends BaseService {
                             pageResult.getTotalPages()));
         }
 
-        List<PurchaseOrder> list = StringUtils.hasText(search)
-                ? purchaseOrderRepo.searchAllByDeletedFalse(search)
-                : purchaseOrderRepo.findAllByDeletedFalse();
-
+        List<PurchaseOrder> list = purchaseOrderRepo.filterAllByDeletedFalse(
+                searchParam, dateParam, fromDateParam, toDateParam, statusParam);
         return list.stream().map(this::toDTO).collect(Collectors.toList());
     }
 

@@ -40,16 +40,47 @@ public interface PurchaseOrderRepo extends JpaRepository<PurchaseOrder, Long> {
 
     List<PurchaseOrder> findAllByOrderDateBetweenAndDeletedFalse(LocalDate from, LocalDate to);
 
-    @Query("SELECT po FROM PurchaseOrder po WHERE po.deleted = false AND (" +
-            "LOWER(po.invoiceNumber) LIKE LOWER(CONCAT('%', :search, '%')) OR " +
-            "LOWER(po.requisitionId) LIKE LOWER(CONCAT('%', :search, '%')) OR " +
-            "LOWER(po.supplier.name) LIKE LOWER(CONCAT('%', :search, '%')))")
-    List<PurchaseOrder> searchAllByDeletedFalse(@Param("search") String search);
+    @Query("SELECT po FROM PurchaseOrder po WHERE po.deleted = false " +
+            "AND (:search IS NULL OR (" +
+            "    LOWER(po.invoiceNumber) LIKE LOWER(CONCAT('%', :search, '%')) OR " +
+            "    LOWER(po.requisitionId) LIKE LOWER(CONCAT('%', :search, '%')) OR " +
+            "    LOWER(po.supplier.name) LIKE LOWER(CONCAT('%', :search, '%')))) " +
+            "AND (:date IS NULL OR po.orderDate = :date) " +
+            "AND (:fromDate IS NULL OR po.orderDate >= :fromDate) " +
+            "AND (:toDate IS NULL OR po.orderDate <= :toDate) " +
+            "AND (:status IS NULL OR po.status = :status) " +
+            "ORDER BY po.createdAt DESC")
+    List<PurchaseOrder> filterAllByDeletedFalse(
+            @Param("search") String search,
+            @Param("date") LocalDate date,
+            @Param("fromDate") LocalDate fromDate,
+            @Param("toDate") LocalDate toDate,
+            @Param("status") InventoryEnums.PurchaseOrderStatus status);
 
-    @Query("SELECT po FROM PurchaseOrder po WHERE po.deleted = false AND (" +
-            "LOWER(po.invoiceNumber) LIKE LOWER(CONCAT('%', :search, '%')) OR " +
-            "LOWER(po.requisitionId) LIKE LOWER(CONCAT('%', :search, '%')) OR " +
-            "LOWER(po.supplier.name) LIKE LOWER(CONCAT('%', :search, '%')))")
-    Page<PurchaseOrder> searchAllByDeletedFalse(@Param("search") String search, Pageable pageable);
+    @Query(value = "SELECT po FROM PurchaseOrder po WHERE po.deleted = false " +
+            "AND (:search IS NULL OR (" +
+            "    LOWER(po.invoiceNumber) LIKE LOWER(CONCAT('%', :search, '%')) OR " +
+            "    LOWER(po.requisitionId) LIKE LOWER(CONCAT('%', :search, '%')) OR " +
+            "    LOWER(po.supplier.name) LIKE LOWER(CONCAT('%', :search, '%')))) " +
+            "AND (:date IS NULL OR po.orderDate = :date) " +
+            "AND (:fromDate IS NULL OR po.orderDate >= :fromDate) " +
+            "AND (:toDate IS NULL OR po.orderDate <= :toDate) " +
+            "AND (:status IS NULL OR po.status = :status)",
+            countQuery = "SELECT COUNT(po) FROM PurchaseOrder po WHERE po.deleted = false " +
+            "AND (:search IS NULL OR (" +
+            "    LOWER(po.invoiceNumber) LIKE LOWER(CONCAT('%', :search, '%')) OR " +
+            "    LOWER(po.requisitionId) LIKE LOWER(CONCAT('%', :search, '%')) OR " +
+            "    LOWER(po.supplier.name) LIKE LOWER(CONCAT('%', :search, '%')))) " +
+            "AND (:date IS NULL OR po.orderDate = :date) " +
+            "AND (:fromDate IS NULL OR po.orderDate >= :fromDate) " +
+            "AND (:toDate IS NULL OR po.orderDate <= :toDate) " +
+            "AND (:status IS NULL OR po.status = :status)")
+    Page<PurchaseOrder> filterAllByDeletedFalse(
+            @Param("search") String search,
+            @Param("date") LocalDate date,
+            @Param("fromDate") LocalDate fromDate,
+            @Param("toDate") LocalDate toDate,
+            @Param("status") InventoryEnums.PurchaseOrderStatus status,
+            Pageable pageable);
 }
 
