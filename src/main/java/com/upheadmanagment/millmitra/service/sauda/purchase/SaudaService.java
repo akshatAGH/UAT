@@ -19,6 +19,8 @@ import com.upheadmanagment.millmitra.dto.request_response.notification.PurchaseC
 import com.upheadmanagment.millmitra.dto.request_response.notification.PurchaseNegotiateInformation;
 import com.upheadmanagment.millmitra.dto.request_response.sauda.purchase.BhaavBookDTO;
 import com.upheadmanagment.millmitra.dto.request_response.sauda.purchase.BhaavResponseDTO;
+import com.upheadmanagment.millmitra.dto.request_response.sauda.purchase.PurchaseExecutiveTransactionViewDTO;
+import com.upheadmanagment.millmitra.dto.request_response.sauda.purchase.SaudaBookDTO;
 import com.upheadmanagment.millmitra.dto.request_response.sauda.purchase.SaudaTermDTO;
 import com.upheadmanagment.millmitra.dto.request_response.sauda.record.AllSaudaReport;
 import com.upheadmanagment.millmitra.dto.request_response.setting.purchase.StateDTO;
@@ -45,6 +47,7 @@ import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.repository.auth.UserRepo;
 import com.upheadmanagment.millmitra.repository.contactmanagement.BrokerRepo;
 import com.upheadmanagment.millmitra.repository.contactmanagement.PartyRepo;
+import com.upheadmanagment.millmitra.repository.inward.InboundDetailsRepo;
 import com.upheadmanagment.millmitra.repository.prices.PriceBookRepo;
 import com.upheadmanagment.millmitra.repository.sauda.purchase.*;
 import com.upheadmanagment.millmitra.repository.setting.DeliveryDateRepo;
@@ -137,6 +140,8 @@ public class SaudaService extends BaseService {
     private FirebaseService firebaseService;
     @Autowired
     private ObjectMapper objectMapper;
+    @Autowired
+    private InboundDetailsRepo inboundDetailsRepo;
 
     private static String generateRandomString(Long length) {
         String ALPHABETIC_CHARACTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
@@ -934,6 +939,51 @@ public class SaudaService extends BaseService {
                 log.error("Error occur while processing sauda book", e);
                 return DeliveryTrackingDTO.builder().saudaBookDTO(this.mapToSaudaBookEntity(s)).trafficColor(TrafficColor.GREEN).build();
             }
+        }).toList();
+    }
+
+    public List<PurchaseExecutiveTransactionViewDTO> getPurchaseExecutiveTransactions(LocalDateTime fromDate, LocalDateTime toDate) {
+        List<SaudaBookDTO> transactions = getAllSauda(fromDate, toDate, null).stream()
+                .map(DeliveryTrackingDTO::getSaudaBookDTO)
+                .filter(Objects::nonNull)
+                .toList();
+
+        List<Long> saudaBookIds = transactions.stream()
+                .map(SaudaBookDTO::getId)
+                .filter(Objects::nonNull)
+                .toList();
+
+        Map<Long, BigDecimal> deliveredTonnageBySauda = saudaBookIds.isEmpty()
+                ? Map.of()
+                : inboundDetailsRepo.sumDeliveredWeightBySaudaIds(saudaBookIds).stream()
+                .collect(Collectors.toMap(
+                        InboundDetailsRepo.SaudaDeliveredWeightInfo::getSaudaId,
+                        item -> Objects.requireNonNullElse(item.getDeliveredWeight(), BigDecimal.ZERO)
+                ));
+
+        return transactions.stream().map(saudaBook -> {
+            int deliveredTruck = Math.max(saudaBook.getTruckDelivered(), 0);
+            int remainingTruck = Math.max(saudaBook.getTruck() - deliveredTruck, 0);
+
+            BigDecimal totalTonnage = Objects.requireNonNullElse(saudaBook.getQuantity(), BigDecimal.ZERO);
+            BigDecimal deliveredTonnage = deliveredTonnageBySauda.getOrDefault(saudaBook.getId(), BigDecimal.ZERO);
+            BigDecimal remainingTonnage = totalTonnage.subtract(deliveredTonnage);
+            if (remainingTonnage.compareTo(BigDecimal.ZERO) < 0) {
+                remainingTonnage = BigDecimal.ZERO;
+            }
+
+            return PurchaseExecutiveTransactionViewDTO.builder()
+                    .saudaBookId(saudaBook.getId())
+                    .dealName(Objects.requireNonNullElse(saudaBook.getSaudaId(), "--"))
+                    .saudaId(saudaBook.getSaudaId())
+                    .totalTruck(saudaBook.getTruck())
+                    .deliveredTruck(deliveredTruck)
+                    .remainingTruckBalance(remainingTruck)
+                    .totalQuantityTonnage(totalTonnage)
+                    .deliveredQuantityTonnage(deliveredTonnage)
+                    .remainingQuantityTonnage(remainingTonnage)
+                    .transactionDetails(saudaBook)
+                    .build();
         }).toList();
     }
 
