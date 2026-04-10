@@ -13,6 +13,8 @@ import com.upheadmanagment.millmitra.dto.request_response.GlobalResponse;
 import com.upheadmanagment.millmitra.dto.request_response.notification.PurchaseCallBackRequest;
 import com.upheadmanagment.millmitra.dto.request_response.sauda.purchase.BhaavBookDTO;
 import com.upheadmanagment.millmitra.dto.request_response.sauda.purchase.BhaavResponseDTO;
+import com.upheadmanagment.millmitra.dto.request_response.sauda.purchase.PurchaseExecutiveTransactionViewDTO;
+import com.upheadmanagment.millmitra.dto.request_response.sauda.purchase.SaudaBookDTO;
 import com.upheadmanagment.millmitra.enums.global.ResponseStatus;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
@@ -27,6 +29,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 @RestController
 @RequestMapping(BaseController.BASE_URL + "/sauda")
@@ -381,6 +384,27 @@ public class SaudaController {
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
         response.setData(saudaService.getAllSauda(fromDate, toDate, null));
+        return new ResponseEntity<>(response, HttpStatus.OK);
+    }
+
+    @GetMapping("/purchase-executive/pending-transactions-ui")
+    @TrackFeature("PURCHASE_EXECUTIVE_PENDING_TRANSACTIONS_UI")
+    public ResponseEntity<Object> purchaseExecutivePendingTransactions(@RequestParam(name = "from-date", required = false) LocalDateTime fromDate,
+                                                                       @RequestParam(name = "to-date", required = false) LocalDateTime toDate) {
+        GlobalResponse<List<PurchaseExecutiveTransactionViewDTO>> response = new GlobalResponse<>();
+        response.setStatus(HttpStatus.OK.value());
+        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+        response.setData(saudaService.getPurchaseExecutiveTransactions(fromDate, toDate));
+        return new ResponseEntity<>(response, HttpStatus.OK);
+    }
+
+    @PutMapping("/deal/edit")
+    @TrackFeature("PURCHASE_EDIT_DEAL")
+    public ResponseEntity<Object> editDeal(@RequestBody SaudaBookDTO requestDTO) throws EntityNotFoundException, InvalidArgumentException {
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        response.setStatus(HttpStatus.OK.value());
+        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+        response.setData(saudaService.editDeal(requestDTO));
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 

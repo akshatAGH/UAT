@@ -414,6 +414,9 @@ public class InventoryService extends BaseService {
     public InventoryDTO createInventory(InventoryDTO inventoryDTO) {
         Inventory inventory = modelMapper.map(inventoryDTO, Inventory.class);
         inventory.setCategory(StringUtils.capitalize(inventory.getCategory()).trim());
+        if (!StringUtils.hasText(inventory.getHsnCode())) {
+            inventory.setHsnCode("1000001");
+        }
         Inventory newInventory = inventoryRepo.saveAndFlush(inventory);
 
         // Create stock report for each mill
@@ -447,6 +450,9 @@ public class InventoryService extends BaseService {
         inventoryDTOList.forEach(inventoryDTO -> {
             try {
                 Inventory inventory = modelMapper.map(inventoryDTO, Inventory.class);
+                if (!StringUtils.hasText(inventory.getHsnCode())) {
+                    inventory.setHsnCode("1000001");
+                }
                 Inventory newInventory = inventoryRepo.save(inventory);
 
                 // Create stock report for each mill
@@ -493,6 +499,7 @@ public class InventoryService extends BaseService {
         PartialUpdateUtil.updateIfNotNull(inventoryDTO.getMake(), inventory::setMake);
         PartialUpdateUtil.updateIfNotNull(inventoryDTO.getMakeHindi(), inventory::setMakeHindi);
         PartialUpdateUtil.updateIfNotNull(inventoryDTO.getQuantityType(), inventory::setQuantityType);
+        PartialUpdateUtil.updateIfNotNull(inventoryDTO.getHsnCode(), inventory::setHsnCode);
 
         return mapFromInventoryEntity(inventoryRepo.save(inventory));
     }

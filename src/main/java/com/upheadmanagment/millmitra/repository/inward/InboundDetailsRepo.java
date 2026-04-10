@@ -17,12 +17,19 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
 @Repository
 public interface InboundDetailsRepo extends JpaRepository<InboundDetails, Long> {
+
+    interface SaudaDeliveredWeightInfo {
+        Long getSaudaId();
+
+        BigDecimal getDeliveredWeight();
+    }
 
     @Query(value = """
                 SELECT new com.upheadmanagment.millmitra.repository.helper.InboundInfoWithClaim(
@@ -346,4 +353,14 @@ public interface InboundDetailsRepo extends JpaRepository<InboundDetails, Long> 
     long countInvoicesInFinancialYear(
             @Param("fromDate") LocalDateTime fromDate,
             @Param("toDate") LocalDateTime toDate);
+
+    @Query("""
+            select b.saudaId as saudaId,
+                   coalesce(sum(b.finalWeight), 0) as deliveredWeight
+            from InboundDetails b
+            where b.deleted = false
+              and b.saudaId in :saudaIds
+            group by b.saudaId
+            """)
+    List<SaudaDeliveredWeightInfo> sumDeliveredWeightBySaudaIds(@Param("saudaIds") List<Long> saudaIds);
 }

@@ -72,5 +72,14 @@ public class SaudaBookDTO extends BaseDTO {
     private SaudaStatus status;
     private int truckDelivered;
 
+    // Request helper fields for deal edit API using existing DTO.
+    private Long saudaBookId;
+    @JsonSerialize(using = BigDecimalToIntegerSerializer.class)
+    private BigDecimal dealPrice;
+    private Integer truckCount;
+    @JsonSerialize(using = BigDecimalToIntegerSerializer.class)
+    private BigDecimal negotiatedPrice;
+    private Integer negotiatedTruckCount;
+
     private SaudaTermDTO saudaTerm;
 }

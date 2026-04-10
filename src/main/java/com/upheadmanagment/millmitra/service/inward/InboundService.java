@@ -24,10 +24,7 @@ import com.upheadmanagment.millmitra.dto.request_response.tally.TallyPurchaseVou
 import com.upheadmanagment.millmitra.entity.contactmanagement.Broker;
 import com.upheadmanagment.millmitra.entity.contactmanagement.Party;
 import com.upheadmanagment.millmitra.entity.inventory.Godown;
-import com.upheadmanagment.millmitra.entity.inward.InboundDetails;
-import com.upheadmanagment.millmitra.entity.inward.InwardWeight;
-import com.upheadmanagment.millmitra.entity.inward.Shipment;
-import com.upheadmanagment.millmitra.entity.inward.UnloadingReport;
+import com.upheadmanagment.millmitra.entity.inward.*;
 import com.upheadmanagment.millmitra.entity.inward.qc.QCClaim;
 import com.upheadmanagment.millmitra.entity.inward.qc.QualityCheckReport;
 import com.upheadmanagment.millmitra.entity.sauda.purchase.SaudaBook;
@@ -117,6 +114,8 @@ public class InboundService extends BaseService {
     private GodownRepo godownRepo;
     @Autowired
     private FeatureSource featureSource;
+    @Autowired
+    private GatePassRepo gatePassRepo;
 
     /**
      * saveProductDetails
@@ -473,6 +472,9 @@ public class InboundService extends BaseService {
         inboundDetails.setPaymentCompletionTime(LocalDateTime.now());
         inboundDetails = inboundDetailsRepo.save(inboundDetails);
 
+        // Stamp exit time on the linked gate pass at the moment payment is completed
+        stampGatePassExitTime(inboundDetails);
+
         SaudaBook saudaBook = saudaBookRepo.findById(inboundDetails.getSaudaId()).orElse(null);
         if (saudaBook != null) {
             saudaBook.setTruckDelivered(saudaBook.getTruckDelivered() + 1);
@@ -489,6 +491,48 @@ public class InboundService extends BaseService {
             log.error("INBOUND_PAYMENT_COMPLETE_NOTIFICATION_ERROR", e);
         }
         return response;
+    }
+
+    /**
+     * Stamps the exit date-time on the GatePass that is linked to the given InboundDetails via Shipment.
+     * <p>
+     * Lookup order: invoice number (preferred, more specific) → truck number (fallback).
+     * The exit time is set only if it is not already populated.
+     * Failures are logged but must not interrupt the payment-complete flow.
+     *
+     * @param inboundDetails the persisted inbound detail after payment completion
+     */
+    private void stampGatePassExitTime(InboundDetails inboundDetails) {
+        if (inboundDetails.getShipmentId() == null) return;
+        try {
+            shipmentRepo.findById(inboundDetails.getShipmentId()).ifPresent(shipment -> {
+                Optional<GatePass> gatePassOpt = Optional.empty();
+
+                if (StringUtils.hasLength(shipment.getInvoiceNumber())) {
+                    gatePassOpt = gatePassRepo.findTopByInvoiceNumberIgnoreCaseAndDeletedFalseOrderByCreatedAtDesc(
+                            shipment.getInvoiceNumber());
+                }
+                if (gatePassOpt.isEmpty() && StringUtils.hasLength(shipment.getTruckNumber())) {
+                    gatePassOpt = gatePassRepo.findTopByTruckNumberIgnoreCaseAndDeletedFalseOrderByCreatedAtDesc(
+                            shipment.getTruckNumber());
+                }
+
+                if (gatePassOpt.isEmpty()) {
+                    log.debug("No linked gate pass found for shipment [id={}] — skipping exit time stamp", shipment.getId());
+                    return;
+                }
+
+                GatePass gatePass = gatePassOpt.get();
+                if (gatePass.getExitDateTime() == null) {
+                    gatePass.setExitDateTime(LocalDateTime.now());
+                    gatePassRepo.save(gatePass);
+                    log.info("Gate pass [id={}] exit time stamped on payment completion for inbound [id={}]",
+                            gatePass.getId(), inboundDetails.getId());
+                }
+            });
+        } catch (Exception e) {
+            log.error("Failed to stamp gate pass exit time for inbound [id={}]", inboundDetails.getId(), e);
+        }
     }
 
     public List<TallyPurchaseVoucher> getPurchaseVoucherPreview(LocalDateTime fromDate, LocalDateTime toDate) {
