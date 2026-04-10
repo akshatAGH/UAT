@@ -2068,6 +2068,18 @@ public class BaseService {
             }
         }
 
+        if (entity.getFromProductBagMapping() != null) {
+            ProductBagMappingDTO fromProductDTO = modelMapper.map(entity.getFromProductBagMapping(), ProductBagMappingDTO.class);
+            dto.setFromProductBagMapping(fromProductDTO);
+
+            if (entity.getFromProductBagMapping().getProduct() != null) {
+                dto.setOutsourceProductName(
+                        entity.getFromProductBagMapping().getProduct().getProductName() + " " +
+                                entity.getFromProductBagMapping().getBagWeight() + " KG"
+                );
+            }
+        }
+
         if (entity.getToProductBagMapping() != null) {
             ProductBagMappingDTO toProductDTO = modelMapper.map(entity.getToProductBagMapping(), ProductBagMappingDTO.class);
             dto.setToProductBagMapping(toProductDTO);
