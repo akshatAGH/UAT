@@ -108,7 +108,7 @@ public class InboundController {
      * @author SUNIT MAL
      * @since 24-07-25
      */
-    @PutMapping("/update")
+    @PutMapping("/update") // TODO : ADMIN USE
     public ResponseEntity<Object> updateInboundDetails(@RequestBody InboundUpdateRequest requestDTO) throws EntityNotFoundException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
@@ -152,7 +152,7 @@ public class InboundController {
      * @since 24-07-25
      */
     @TrackFeature("INWARD_SUMMARY_COLLECT")
-    @GetMapping("/get-inward-summary")
+    @GetMapping("/get-inward-summary") // TODO : ADMIN USE
     public ResponseEntity<Object> getInwardSummery(@RequestParam(name = "date", required = false) LocalDateTime date,
                                                    @RequestParam(name = "from-date", required = false) LocalDateTime fromDate,
                                                    @RequestParam(name = "to-date", required = false) LocalDateTime toDate) throws JsonProcessingException {
@@ -236,6 +236,7 @@ public class InboundController {
      * @since 24-07-25
      */
     @GetMapping("/getInboundDetailsWithoutMill")
+    /// TODO : ADMIN USE
     public ResponseEntity<Object> getAllInboundDetailsWithoutMill(
             @RequestParam(name = "requestDate", required = false) LocalDateTime requestDate,
             @RequestParam(name = "from-date", required = false) LocalDateTime fromDate,
@@ -287,7 +288,7 @@ public class InboundController {
      * @author SUNIT MAL
      * @since 24-07-25
      */
-    @GetMapping("/get-claim-information")
+    @GetMapping("/get-claim-information") // TODO : ADMIN USE
     public ResponseEntity<Object> getClaimInformation(@RequestParam(name = "inboundId") Long inboundId) throws EntityNotFoundException, JsonProcessingException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
@@ -309,7 +310,7 @@ public class InboundController {
      * @since 24-07-25
      */
     @TrackFeature("CLAIM_INFORMATION_UPDATE")
-    @PutMapping("/update-claim-information")
+    @PutMapping("/update-claim-information") // TODO : ADMIN USE
     public ResponseEntity<Object> updateClaimInformation(@RequestBody ClaimInformation claimInformation,
                                                          @RequestParam(name = "inboundId") Long inboundId,
                                                          @RequestParam(name = "requestType") ResponseStatus requestStatus) {
@@ -350,7 +351,7 @@ public class InboundController {
     @RequestMapping(
             value = "/assign-godown",
             method = {RequestMethod.POST, RequestMethod.PATCH}
-    )
+    ) // TODO : ADMIN USE
     public ResponseEntity<Object> updateGodown(@RequestParam Long inboundId, @RequestParam Long godownId) throws EntityNotFoundException {
         inboundService.godownAssign(inboundId, godownId);
         GlobalResponse<Object> response = new GlobalResponse<>();

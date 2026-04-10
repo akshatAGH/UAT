@@ -376,7 +376,7 @@ public class SaudaController {
      * @author SUNIT MAL
      * @since 21-07-25
      */
-    @GetMapping("/saudaReport")
+    @GetMapping("/saudaReport") // TODO : ADMIN USE
     @TrackFeature("PURCHASE_SAUDA_REPORT") // Assuming this is the correct feature name for tracking
     public ResponseEntity<Object> saudaReport(@RequestParam(name = "from-date", required = false) LocalDateTime fromDate,
                                               @RequestParam(name = "to-date", required = false) LocalDateTime toDate) throws AppException, InvalidArgumentException {

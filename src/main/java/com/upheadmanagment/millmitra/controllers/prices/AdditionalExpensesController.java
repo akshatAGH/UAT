@@ -80,7 +80,7 @@ public class AdditionalExpensesController {
      * @author SUNIT MAL
      * @since 24-10-2024
      */
-    @GetMapping("/get-all-hindi")
+    @GetMapping("/get-all-hindi")  // TODO : ADMIN USE
     public ResponseEntity<Object> getAllAdditionalExpensesWithHindi(@RequestParam(name = "search", required = false) String search) throws InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());

@@ -153,7 +153,7 @@ public class ProductBhaavBookController {
      * @author SUNIT MAL
      * @since 21-07-25
      */
-    @GetMapping("/sauda-status/report")
+    @GetMapping("/sauda-status/report") // TODO : ADMIN USE
     public ResponseEntity<Object> getAllSaudaStatusReport(@RequestParam(name = "fromDate") LocalDateTime fromDate,
                                                           @RequestParam(name = "toDate") LocalDateTime toDate) {
         GlobalResponse<Object> response = new GlobalResponse<>();
@@ -345,7 +345,7 @@ public class ProductBhaavBookController {
      * @param location   caller context hint, e.g. {@code DISPATCH_SUPERVISOR} (optional, reserved)
      * @return ResponseEntity containing a GlobalResponse with the list of committed sauda
      * @implNote This endpoint fetches all committed sauda for sales based on the provided broker and customer IDs.
-     *           Each result includes the {@code openSauda} flag and {@code totalQuantity} when the sauda is an open sauda.
+     * Each result includes the {@code openSauda} flag and {@code totalQuantity} when the sauda is an open sauda.
      * @apiNote {@code GET /api/v1/mill-mitra/dispatch/commit-sauda/get-commit-sauda}
      * @author SUNIT MAL
      * @since 21-07-25
@@ -379,7 +379,7 @@ public class ProductBhaavBookController {
      * @author SUNIT MAL
      * @since 21-07-25
      */
-    @GetMapping("/get-pending-sauda")
+    @GetMapping("/get-pending-sauda") // TODO : ADMIN USE
     public ResponseEntity<Object> getAllPendingSauda(@RequestParam(name = "millId", required = false) Long millIds,
                                                      @RequestParam(name = "requestDate") LocalDateTime requestDate,
                                                      @RequestParam(name = "location", required = false) String location,

@@ -39,7 +39,7 @@ public class RealizationController {
     /**
      * Get all realizations grouped by mill type.
      */
-    @GetMapping("/get-grouped")
+    @GetMapping("/get-grouped") // TODO : ADMIN USE
     public ResponseEntity<Object> getGrouped(@RequestParam(required = false) Long millId) {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
@@ -118,7 +118,7 @@ public class RealizationController {
      * @param millId The mill ID for which to sync realizations.
      * @return Success response.
      */
-    @PostMapping("/sync")
+    @PostMapping("/sync") // TODO : ADMIN USE
     public ResponseEntity<Object> syncRealizations(@RequestParam Long millId) {
         realizationService.syncRealizationsForMill(millId);
         GlobalResponse<Object> response = new GlobalResponse<>();

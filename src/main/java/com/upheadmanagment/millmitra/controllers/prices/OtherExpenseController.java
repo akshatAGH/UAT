@@ -39,7 +39,7 @@ public class OtherExpenseController {
      * Get all expenses grouped by chakki/non-chakki.
      * Returns response matching the image format with two tables.
      */
-    @GetMapping("/get-grouped")
+    @GetMapping("/get-grouped") // TODO : ADMIN USE
     public ResponseEntity<Object> getGrouped(@RequestParam(required = false) Long millId) {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
@@ -142,7 +142,7 @@ public class OtherExpenseController {
     /**
      * Batch update expenses (only updates existing items, requires ID).
      */
-    @PutMapping("/batch-update")
+    @PutMapping("/batch-update") // TODO : ADMIN USE
     @TrackFeature("OTHER_EXPENSE_BATCH_UPDATE")
     public ResponseEntity<Object> batchUpdate(@RequestBody List<OtherExpenseDTO> expenses) {
         GlobalResponse<Object> response = new GlobalResponse<>();

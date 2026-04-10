@@ -67,7 +67,7 @@ public class UnitCalculationController implements BaseController {
      * @param dto request containing {@code productBagMappingId} + known values
      * @return fully-populated calculation result
      */
-    @PostMapping("/unit")
+    @PostMapping("/unit") // TODO : ADMIN USE
     public ResponseEntity<Object> calculate(@RequestBody UnitCalculationDTO dto)
             throws InvalidArgumentException, EntityNotFoundException {
         return ResponseEntity.ok(
