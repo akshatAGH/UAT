@@ -987,6 +987,89 @@ public class SaudaService extends BaseService {
         }).toList();
     }
 
+    @Transactional
+    public SaudaBookDTO editDeal(SaudaBookDTO requestDTO) throws EntityNotFoundException, InvalidArgumentException {
+        if (Objects.isNull(requestDTO) || Objects.isNull(requestDTO.getSaudaBookId())) {
+            throw new InvalidArgumentException(massagesUtil.languageProcess("global.not.valid.request.message", null));
+        }
+
+        SaudaBook saudaBook = saudaBookRepo.findByIdAndDeletedFalse(requestDTO.getSaudaBookId())
+                .orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("SaudaService.invalid.sauda.InvalidArgumentException.message", null)));
+
+        if (SaudaStatus.CLOSED.equals(saudaBook.getStatus())) {
+            throw new InvalidArgumentException(massagesUtil.languageProcess("SaudaService.invalid.sauda.InvalidArgumentException.message", null));
+        }
+
+        if (Objects.nonNull(requestDTO.getDealPrice()) && requestDTO.getDealPrice().compareTo(BigDecimal.ZERO) <= 0) {
+            throw new InvalidArgumentException(massagesUtil.languageProcess("global.not.valid.request.message", null));
+        }
+        if (Objects.nonNull(requestDTO.getTruckCount()) && requestDTO.getTruckCount() <= 0) {
+            throw new InvalidArgumentException(massagesUtil.languageProcess("global.not.valid.request.message", null));
+        }
+        if (Objects.nonNull(requestDTO.getQuantity()) && requestDTO.getQuantity().compareTo(BigDecimal.ZERO) <= 0) {
+            throw new InvalidArgumentException(massagesUtil.languageProcess("global.not.valid.request.message", null));
+        }
+        if (Objects.nonNull(requestDTO.getNegotiatedPrice()) && requestDTO.getNegotiatedPrice().compareTo(BigDecimal.ZERO) <= 0) {
+            throw new InvalidArgumentException(massagesUtil.languageProcess("global.not.valid.request.message", null));
+        }
+        if (Objects.nonNull(requestDTO.getNegotiatedTruckCount()) && requestDTO.getNegotiatedTruckCount() <= 0) {
+            throw new InvalidArgumentException(massagesUtil.languageProcess("global.not.valid.request.message", null));
+        }
+
+        if (Objects.nonNull(requestDTO.getTruckCount()) && requestDTO.getTruckCount() < saudaBook.getTruckDelivered()) {
+            throw new InvalidArgumentException(massagesUtil.languageProcess("global.not.valid.request.message", null));
+        }
+
+        BigDecimal deliveredWeight = inboundDetailsRepo.sumDeliveredWeightBySaudaIds(List.of(saudaBook.getId())).stream()
+                .findFirst()
+                .map(InboundDetailsRepo.SaudaDeliveredWeightInfo::getDeliveredWeight)
+                .orElse(BigDecimal.ZERO);
+        if (Objects.nonNull(requestDTO.getQuantity()) && requestDTO.getQuantity().compareTo(deliveredWeight) < 0) {
+            throw new InvalidArgumentException(massagesUtil.languageProcess("global.not.valid.request.message", null));
+        }
+
+        PartialUpdateUtil.updateIfNotNull(requestDTO.getDealPrice(), saudaBook::setPrice);
+        PartialUpdateUtil.updateIfNotNull(requestDTO.getTruckCount(), saudaBook::setTruck);
+        PartialUpdateUtil.updateIfNotNull(requestDTO.getQuantity(), saudaBook::setQuantity);
+        PartialUpdateUtil.updateIfNotNull(requestDTO.getExpectedDeliveryDate(), saudaBook::setExpectedDeliveryDate);
+
+        if (Objects.nonNull(saudaBook.getTruck()) && saudaBook.getTruckDelivered() >= saudaBook.getTruck()) {
+            saudaBook.setStatus(SaudaStatus.CLOSED);
+        }
+
+        saudaBook = saudaBookRepo.save(saudaBook);
+
+        if (Objects.nonNull(saudaBook.getBhaavResponseId())) {
+            BhaavResponse bhaavResponse = bhaavResponseRepo.findById(saudaBook.getBhaavResponseId())
+                    .orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("SaudaService.global.bhaavResponse.EntityNotFoundException.message", null)));
+
+            PartialUpdateUtil.updateIfNotNull(requestDTO.getDealPrice(), bhaavResponse::setBrokerRequestPrice);
+            PartialUpdateUtil.updateIfNotNull(requestDTO.getTruckCount(), bhaavResponse::setBrokerRequestTruck);
+            PartialUpdateUtil.updateIfNotNull(requestDTO.getQuantity(), bhaavResponse::setQuantity);
+            PartialUpdateUtil.updateIfNotNull(requestDTO.getExpectedDeliveryDate(), bhaavResponse::setExpectedDeliveryDate);
+
+            PartialUpdateUtil.updateIfNotNull(requestDTO.getNegotiatedPrice(), bhaavResponse::setOfficerNegotiatedPrice);
+            PartialUpdateUtil.updateIfNotNull(requestDTO.getNegotiatedTruckCount(), bhaavResponse::setOfficerNegotiatedTruck);
+
+            if (Objects.nonNull(requestDTO.getNegotiatedPrice())) {
+                bhaavResponse.setLatestResponsePrice(requestDTO.getNegotiatedPrice());
+            } else {
+                PartialUpdateUtil.updateIfNotNull(requestDTO.getDealPrice(), bhaavResponse::setLatestResponsePrice);
+            }
+
+            if (Objects.nonNull(requestDTO.getSaudaTerm())) {
+                requestDTO.getSaudaTerm().setId(bhaavResponse.getSaudaTermId());
+                SaudaTerm updatedTerm = updateSaudaTerm(requestDTO.getSaudaTerm(), bhaavResponse.getId());
+                if (!Objects.equals(updatedTerm.getId(), bhaavResponse.getSaudaTermId())) {
+                    bhaavResponse.setSaudaTermId(updatedTerm.getId());
+                }
+            }
+            bhaavResponseRepo.save(bhaavResponse);
+        }
+
+        return mapToSaudaBookEntity(saudaBook);
+    }
+
     public List<DeliveryTrackingDTO> getAllSaudaByPartyOrBroker(BhaavResponseDTO bhaavResponseDTO) throws AppException, InvalidArgumentException {
         Set<Long> allowBhaavIds = userAuthProvider.getUserDetails().getMills()
                 .stream()

@@ -52,3 +52,44 @@ Returns a separate UI-focused transaction list for Purchase Executive with:
 - `remainingQuantityTonnage` is clamped at `0` to avoid negative values.
 - `remainingTruckBalance` is clamped at `0` to avoid negative values.
 
+## Edit Deal API
+
+`PUT /api/v1/mill-mitra/sauda/deal/edit`
+
+This single endpoint can be called from both:
+
+- Purchase Transaction view
+- Deal view
+
+### Editable sections
+
+- Deal information: `dealPrice`, `truckCount`, `quantity`, `expectedDeliveryDate`
+- Negotiation details: `negotiatedPrice`, `negotiatedTruckCount`
+- Deal terms: `saudaTerm`
+
+### Request sample
+
+```json
+{
+  "saudaBookId": 1024,
+  "dealPrice": 2701,
+  "truckCount": 12,
+  "quantity": 255.75,
+  "expectedDeliveryDate": "2026-04-18T00:00:00.000",
+  "negotiatedPrice": 2696,
+  "negotiatedTruckCount": 11,
+  "saudaTerm": {
+    "weightment": "GROSS",
+    "finalWeightment": "MILL_WEIGHT",
+    "paymentTerm": "SEVEN_DAYS",
+    "packing": "JUTE_BAGS",
+    "freight": "FOR",
+    "saudaRetention": 0
+  }
+}
+```
+
+### Business rule
+
+- If sauda status is `CLOSED`, update is blocked and the API returns a validation error.
+
