@@ -6,9 +6,11 @@
 
 package com.upheadmanagment.millmitra.utils.sauda.sales;
 
+import com.upheadmanagment.millmitra.entity.settings.sales.PoNumberParams;
 import com.upheadmanagment.millmitra.entity.settings.sales.ProductSaudaIdParams;
 import com.upheadmanagment.millmitra.enums.global.Separator;
 import com.upheadmanagment.millmitra.enums.purchase.form.SuffixFiledType;
+import com.upheadmanagment.millmitra.repository.sauda.sales.PoNumberParamsRepo;
 import com.upheadmanagment.millmitra.repository.sauda.sales.ProductSaudaIdParamsRepo;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
@@ -35,6 +37,7 @@ import java.util.Objects;
 @RequiredArgsConstructor
 public class SalesSaudaHelper {
     private final ProductSaudaIdParamsRepo productSaudaIdParamsRepo;
+    private final PoNumberParamsRepo poNumberParamsRepo;
 
     @Transactional
     public String generateSaudaId(List<String> saudaIds) {
@@ -87,6 +90,63 @@ public class SalesSaudaHelper {
             productSaudaIdParams.setLastSuffixSequence(suffix);
             productSaudaIdParamsRepo.save(productSaudaIdParams);
             return saudaId;
+        }
+    }
+
+    /**
+     * generatePoNumber - Auto-generates a unique Purchase Order Number with format {@code DDMMYY{sep}{SQ}}.
+     * <p>
+     * Configuration is read from {@link PoNumberParams} (admin-manageable).
+     * Defaults: separator = DASH, sequenceLength = 2.
+     * The sequential part resets to 01 at the start of every new day.
+     *
+     * @param existingPoNumbers list of already-used PO numbers (for uniqueness check)
+     * @return generated PO number string
+     */
+    @Transactional
+    public String generatePoNumber(List<String> existingPoNumbers) {
+        List<PoNumberParams> all = poNumberParamsRepo.findAllByDeletedFalse();
+        PoNumberParams params;
+        if (all.isEmpty()) {
+            params = PoNumberParams.builder()
+                    .separator(Separator.DASH)
+                    .sequenceLength(2L)
+                    .build();
+        } else {
+            params = all.get(0);
+        }
+
+        // Date part: DDMMYY in IST
+        String datePart = LocalDate.now(ZoneId.of("Asia/Kolkata"))
+                .format(DateTimeFormatter.ofPattern("ddMMyy"));
+
+        // Optional prefix
+        String prefix = (params.getPrefix() != null && !params.getPrefix().isBlank())
+                ? params.getPrefix() : "";
+
+        // Separator
+        Separator sep = params.getSeparator() != null ? params.getSeparator() : Separator.DASH;
+
+        // Sequence (resets daily)
+        long seqLen = params.getSequenceLength() != null ? params.getSequenceLength() : 2L;
+        String sequence = nextSequentialNumerical(params.getLastSuffixSequence(), seqLen, params.getUpdatedAt() != null ? params.getUpdatedAt() : LocalDateTime.now());
+        // Trim to seqLen digits from end
+        if (sequence.length() > seqLen) {
+            sequence = sequence.substring(sequence.length() - (int) seqLen);
+        }
+
+        // Assemble: [prefix]DDMMYY[sep]SQ
+        String poNumber = prefix + datePart + sep.getValue() + sequence;
+
+        if (existingPoNumbers.contains(poNumber)) {
+            // Temporarily override lastSuffixSequence for recursion-safety
+            params.setLastSuffixSequence(sequence);
+            poNumberParamsRepo.save(params);
+            return generatePoNumber(existingPoNumbers);
+        } else {
+            params.setLastSuffixSequence(sequence);
+            poNumberParamsRepo.save(params);
+            return poNumber;
         }
     }
 

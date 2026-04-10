@@ -118,6 +118,12 @@ public class OpenSaudaService extends BrokerAppBaseService {
         purchaseOrderInformation.setExpectedDeliveryDate(purchaseOrderInformationDTO.getExpectedDeliveryDate().toLocalDate().atTime(23, 59, 59));
         purchaseOrderInformation.setSaudaExpiry(purchaseOrderInformationDTO.getSaudaExpiry().toLocalDate().atTime(23, 59, 59));
 
+        // Auto-generate PO number if not provided by the user
+        if (!org.springframework.util.StringUtils.hasText(purchaseOrderInformation.getPurchaseOrderNumber())) {
+            java.util.List<String> existingPoNumbers = purchaseOrderInformationRepo.findAllPoNumbersWhichAreNotNull();
+            purchaseOrderInformation.setPurchaseOrderNumber(salesSaudaHelper.generatePoNumber(existingPoNumbers));
+        }
+
         ProductSaudaResponse saveProductSaudaResponse = this.saveProductSaudaResponse(purchaseOrderInformationDTO);
         purchaseOrderInformation.setProductSaudaResponseId(saveProductSaudaResponse.getId());
         PurchaseOrderInformation savepurchaseOrderInformation = purchaseOrderInformationRepo.save(purchaseOrderInformation);
