@@ -1,0 +1,554 @@
+{
+  "info": {
+    "_postman_id": "b2c3d4e5-f6a7-8901-bcde-f12345678901",
+    "name": "Purchase Order Management",
+    "description": "Full CRUD + requisition pre-fill API collection for Inventory Purchase Orders.\n\nBase URL : {{base_url}}/api/v1/mill-mitra/inventory/purchase-orders\nAuth     : Bearer {{token}}\nHeader   : Process_language: en\n\n── Workflow ──────────────────────────────────────────\n1. GET  /build-from-requisition?requisitionId=REQ-001\n   → Returns pre-filled items from the requisition.\n     Copy items[] into the Create request body.\n\n2. POST /create\n   → Create the PO. Server auto-computes:\n      totalAmount, sgstAmount, cgstAmount, totalWithGst.\n\n3. GET  /get or /get-by-id?id={id}\n4. PUT  /update   (sending items[] replaces all lines)\n5. DELETE /delete?id={id}  (soft-delete)\n─────────────────────────────────────────────────────",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "base_url",        "value": "http://localhost:8080", "type": "string" },
+    { "key": "token",           "value": "YOUR_JWT_TOKEN_HERE",   "type": "string" },
+    { "key": "po_id",           "value": "1",                     "type": "string" },
+    { "key": "requisition_id",  "value": "REQ-2026-001",          "type": "string" },
+    { "key": "supplier_id",     "value": "1",                     "type": "string" },
+    { "key": "inventory_id",    "value": "1",                     "type": "string" }
+  ],
+  "item": [
+    {
+      "name": "── Step 1 ── Pre-fill PO from Requisition",
+      "item": [
+        {
+          "name": "Build PO Template from Requisition",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization",    "value": "Bearer {{token}}", "type": "text" },
+              { "key": "Process_language", "value": "en",               "type": "text" }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/mill-mitra/inventory/purchase-orders/build-from-requisition?requisitionId={{requisition_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["api","v1","mill-mitra","inventory","purchase-orders","build-from-requisition"],
+              "query": [
+                { "key": "requisitionId", "value": "{{requisition_id}}", "description": "Requisition group ID (e.g. REQ-2026-001)" }
+              ]
+            },
+            "description": "Loads all InventoryRequest lines for the given requisitionId and returns a pre-filled (unsaved) PurchaseOrderDTO.\n\nUse the returned `items[]` array as the starting point for the Create PO request body.\nPrice fields (pricePerUnit) will be empty — fill those in before creating."
+          },
+          "response": [
+            {
+              "name": "200 OK – Template",
+              "status": "OK",
+              "code": 200,
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n  \"status\": 200,\n  \"data\": {\n    \"id\": null,\n    \"invoiceNumber\": null,\n    \"requisitionId\": \"REQ-2026-001\",\n    \"supplierId\": null,\n    \"supplier\": null,\n    \"orderDate\": null,\n    \"status\": \"DRAFT\",\n    \"notes\": null,\n    \"sgstPercentage\": 0,\n    \"cgstPercentage\": 0,\n    \"totalAmount\": null,\n    \"sgstAmount\": null,\n    \"cgstAmount\": null,\n    \"totalWithGst\": null,\n    \"items\": [\n      {\n        \"id\": null,\n        \"inventoryId\": 3,\n        \"inventoryName\": \"Hydraulic Oil\",\n        \"stockKeepingUnit\": \"HYD-OIL-20L\",\n        \"inventoryRequestId\": 12,\n        \"requisitionID\": \"REQ-2026-001\",\n        \"quantity\": 20.000,\n        \"quantityUnit\": \"LITRE\",\n        \"pricePerUnit\": null,\n        \"totalPrice\": null,\n        \"remarks\": null\n      },\n      {\n        \"id\": null,\n        \"inventoryId\": 7,\n        \"inventoryName\": \"Bearing 6205\",\n        \"stockKeepingUnit\": \"BRG-6205\",\n        \"inventoryRequestId\": 13,\n        \"requisitionID\": \"REQ-2026-001\",\n        \"quantity\": 10.000,\n        \"quantityUnit\": \"PIECE\",\n        \"pricePerUnit\": null,\n        \"totalPrice\": null,\n        \"remarks\": null\n      }\n    ],\n    \"associatedMillIds\": null\n  },\n  \"pagination\": {},\n  \"message\": \"Operation completed successfully.\"\n}",
+              "originalRequest": {
+                "method": "GET",
+                "url": {
+                  "raw": "{{base_url}}/api/v1/mill-mitra/inventory/purchase-orders/build-from-requisition?requisitionId=REQ-2026-001",
+                  "host": ["{{base_url}}"],
+                  "path": ["api","v1","mill-mitra","inventory","purchase-orders","build-from-requisition"],
+                  "query": [{ "key": "requisitionId", "value": "REQ-2026-001" }]
+                }
+              }
+            },
+            {
+              "name": "404 – Requisition Not Found",
+              "status": "Not Found",
+              "code": 404,
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n  \"status\": 404,\n  \"data\": {},\n  \"pagination\": {},\n  \"message\": \"No requisition items found for ID: REQ-INVALID\"\n}",
+              "originalRequest": {
+                "method": "GET",
+                "url": {
+                  "raw": "{{base_url}}/api/v1/mill-mitra/inventory/purchase-orders/build-from-requisition?requisitionId=REQ-INVALID",
+                  "host": ["{{base_url}}"],
+                  "path": ["api","v1","mill-mitra","inventory","purchase-orders","build-from-requisition"],
+                  "query": [{ "key": "requisitionId", "value": "REQ-INVALID" }]
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "── Step 2 ── Create Purchase Order",
+      "item": [
+        {
+          "name": "Create PO – Full (from Requisition items)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type",     "value": "application/json", "type": "text" },
+              { "key": "Authorization",    "value": "Bearer {{token}}", "type": "text" },
+              { "key": "Process_language", "value": "en",               "type": "text" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"invoiceNumber\": \"PO-2026-0001\",\n  \"requisitionId\": \"REQ-2026-001\",\n  \"supplierId\": {{supplier_id}},\n  \"orderDate\": \"2026-04-10\",\n  \"status\": \"DRAFT\",\n  \"sgstPercentage\": 9,\n  \"cgstPercentage\": 9,\n  \"notes\": \"Urgent delivery required by 15-Apr-2026\",\n  \"items\": [\n    {\n      \"inventoryId\": 3,\n      \"inventoryRequestId\": 12,\n      \"quantity\": 20,\n      \"pricePerUnit\": 450.00,\n      \"quantityUnit\": \"LITRE\",\n      \"remarks\": \"Brand: Shell Tellus\"\n    },\n    {\n      \"inventoryId\": 7,\n      \"inventoryRequestId\": 13,\n      \"quantity\": 10,\n      \"pricePerUnit\": 120.00,\n      \"quantityUnit\": \"PIECE\",\n      \"remarks\": \"SKF brand preferred\"\n    }\n  ]\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/mill-mitra/inventory/purchase-orders/create",
+              "host": ["{{base_url}}"],
+              "path": ["api","v1","mill-mitra","inventory","purchase-orders","create"]
+            },
+            "description": "Creates a new Purchase Order.\n\nServer auto-computes billing:\n  totalAmount   = Σ (quantity × pricePerUnit)\n  sgstAmount    = totalAmount × sgstPercentage / 100\n  cgstAmount    = totalAmount × cgstPercentage / 100\n  totalWithGst  = totalAmount + sgstAmount + cgstAmount\n\nRequired fields:\n  invoiceNumber, supplierId, orderDate, items[]\n  items[]: inventoryId, quantity, pricePerUnit\n\nOptional:\n  requisitionId, status, sgstPercentage, cgstPercentage, notes\n  items[]: inventoryRequestId, quantityUnit, remarks"
+          },
+          "response": [
+            {
+              "name": "201 Created",
+              "status": "Created",
+              "code": 201,
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n  \"status\": 201,\n  \"data\": {\n    \"id\": 1,\n    \"invoiceNumber\": \"PO-2026-0001\",\n    \"requisitionId\": \"REQ-2026-001\",\n    \"supplierId\": 1,\n    \"supplier\": {\n      \"id\": 1,\n      \"name\": \"Shri Ram Traders\",\n      \"contactNumber\": \"9876543210\",\n      \"address\": \"123, Grain Market, Kanpur\",\n      \"state\": \"Uttar Pradesh\",\n      \"stateCode\": \"09\",\n      \"gstNo\": \"09ABCDE1234F1Z5\",\n      \"panNo\": \"ABCDE1234F\"\n    },\n    \"orderDate\": \"2026-04-10\",\n    \"status\": \"DRAFT\",\n    \"notes\": \"Urgent delivery required by 15-Apr-2026\",\n    \"totalAmount\": 10200.00,\n    \"sgstPercentage\": 9,\n    \"cgstPercentage\": 9,\n    \"sgstAmount\": 918.00,\n    \"cgstAmount\": 918.00,\n    \"totalWithGst\": 12036.00,\n    \"items\": [\n      {\n        \"id\": 1,\n        \"inventoryId\": 3,\n        \"inventoryName\": \"Hydraulic Oil\",\n        \"stockKeepingUnit\": \"HYD-OIL-20L\",\n        \"inventoryRequestId\": 12,\n        \"requisitionID\": \"REQ-2026-001\",\n        \"quantity\": 20.000,\n        \"pricePerUnit\": 450.00,\n        \"totalPrice\": 9000.00,\n        \"quantityUnit\": \"LITRE\",\n        \"remarks\": \"Brand: Shell Tellus\"\n      },\n      {\n        \"id\": 2,\n        \"inventoryId\": 7,\n        \"inventoryName\": \"Bearing 6205\",\n        \"stockKeepingUnit\": \"BRG-6205\",\n        \"inventoryRequestId\": 13,\n        \"requisitionID\": \"REQ-2026-001\",\n        \"quantity\": 10.000,\n        \"pricePerUnit\": 120.00,\n        \"totalPrice\": 1200.00,\n        \"quantityUnit\": \"PIECE\",\n        \"remarks\": \"SKF brand preferred\"\n      }\n    ],\n    \"createdAt\": \"2026-04-10T10:00:00.000\",\n    \"updatedAt\": \"2026-04-10T10:00:00.000\",\n    \"createdBy\": 1,\n    \"updatedBy\": 1,\n    \"associatedMillIds\": [1]\n  },\n  \"pagination\": {},\n  \"message\": \"Operation completed successfully.\"\n}",
+              "originalRequest": {
+                "method": "POST",
+                "header": [{ "key": "Content-Type", "value": "application/json" }],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"invoiceNumber\": \"PO-2026-0001\",\n  \"requisitionId\": \"REQ-2026-001\",\n  \"supplierId\": 1,\n  \"orderDate\": \"2026-04-10\",\n  \"status\": \"DRAFT\",\n  \"sgstPercentage\": 9,\n  \"cgstPercentage\": 9,\n  \"notes\": \"Urgent delivery required by 15-Apr-2026\",\n  \"items\": [\n    { \"inventoryId\": 3, \"inventoryRequestId\": 12, \"quantity\": 20, \"pricePerUnit\": 450.00, \"quantityUnit\": \"LITRE\", \"remarks\": \"Brand: Shell Tellus\" },\n    { \"inventoryId\": 7, \"inventoryRequestId\": 13, \"quantity\": 10, \"pricePerUnit\": 120.00, \"quantityUnit\": \"PIECE\", \"remarks\": \"SKF brand preferred\" }\n  ]\n}"
+                },
+                "url": {
+                  "raw": "{{base_url}}/api/v1/mill-mitra/inventory/purchase-orders/create",
+                  "host": ["{{base_url}}"],
+                  "path": ["api","v1","mill-mitra","inventory","purchase-orders","create"]
+                }
+              }
+            },
+            {
+              "name": "500 – Duplicate Invoice Number",
+              "status": "Internal Server Error",
+              "code": 500,
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n  \"status\": 500,\n  \"data\": {},\n  \"pagination\": {},\n  \"message\": \"Purchase order with invoice number 'PO-2026-0001' already exists.\"\n}",
+              "originalRequest": {
+                "method": "POST",
+                "url": {
+                  "raw": "{{base_url}}/api/v1/mill-mitra/inventory/purchase-orders/create",
+                  "host": ["{{base_url}}"],
+                  "path": ["api","v1","mill-mitra","inventory","purchase-orders","create"]
+                }
+              }
+            },
+            {
+              "name": "404 – Supplier Not Found",
+              "status": "Not Found",
+              "code": 404,
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n  \"status\": 404,\n  \"data\": {},\n  \"pagination\": {},\n  \"message\": \"Supplier not found with id: 99\"\n}",
+              "originalRequest": {
+                "method": "POST",
+                "url": {
+                  "raw": "{{base_url}}/api/v1/mill-mitra/inventory/purchase-orders/create",
+                  "host": ["{{base_url}}"],
+                  "path": ["api","v1","mill-mitra","inventory","purchase-orders","create"]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create PO – Without Requisition (manual)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type",     "value": "application/json", "type": "text" },
+              { "key": "Authorization",    "value": "Bearer {{token}}", "type": "text" },
+              { "key": "Process_language", "value": "en",               "type": "text" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"invoiceNumber\": \"PO-2026-0002\",\n  \"supplierId\": {{supplier_id}},\n  \"orderDate\": \"2026-04-10\",\n  \"status\": \"CONFIRMED\",\n  \"sgstPercentage\": 9,\n  \"cgstPercentage\": 9,\n  \"items\": [\n    {\n      \"inventoryId\": {{inventory_id}},\n      \"quantity\": 50,\n      \"pricePerUnit\": 200.00,\n      \"quantityUnit\": \"KG\"\n    }\n  ]\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/mill-mitra/inventory/purchase-orders/create",
+              "host": ["{{base_url}}"],
+              "path": ["api","v1","mill-mitra","inventory","purchase-orders","create"]
+            },
+            "description": "Create a PO without linking to a requisition — pure manual entry."
+          },
+          "response": []
+        },
+        {
+          "name": "Create PO – No GST (0%)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type",     "value": "application/json", "type": "text" },
+              { "key": "Authorization",    "value": "Bearer {{token}}", "type": "text" },
+              { "key": "Process_language", "value": "en",               "type": "text" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"invoiceNumber\": \"PO-2026-0003\",\n  \"supplierId\": {{supplier_id}},\n  \"orderDate\": \"2026-04-10\",\n  \"status\": \"DRAFT\",\n  \"sgstPercentage\": 0,\n  \"cgstPercentage\": 0,\n  \"items\": [\n    {\n      \"inventoryId\": {{inventory_id}},\n      \"quantity\": 5,\n      \"pricePerUnit\": 1500.00,\n      \"quantityUnit\": \"PIECE\"\n    }\n  ]\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/mill-mitra/inventory/purchase-orders/create",
+              "host": ["{{base_url}}"],
+              "path": ["api","v1","mill-mitra","inventory","purchase-orders","create"]
+            },
+            "description": "Create a PO with 0% GST — totalWithGst equals totalAmount."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "── Step 3 ── Read Purchase Orders",
+      "item": [
+        {
+          "name": "Get All POs (No Pagination)",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization",    "value": "Bearer {{token}}", "type": "text" },
+              { "key": "Process_language", "value": "en",               "type": "text" }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/mill-mitra/inventory/purchase-orders/get",
+              "host": ["{{base_url}}"],
+              "path": ["api","v1","mill-mitra","inventory","purchase-orders","get"]
+            },
+            "description": "Returns all non-deleted purchase orders as a flat list."
+          },
+          "response": [
+            {
+              "name": "200 OK – Full List",
+              "status": "OK",
+              "code": 200,
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n  \"status\": 200,\n  \"data\": [\n    {\n      \"id\": 1,\n      \"invoiceNumber\": \"PO-2026-0001\",\n      \"requisitionId\": \"REQ-2026-001\",\n      \"supplierId\": 1,\n      \"supplier\": { \"id\": 1, \"name\": \"Shri Ram Traders\", \"contactNumber\": \"9876543210\", \"gstNo\": \"09ABCDE1234F1Z5\" },\n      \"orderDate\": \"2026-04-10\",\n      \"status\": \"DRAFT\",\n      \"totalAmount\": 10200.00,\n      \"sgstPercentage\": 9,\n      \"cgstPercentage\": 9,\n      \"sgstAmount\": 918.00,\n      \"cgstAmount\": 918.00,\n      \"totalWithGst\": 12036.00,\n      \"items\": [ \"...\" ]\n    }\n  ],\n  \"pagination\": {},\n  \"message\": \"Operation completed successfully.\"\n}",
+              "originalRequest": {
+                "method": "GET",
+                "url": {
+                  "raw": "{{base_url}}/api/v1/mill-mitra/inventory/purchase-orders/get",
+                  "host": ["{{base_url}}"],
+                  "path": ["api","v1","mill-mitra","inventory","purchase-orders","get"]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get All POs – Paginated",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization",    "value": "Bearer {{token}}", "type": "text" },
+              { "key": "Process_language", "value": "en",               "type": "text" }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/mill-mitra/inventory/purchase-orders/get?page=0&size=10",
+              "host": ["{{base_url}}"],
+              "path": ["api","v1","mill-mitra","inventory","purchase-orders","get"],
+              "query": [
+                { "key": "page", "value": "0",  "description": "0-based page number" },
+                { "key": "size", "value": "10", "description": "Records per page" }
+              ]
+            },
+            "description": "Returns a paginated list with ContainWithPageInformation wrapper."
+          },
+          "response": [
+            {
+              "name": "200 OK – Paginated",
+              "status": "OK",
+              "code": 200,
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n  \"status\": 200,\n  \"data\": {\n    \"Content\": [ { \"id\": 1, \"invoiceNumber\": \"PO-2026-0001\" } ],\n    \"pagination\": {\n      \"currentPage\": 0,\n      \"totalItems\": 1,\n      \"totalPages\": 1\n    }\n  },\n  \"pagination\": {},\n  \"message\": \"Operation completed successfully.\"\n}",
+              "originalRequest": {
+                "method": "GET",
+                "url": {
+                  "raw": "{{base_url}}/api/v1/mill-mitra/inventory/purchase-orders/get?page=0&size=10",
+                  "host": ["{{base_url}}"],
+                  "path": ["api","v1","mill-mitra","inventory","purchase-orders","get"],
+                  "query": [
+                    { "key": "page", "value": "0" },
+                    { "key": "size", "value": "10" }
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "Search POs",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization",    "value": "Bearer {{token}}", "type": "text" },
+              { "key": "Process_language", "value": "en",               "type": "text" }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/mill-mitra/inventory/purchase-orders/get?search=Shri Ram",
+              "host": ["{{base_url}}"],
+              "path": ["api","v1","mill-mitra","inventory","purchase-orders","get"],
+              "query": [
+                { "key": "search", "value": "Shri Ram", "description": "Searches invoiceNumber, requisitionId, supplier.name" }
+              ]
+            },
+            "description": "Full-text search across invoice number, requisition ID, and supplier name."
+          },
+          "response": []
+        },
+        {
+          "name": "Search POs – Paginated",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization",    "value": "Bearer {{token}}", "type": "text" },
+              { "key": "Process_language", "value": "en",               "type": "text" }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/mill-mitra/inventory/purchase-orders/get?page=0&size=10&search=PO-2026",
+              "host": ["{{base_url}}"],
+              "path": ["api","v1","mill-mitra","inventory","purchase-orders","get"],
+              "query": [
+                { "key": "page",   "value": "0" },
+                { "key": "size",   "value": "10" },
+                { "key": "search", "value": "PO-2026" }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get PO By ID",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization",    "value": "Bearer {{token}}", "type": "text" },
+              { "key": "Process_language", "value": "en",               "type": "text" }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/mill-mitra/inventory/purchase-orders/get-by-id?id={{po_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["api","v1","mill-mitra","inventory","purchase-orders","get-by-id"],
+              "query": [
+                { "key": "id", "value": "{{po_id}}", "description": "Purchase Order ID" }
+              ]
+            },
+            "description": "Fetches a single PO with full supplier details and all line items."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "status": "OK",
+              "code": 200,
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n  \"status\": 200,\n  \"data\": {\n    \"id\": 1,\n    \"invoiceNumber\": \"PO-2026-0001\",\n    \"requisitionId\": \"REQ-2026-001\",\n    \"supplierId\": 1,\n    \"supplier\": {\n      \"id\": 1,\n      \"name\": \"Shri Ram Traders\",\n      \"contactNumber\": \"9876543210\",\n      \"address\": \"123, Grain Market, Kanpur\",\n      \"state\": \"Uttar Pradesh\",\n      \"stateCode\": \"09\",\n      \"gstNo\": \"09ABCDE1234F1Z5\",\n      \"panNo\": \"ABCDE1234F\"\n    },\n    \"orderDate\": \"2026-04-10\",\n    \"status\": \"DRAFT\",\n    \"notes\": \"Urgent delivery required by 15-Apr-2026\",\n    \"totalAmount\": 10200.00,\n    \"sgstPercentage\": 9,\n    \"cgstPercentage\": 9,\n    \"sgstAmount\": 918.00,\n    \"cgstAmount\": 918.00,\n    \"totalWithGst\": 12036.00,\n    \"items\": [\n      {\n        \"id\": 1,\n        \"inventoryId\": 3,\n        \"inventoryName\": \"Hydraulic Oil\",\n        \"stockKeepingUnit\": \"HYD-OIL-20L\",\n        \"inventoryRequestId\": 12,\n        \"requisitionID\": \"REQ-2026-001\",\n        \"quantity\": 20.000,\n        \"pricePerUnit\": 450.00,\n        \"totalPrice\": 9000.00,\n        \"quantityUnit\": \"LITRE\",\n        \"remarks\": \"Brand: Shell Tellus\"\n      },\n      {\n        \"id\": 2,\n        \"inventoryId\": 7,\n        \"inventoryName\": \"Bearing 6205\",\n        \"stockKeepingUnit\": \"BRG-6205\",\n        \"inventoryRequestId\": 13,\n        \"requisitionID\": \"REQ-2026-001\",\n        \"quantity\": 10.000,\n        \"pricePerUnit\": 120.00,\n        \"totalPrice\": 1200.00,\n        \"quantityUnit\": \"PIECE\",\n        \"remarks\": \"SKF brand preferred\"\n      }\n    ],\n    \"createdAt\": \"2026-04-10T10:00:00.000\",\n    \"updatedAt\": \"2026-04-10T10:00:00.000\",\n    \"createdBy\": 1,\n    \"updatedBy\": 1,\n    \"associatedMillIds\": [1]\n  },\n  \"pagination\": {},\n  \"message\": \"Operation completed successfully.\"\n}",
+              "originalRequest": {
+                "method": "GET",
+                "url": {
+                  "raw": "{{base_url}}/api/v1/mill-mitra/inventory/purchase-orders/get-by-id?id=1",
+                  "host": ["{{base_url}}"],
+                  "path": ["api","v1","mill-mitra","inventory","purchase-orders","get-by-id"],
+                  "query": [{ "key": "id", "value": "1" }]
+                }
+              }
+            },
+            {
+              "name": "404 Not Found",
+              "status": "Not Found",
+              "code": 404,
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n  \"status\": 404,\n  \"data\": {},\n  \"pagination\": {},\n  \"message\": \"Purchase order not found with id: 99\"\n}",
+              "originalRequest": {
+                "method": "GET",
+                "url": {
+                  "raw": "{{base_url}}/api/v1/mill-mitra/inventory/purchase-orders/get-by-id?id=99",
+                  "host": ["{{base_url}}"],
+                  "path": ["api","v1","mill-mitra","inventory","purchase-orders","get-by-id"],
+                  "query": [{ "key": "id", "value": "99" }]
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "── Step 4 ── Update Purchase Order",
+      "item": [
+        {
+          "name": "Update PO – Status & Notes Only",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type",     "value": "application/json", "type": "text" },
+              { "key": "Authorization",    "value": "Bearer {{token}}", "type": "text" },
+              { "key": "Process_language", "value": "en",               "type": "text" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"id\": {{po_id}},\n  \"status\": \"CONFIRMED\",\n  \"notes\": \"Confirmed by store head on 10-Apr-2026\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/mill-mitra/inventory/purchase-orders/update",
+              "host": ["{{base_url}}"],
+              "path": ["api","v1","mill-mitra","inventory","purchase-orders","update"]
+            },
+            "description": "Partial update — only fields sent are changed.\nNOTE: If `items` is omitted, existing line items and billing totals are NOT changed."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "status": "OK",
+              "code": 200,
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n  \"status\": 200,\n  \"data\": {\n    \"id\": 1,\n    \"invoiceNumber\": \"PO-2026-0001\",\n    \"status\": \"CONFIRMED\",\n    \"notes\": \"Confirmed by store head on 10-Apr-2026\",\n    \"totalAmount\": 10200.00,\n    \"sgstAmount\": 918.00,\n    \"cgstAmount\": 918.00,\n    \"totalWithGst\": 12036.00\n  },\n  \"pagination\": {},\n  \"message\": \"Operation completed successfully.\"\n}",
+              "originalRequest": {
+                "method": "PUT",
+                "url": {
+                  "raw": "{{base_url}}/api/v1/mill-mitra/inventory/purchase-orders/update",
+                  "host": ["{{base_url}}"],
+                  "path": ["api","v1","mill-mitra","inventory","purchase-orders","update"]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update PO – Replace All Items (recalculates billing)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type",     "value": "application/json", "type": "text" },
+              { "key": "Authorization",    "value": "Bearer {{token}}", "type": "text" },
+              { "key": "Process_language", "value": "en",               "type": "text" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"id\": {{po_id}},\n  \"supplierId\": {{supplier_id}},\n  \"sgstPercentage\": 9,\n  \"cgstPercentage\": 9,\n  \"items\": [\n    {\n      \"inventoryId\": 3,\n      \"inventoryRequestId\": 12,\n      \"quantity\": 25,\n      \"pricePerUnit\": 450.00,\n      \"quantityUnit\": \"LITRE\",\n      \"remarks\": \"Quantity updated to 25\"\n    },\n    {\n      \"inventoryId\": 7,\n      \"inventoryRequestId\": 13,\n      \"quantity\": 15,\n      \"pricePerUnit\": 130.00,\n      \"quantityUnit\": \"PIECE\",\n      \"remarks\": \"Price revised\"\n    }\n  ]\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/mill-mitra/inventory/purchase-orders/update",
+              "host": ["{{base_url}}"],
+              "path": ["api","v1","mill-mitra","inventory","purchase-orders","update"]
+            },
+            "description": "Sending `items[]` REPLACES all existing line items and recalculates billing totals server-side.\n\nNew totalAmount = (25×450) + (15×130) = 11250 + 1950 = 13200\nsgstAmount = 13200 × 9/100 = 1188\ncgstAmount = 1188\ntotalWithGst = 13200 + 1188 + 1188 = 15576"
+          },
+          "response": [
+            {
+              "name": "200 OK – Billing Recalculated",
+              "status": "OK",
+              "code": 200,
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n  \"status\": 200,\n  \"data\": {\n    \"id\": 1,\n    \"invoiceNumber\": \"PO-2026-0001\",\n    \"status\": \"CONFIRMED\",\n    \"totalAmount\": 13200.00,\n    \"sgstPercentage\": 9,\n    \"cgstPercentage\": 9,\n    \"sgstAmount\": 1188.00,\n    \"cgstAmount\": 1188.00,\n    \"totalWithGst\": 15576.00,\n    \"items\": [\n      { \"inventoryId\": 3, \"quantity\": 25.000, \"pricePerUnit\": 450.00, \"totalPrice\": 11250.00 },\n      { \"inventoryId\": 7, \"quantity\": 15.000, \"pricePerUnit\": 130.00, \"totalPrice\": 1950.00 }\n    ]\n  },\n  \"pagination\": {},\n  \"message\": \"Operation completed successfully.\"\n}",
+              "originalRequest": {
+                "method": "PUT",
+                "url": {
+                  "raw": "{{base_url}}/api/v1/mill-mitra/inventory/purchase-orders/update",
+                  "host": ["{{base_url}}"],
+                  "path": ["api","v1","mill-mitra","inventory","purchase-orders","update"]
+                }
+              }
+            },
+            {
+              "name": "500 – Duplicate Invoice Number",
+              "status": "Internal Server Error",
+              "code": 500,
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n  \"status\": 500,\n  \"data\": {},\n  \"pagination\": {},\n  \"message\": \"Invoice number 'PO-2026-0001' is already used by another purchase order.\"\n}",
+              "originalRequest": {
+                "method": "PUT",
+                "url": {
+                  "raw": "{{base_url}}/api/v1/mill-mitra/inventory/purchase-orders/update",
+                  "host": ["{{base_url}}"],
+                  "path": ["api","v1","mill-mitra","inventory","purchase-orders","update"]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update PO – Change Supplier",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type",     "value": "application/json", "type": "text" },
+              { "key": "Authorization",    "value": "Bearer {{token}}", "type": "text" },
+              { "key": "Process_language", "value": "en",               "type": "text" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"id\": {{po_id}},\n  \"supplierId\": 2\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/mill-mitra/inventory/purchase-orders/update",
+              "host": ["{{base_url}}"],
+              "path": ["api","v1","mill-mitra","inventory","purchase-orders","update"]
+            },
+            "description": "Change only the supplier without touching items or billing."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "── Step 5 ── Delete Purchase Order",
+      "item": [
+        {
+          "name": "Delete PO (Soft Delete)",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              { "key": "Authorization",    "value": "Bearer {{token}}", "type": "text" },
+              { "key": "Process_language", "value": "en",               "type": "text" }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/mill-mitra/inventory/purchase-orders/delete?id={{po_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["api","v1","mill-mitra","inventory","purchase-orders","delete"],
+              "query": [
+                { "key": "id", "value": "{{po_id}}", "description": "Purchase Order ID to soft-delete" }
+              ]
+            },
+            "description": "Soft-deletes the PO and all its line items (sets deleted=true on both).\nRecord is retained in the database and excluded from all queries."
+          },
+          "response": [
+            {
+              "name": "200 OK – Deleted",
+              "status": "OK",
+              "code": 200,
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n  \"status\": 200,\n  \"data\": null,\n  \"pagination\": {},\n  \"message\": \"Operation completed successfully.\"\n}",
+              "originalRequest": {
+                "method": "DELETE",
+                "url": {
+                  "raw": "{{base_url}}/api/v1/mill-mitra/inventory/purchase-orders/delete?id=1",
+                  "host": ["{{base_url}}"],
+                  "path": ["api","v1","mill-mitra","inventory","purchase-orders","delete"],
+                  "query": [{ "key": "id", "value": "1" }]
+                }
+              }
+            },
+            {
+              "name": "404 Not Found",
+              "status": "Not Found",
+              "code": 404,
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n  \"status\": 404,\n  \"data\": {},\n  \"pagination\": {},\n  \"message\": \"Purchase order not found with id: 99\"\n}",
+              "originalRequest": {
+                "method": "DELETE",
+                "url": {
+                  "raw": "{{base_url}}/api/v1/mill-mitra/inventory/purchase-orders/delete?id=99",
+                  "host": ["{{base_url}}"],
+                  "path": ["api","v1","mill-mitra","inventory","purchase-orders","delete"],
+                  "query": [{ "key": "id", "value": "99" }]
+                }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
+

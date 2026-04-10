@@ -34,9 +34,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
-import java.math.BigDecimal;
 import java.util.List;
 import java.util.Objects;
 
@@ -320,6 +320,9 @@ public class GatePassService {
         }
         if (Objects.nonNull(requestDTO.getActualTime())) {
             existingGatePass.setActualTime(requestDTO.getActualTime());
+        }
+        if (Objects.nonNull(requestDTO.getExitDateTime())) {
+            existingGatePass.setExitDateTime(requestDTO.getExitDateTime());
         }
         if (StringUtils.hasLength(requestDTO.getDriverName())) {
             existingGatePass.setDriverName(requestDTO.getDriverName());

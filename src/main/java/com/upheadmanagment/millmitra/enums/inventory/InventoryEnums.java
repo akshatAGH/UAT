@@ -27,6 +27,14 @@ public class InventoryEnums {
         CANCEL_DELIVERED,
     }
 
+    public enum PurchaseOrderStatus {
+        DRAFT,
+        CONFIRMED,
+        PARTIALLY_RECEIVED,
+        RECEIVED,
+        CANCELLED
+    }
+
     public enum QuantityType {
         NONE, // No specific unit
 
