@@ -230,11 +230,92 @@ public class QualityCheckService extends BaseService {
 //    If isUpperLimit is false, the parameter should not fall below the mergingValue.
     @Transactional
     public ElementTemplateDTO saveQualityReportAnswer(QCFieldValuesDTO qcFieldValuesDTO) throws EntityNotFoundException, AppException, InvalidArgumentException {
+        if (isQcEditRequest(qcFieldValuesDTO)) {
+            return editExistingQualityReport(qcFieldValuesDTO);
+        }
         if (featureSource.isEnabled("feature.qc.use_final_qc")) {
             return saveQualityReportAnswerWithFinalQC(qcFieldValuesDTO);
         } else {
             return saveQualityReportAnswerIntermediateAsFinal(qcFieldValuesDTO);
         }
+    }
+
+    private boolean isQcEditRequest(QCFieldValuesDTO qcFieldValuesDTO) {
+        return qcFieldValuesDTO != null
+                && qcFieldValuesDTO.getQualityCheckReport() != null
+                && qcFieldValuesDTO.getQualityCheckReport().getId() != null;
+    }
+
+    private ElementTemplateDTO editExistingQualityReport(QCFieldValuesDTO qcFieldValuesDTO) throws EntityNotFoundException, InvalidArgumentException {
+        Long reportId = qcFieldValuesDTO.getQualityCheckReport().getId();
+        validateQcEditAllowed(reportId);
+
+        QualityCheckReport existingReport = qualityCheckReportRepo.findById(reportId)
+                .orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("QualityCheckService.report.notFound", null)));
+
+        List<UserAnswerDTO> userAnswer = formDataService.replaceUserAnswerForQC(
+                qcFieldValuesDTO.getUserAnswers(),
+                existingReport.getId(),
+                existingReport.getElementId()
+        );
+
+        DeclareFieldValue moisture = getClaimFieldValue("moisture", userAnswer);
+        DeclareFieldValue hectorLiter = getClaimFieldValue("hectorLiter", userAnswer);
+        DeclareFieldValue refraction = getClaimFieldValue("refraction", userAnswer);
+        DeclareFieldValue gluten = getClaimFieldValue("gluten", userAnswer);
+        String glutenType = (String) getClaimFieldValueInObject("glutenType", userAnswer, String.class);
+        DeclareFieldValue sedimentationValue = getClaimFieldValue("sedimentationValue", userAnswer);
+
+        boolean isMoistureClaim = isExceedingLimit("moisture", moisture.value());
+        boolean isHectorLiterClaim = isExceedingLimit("hectorLiter", hectorLiter.value());
+        boolean isRefractionClaim = isExceedingLimit("refraction", refraction.value());
+        boolean isGlutenClaim = isExceedingLimit("gluten", gluten.value());
+        boolean isSedimentationClaim = isExceedingLimit("sedimentationValue", sedimentationValue.value());
+
+        existingReport.setMoisture(moisture.value());
+        existingReport.setMoistureSuffix(moisture.suffix());
+        existingReport.setHectorLiter(hectorLiter.value());
+        existingReport.setHectorLiterSuffix(hectorLiter.suffix());
+        existingReport.setRefraction(refraction.value());
+        existingReport.setRefractionSuffix(refraction.suffix());
+        existingReport.setGluten(gluten.value());
+        existingReport.setGlutenSuffix(gluten.suffix());
+        existingReport.setGlutenType(glutenType);
+        existingReport.setSedimentationValue(sedimentationValue.value());
+        existingReport.setSedimentationValueSuffix(sedimentationValue.suffix());
+        existingReport.setClaim(isMoistureClaim || isHectorLiterClaim || isRefractionClaim || isGlutenClaim || isSedimentationClaim);
+        qualityCheckReportRepo.save(existingReport);
+
+        qcClaimRepo.findByQualityCheckReportId(existingReport.getId()).ifPresent(qcClaim -> {
+            qcClaim.setMoistureClaim(isMoistureClaim);
+            qcClaim.setHectorLiterClaim(isHectorLiterClaim);
+            qcClaim.setRefractionClaim(isRefractionClaim);
+            qcClaim.setGlutenClaim(isGlutenClaim);
+            qcClaim.setSedimentationValueClaim(isSedimentationClaim);
+            qcClaimRepo.save(qcClaim);
+        });
+
+        return formDataService.collectFormWithAnswer(existingReport.getElementId(), existingReport.getId());
+    }
+
+    private void validateQcEditAllowed(Long reportId) throws InvalidArgumentException {
+        boolean isAdmin = userAuthProvider.getUserDetails().getRoles().contains(Roles.ADMIN.name());
+        if (!isAdmin) {
+            throw new InvalidArgumentException(massagesUtil.languageProcess("global.not.allowed.message", null));
+        }
+
+        QCClaim qcClaim = qcClaimRepo.findByQualityCheckReportId(reportId).orElse(null);
+        if (qcClaim != null && hasClaimAmountEntered(qcClaim)) {
+            throw new InvalidArgumentException(massagesUtil.languageProcess("global.not.allowed.message", null));
+        }
+    }
+
+    private boolean hasClaimAmountEntered(QCClaim qcClaim) {
+        return qcClaim.getMoistureClaimAmount() != null
+                || qcClaim.getHectorLiterClaimAmount() != null
+                || qcClaim.getRefractionClaimAmount() != null
+                || qcClaim.getGlutenClaimAmount() != null
+                || qcClaim.getSedimentationValueClaimAmount() != null;
     }
 
     /**
@@ -1215,3 +1296,5 @@ public class QualityCheckService extends BaseService {
     ) {
     }
 }
+
+
