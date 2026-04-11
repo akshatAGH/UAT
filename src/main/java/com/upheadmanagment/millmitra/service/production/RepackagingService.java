@@ -7,11 +7,13 @@
 package com.upheadmanagment.millmitra.service.production;
 
 import com.upheadmanagment.millmitra.dto.request_response.production.RepackagingDTO;
+import com.upheadmanagment.millmitra.entity.inventory.RepackagingSourceStockStatement;
 import com.upheadmanagment.millmitra.entity.inventory.StockStatement;
 import com.upheadmanagment.millmitra.entity.production.Repackaging;
 import com.upheadmanagment.millmitra.entity.settings.OutsourceMainProduct;
 import com.upheadmanagment.millmitra.entity.settings.ProductBagMapping;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
+import com.upheadmanagment.millmitra.repository.inventory.RepackagingSourceStockStatementRepo;
 import com.upheadmanagment.millmitra.repository.inventory.StockStatementRepo;
 import com.upheadmanagment.millmitra.repository.production.RepackagingRepo;
 import com.upheadmanagment.millmitra.repository.setting.OutsourceMainProductRepo;
@@ -45,6 +47,7 @@ public class RepackagingService extends BaseService {
     private final OutsourceMainProductRepo outsourceMainProductRepo;
     private final ProductBagMappingRepo productBagMappingRepo;
     private final StockStatementRepo stockStatementRepo;
+    private final RepackagingSourceStockStatementRepo repackagingSourceStockStatementRepo;
 
     /**
      * createRepackaging - Creates a new repackaging record.
@@ -60,10 +63,7 @@ public class RepackagingService extends BaseService {
      */
     @Transactional
     public RepackagingDTO createRepackaging(RepackagingDTO request) throws EntityNotFoundException {
-        OutsourceMainProduct outsourceMainProduct = outsourceMainProductRepo
-                .findByIdAndDeletedFalse(request.getOutsourceMainProduct().getId())
-                .orElseThrow(() -> new EntityNotFoundException(
-                        massagesUtil.languageProcess("RepackagingService.OutsourceProduct.EntityNotFoundException.message", null)));
+        SourceReferences sourceReferences = resolveSourceReferences(request);
 
         ProductBagMapping toProductBagMapping = productBagMappingRepo
                 .findByIdAndDeletedFalse(request.getToProductBagMapping().getId())
@@ -71,7 +71,8 @@ public class RepackagingService extends BaseService {
                         massagesUtil.languageProcess("RepackagingService.ToProduct.EntityNotFoundException.message", null)));
 
         Repackaging repackaging = Repackaging.builder()
-                .outsourceMainProduct(outsourceMainProduct)
+                .outsourceMainProduct(sourceReferences.outsourceMainProduct())
+                .fromProductBagMapping(sourceReferences.fromProductBagMapping())
                 .toProductBagMapping(toProductBagMapping)
                 .quantity(request.getQuantity())
                 .build();
@@ -80,6 +81,7 @@ public class RepackagingService extends BaseService {
 
         LocalDateTime now = LocalDateTime.now();
         stockUpdate(toProductBagMapping, request.getQuantity(), now);
+        sourceStockUpdate(sourceReferences.outsourceMainProduct(), sourceReferences.fromProductBagMapping(), request.getQuantity(), now);
         return mapToDTO(repackaging);
     }
 
@@ -99,6 +101,15 @@ public class RepackagingService extends BaseService {
                 .orElseThrow(() -> new EntityNotFoundException(
                         massagesUtil.languageProcess("RepackagingService.Global.EntityNotFoundException.message", null)));
         BigDecimal previousQuantity = Objects.requireNonNullElse(repackaging.getQuantity(), BigDecimal.ZERO);
+        OutsourceMainProduct previousOutsource = repackaging.getOutsourceMainProduct();
+        ProductBagMapping previousFromProduct = repackaging.getFromProductBagMapping();
+        ProductBagMapping previousToProduct = repackaging.getToProductBagMapping();
+
+        SourceReferences sourceReferences = resolveSourceReferences(request);
+
+        repackaging.setOutsourceMainProduct(sourceReferences.outsourceMainProduct());
+        repackaging.setFromProductBagMapping(sourceReferences.fromProductBagMapping());
+
         if (request.getOutsourceMainProduct() != null && request.getOutsourceMainProduct().getId() != null) {
             OutsourceMainProduct outsourceMainProduct = outsourceMainProductRepo
                     .findByIdAndDeletedFalse(request.getOutsourceMainProduct().getId())
@@ -118,7 +129,12 @@ public class RepackagingService extends BaseService {
         PartialUpdateUtil.updateIfNotNull(request.getQuantity(), repackaging::setQuantity);
         repackaging = repackagingRepo.save(repackaging);
 
-        stockUpdate(repackaging.getToProductBagMapping(), repackaging.getQuantity().subtract(previousQuantity), repackaging.getCreatedAt());
+        LocalDateTime eventTime = Objects.requireNonNullElse(repackaging.getCreatedAt(), LocalDateTime.now());
+        stockUpdate(previousToProduct, previousQuantity.negate(), eventTime);
+        sourceStockUpdate(previousOutsource, previousFromProduct, previousQuantity.negate(), eventTime);
+
+        stockUpdate(repackaging.getToProductBagMapping(), repackaging.getQuantity(), eventTime);
+        sourceStockUpdate(repackaging.getOutsourceMainProduct(), repackaging.getFromProductBagMapping(), repackaging.getQuantity(), eventTime);
         return mapToDTO(repackaging);
     }
 
@@ -219,6 +235,11 @@ public class RepackagingService extends BaseService {
                 .orElseThrow(() -> new EntityNotFoundException(
                         massagesUtil.languageProcess("RepackagingService.Global.EntityNotFoundException.message", null)));
 
+        BigDecimal existingQuantity = Objects.requireNonNullElse(repackaging.getQuantity(), BigDecimal.ZERO);
+        LocalDateTime eventTime = Objects.requireNonNullElse(repackaging.getCreatedAt(), LocalDateTime.now());
+        stockUpdate(repackaging.getToProductBagMapping(), existingQuantity.negate(), eventTime);
+        sourceStockUpdate(repackaging.getOutsourceMainProduct(), repackaging.getFromProductBagMapping(), existingQuantity.negate(), eventTime);
+
         repackaging.setDeleted(true);
         repackaging = repackagingRepo.save(repackaging);
         return mapToDTO(repackaging);
@@ -233,6 +254,9 @@ public class RepackagingService extends BaseService {
      * @param localDateTime     The date and time of the production.
      */
     private void stockUpdate(ProductBagMapping productBagMapping, BigDecimal amount, LocalDateTime localDateTime) {
+        if (productBagMapping == null || amount == null || BigDecimal.ZERO.compareTo(amount) == 0) {
+            return;
+        }
         StockStatement stockStatement = stockStatementRepo.findByProductBagMappingIdAndCreatedAtBetweenAndDeletedFalse(
                 productBagMapping.getId(), localDateTime.toLocalDate().atStartOfDay(), localDateTime.withHour(23).withMinute(59).withSecond(59)
         ).orElseGet(() -> {
@@ -253,5 +277,97 @@ public class RepackagingService extends BaseService {
         });
         stockStatement.setRepackagingIn(stockStatement.getRepackagingIn().add(amount));
         stockStatementRepo.save(stockStatement);
+    }
+
+    private void sourceStockUpdate(OutsourceMainProduct outsourceMainProduct,
+                                   ProductBagMapping fromProductBagMapping,
+                                   BigDecimal amount,
+                                   LocalDateTime localDateTime) {
+        if (amount == null || BigDecimal.ZERO.compareTo(amount) == 0) {
+            return;
+        }
+        if (outsourceMainProduct == null && fromProductBagMapping == null) {
+            return;
+        }
+
+        LocalDateTime startOfDay = localDateTime.toLocalDate().atStartOfDay();
+        LocalDateTime endOfDay = localDateTime.withHour(23).withMinute(59).withSecond(59);
+
+        RepackagingSourceStockStatement sourceStock = fetchSourceStockForDay(outsourceMainProduct, fromProductBagMapping, startOfDay, endOfDay)
+                .orElseGet(() -> buildNewSourceStock(outsourceMainProduct, fromProductBagMapping));
+
+        sourceStock.setDispatch(Objects.requireNonNullElse(sourceStock.getDispatch(), BigDecimal.ZERO).add(amount));
+        repackagingSourceStockStatementRepo.save(sourceStock);
+    }
+
+    private java.util.Optional<RepackagingSourceStockStatement> fetchSourceStockForDay(OutsourceMainProduct outsourceMainProduct,
+                                                                                        ProductBagMapping fromProductBagMapping,
+                                                                                        LocalDateTime startOfDay,
+                                                                                        LocalDateTime endOfDay) {
+        if (fromProductBagMapping != null) {
+            return repackagingSourceStockStatementRepo
+                    .findFirstByProductBagMappingIdAndCreatedAtBetweenAndDeletedFalseOrderByCreatedAtDesc(
+                            fromProductBagMapping.getId(), startOfDay, endOfDay
+                    );
+        }
+        return repackagingSourceStockStatementRepo
+                .findFirstByOutsourceMainProductIdAndCreatedAtBetweenAndDeletedFalseOrderByCreatedAtDesc(
+                        outsourceMainProduct.getId(), startOfDay, endOfDay
+                );
+    }
+
+    private RepackagingSourceStockStatement buildNewSourceStock(OutsourceMainProduct outsourceMainProduct,
+                                                                ProductBagMapping fromProductBagMapping) {
+        RepackagingSourceStockStatement latest = fromProductBagMapping != null
+                ? repackagingSourceStockStatementRepo.findFirstByProductBagMappingIdAndDeletedFalseOrderByCreatedAtDesc(fromProductBagMapping.getId())
+                .orElse(RepackagingSourceStockStatement.builder().build())
+                : repackagingSourceStockStatementRepo.findFirstByOutsourceMainProductIdAndDeletedFalseOrderByCreatedAtDesc(outsourceMainProduct.getId())
+                .orElse(RepackagingSourceStockStatement.builder().build());
+
+        BigDecimal openingStock = Objects.requireNonNullElse(latest.getClosing(),
+                Objects.requireNonNullElse(latest.getOpening(), BigDecimal.ZERO)
+                        .add(Objects.requireNonNullElse(latest.getProduction(), BigDecimal.ZERO))
+                        .add(Objects.requireNonNullElse(latest.getRepackagingIn(), BigDecimal.ZERO))
+                        .subtract(Objects.requireNonNullElse(latest.getDispatch(), BigDecimal.ZERO))
+                        .add(Objects.requireNonNullElse(latest.getAdjustment(), BigDecimal.ZERO))
+        );
+
+        return RepackagingSourceStockStatement.builder()
+                .outsourceMainProductId(outsourceMainProduct != null ? outsourceMainProduct.getId() : null)
+                .productBagMappingId(fromProductBagMapping != null ? fromProductBagMapping.getId() : null)
+                .opening(openingStock)
+                .production(BigDecimal.ZERO)
+                .repackagingIn(BigDecimal.ZERO)
+                .dispatch(BigDecimal.ZERO)
+                .adjustment(BigDecimal.ZERO)
+                .build();
+    }
+
+    private SourceReferences resolveSourceReferences(RepackagingDTO request) throws EntityNotFoundException {
+        OutsourceMainProduct outsourceMainProduct = null;
+        ProductBagMapping fromProductBagMapping = null;
+
+        if (request.getOutsourceMainProduct() != null && request.getOutsourceMainProduct().getId() != null) {
+            outsourceMainProduct = outsourceMainProductRepo
+                    .findByIdAndDeletedFalse(request.getOutsourceMainProduct().getId())
+                    .orElseThrow(() -> new EntityNotFoundException(
+                            massagesUtil.languageProcess("RepackagingService.OutsourceProduct.EntityNotFoundException.message", null)));
+        }
+
+        if (request.getFromProductBagMapping() != null && request.getFromProductBagMapping().getId() != null) {
+            fromProductBagMapping = productBagMappingRepo
+                    .findByIdAndDeletedFalse(request.getFromProductBagMapping().getId())
+                    .orElseThrow(() -> new EntityNotFoundException(
+                            massagesUtil.languageProcess("RepackagingService.ToProduct.EntityNotFoundException.message", null)));
+        }
+
+        if (outsourceMainProduct == null && fromProductBagMapping == null) {
+            throw new EntityNotFoundException(massagesUtil.languageProcess("global.not.valid.request.message", null));
+        }
+
+        return new SourceReferences(outsourceMainProduct, fromProductBagMapping);
+    }
+
+    private record SourceReferences(OutsourceMainProduct outsourceMainProduct, ProductBagMapping fromProductBagMapping) {
     }
 }
