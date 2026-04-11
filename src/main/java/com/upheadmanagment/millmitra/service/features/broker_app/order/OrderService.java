@@ -17,6 +17,7 @@ import com.upheadmanagment.millmitra.entity.features.broker_app.order.Payment;
 import com.upheadmanagment.millmitra.entity.features.broker_app.order.ProductWiseDetails;
 import com.upheadmanagment.millmitra.entity.prices.ExMillPrice;
 import com.upheadmanagment.millmitra.entity.settings.ProductBagMapping;
+import com.upheadmanagment.millmitra.enums.auth.Roles;
 import com.upheadmanagment.millmitra.enums.features.OrderStatus;
 import com.upheadmanagment.millmitra.enums.features.PaymentStatus;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
@@ -31,12 +32,14 @@ import com.upheadmanagment.millmitra.utils.PartialUpdateUtil;
 import com.upheadmanagment.millmitra.utils.sauda.sales.ProductHelper;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
+import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -98,8 +101,39 @@ public class OrderService extends BrokerAppBaseService {
         return mapToDTO(entity);
     }
 
+    @SneakyThrows
     public List<OrderResponse> getAllOrders(Long userId, Long distributorId, Long retailerId, Long visitId) {
-        List<Order> orders = orderRepo.findAll(OrderSpecification.withFilters(userId, distributorId, retailerId, visitId));
+        Long scopedSalesManagerId = null;
+        Set<Long> allowedDistributorIds = new HashSet<>();
+        Set<Long> allowedRetailerIds = new HashSet<>();
+        Long normalizedUserIdFilter = userId;
+
+        if (userAuthProvider.getUser().getActiveRole() == Roles.SALE_MANAGER) {
+            scopedSalesManagerId = userAuthProvider.getUser().getId();
+            normalizedUserIdFilter = null;
+
+            allowedDistributorIds = customerSalesManagerRepo.findAllBySalesManagerIdAndDeletedFalse(scopedSalesManagerId)
+                    .stream()
+                    .map(com.upheadmanagment.millmitra.entity.contactmanagement.CustomerSalesManager::getCustomerId)
+                    .collect(Collectors.toSet());
+
+            if (!allowedDistributorIds.isEmpty()) {
+                allowedRetailerIds = brokerRepo.findAllByAssociatedTraderInAndSalesSupplierTrueAndDeletedFalse(allowedDistributorIds)
+                        .stream()
+                        .map(com.upheadmanagment.millmitra.entity.contactmanagement.Broker::getId)
+                        .collect(Collectors.toSet());
+            }
+        }
+
+        List<Order> orders = orderRepo.findAll(OrderSpecification.withFiltersAndAccessScope(
+                normalizedUserIdFilter,
+                distributorId,
+                retailerId,
+                visitId,
+                scopedSalesManagerId,
+                allowedDistributorIds,
+                allowedRetailerIds
+        ));
         CompletableFuture<Map<Long, ProductBagMapping>> productBagMappingFuture = CompletableFuture.supplyAsync(() -> productBagMappingRepo.findAllByDeletedFalse()
                 .stream()
                 .collect(Collectors.toMap(ProductBagMapping::getId, pbm -> pbm)));
