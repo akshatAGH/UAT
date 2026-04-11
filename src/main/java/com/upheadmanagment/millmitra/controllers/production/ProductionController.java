@@ -102,7 +102,7 @@ public class ProductionController {
      * @author SUNIT MAL
      * @since 21-07-25
      */
-    @GetMapping("/get-production-report")
+    @GetMapping("/get-production-report") // TODO : ADMIN USE
     public ResponseEntity<Object> getProductionReport(@RequestParam(name = "requestTime") LocalDateTime requestTime,
                                                       @RequestParam(name = "shiftType", required = false) String shift,
                                                       @RequestParam(name = "type", required = false) String type,
@@ -172,7 +172,7 @@ public class ProductionController {
      * @author SUNIT MAL
      * @since 21-07-25
      */
-    @PutMapping("/update-small-packing")
+    @PutMapping("/update-small-packing") // TODO : ADMIN USE
     public ResponseEntity<Object> updateSmallPacking(@RequestBody @Valid List<ProductionDetailsDTO> productionDetailsDTO) throws InvalidArgumentException, AppException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
@@ -211,7 +211,7 @@ public class ProductionController {
      * @since 21-07-25
      */
     @PostMapping("/save/adjustment")
-    @TrackFeature("ADJUSTMENT_CREATE")
+    @TrackFeature("ADJUSTMENT_CREATE") // TODO : ADMIN USE
     public ResponseEntity<Object> saveAdjustment(
             @RequestBody AdjustmentRequestDTO adjustmentDTO
     ) throws AppException {
@@ -292,7 +292,7 @@ public class ProductionController {
      * @author SUNIT MAL
      * @since 21-07-25
      */
-    @GetMapping("/get-wheat-stock-summary")
+    @GetMapping("/get-wheat-stock-summary") // TODO : ADMIN USE
     public ResponseEntity<Object> getWheatStockSummary(@RequestParam(name = "requestDate", required = false) LocalDateTime requestDate) throws JsonProcessingException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
@@ -421,7 +421,7 @@ public class ProductionController {
      * @author SUNIT MAL
      * @since 21-07-25
      */
-    @PutMapping("/update")
+    @PutMapping("/update") // TODO : ADMIN USE
     @TrackFeature("PRODUCTION_UPDATE")
     public ResponseEntity<Object> updateProductionDetails(@RequestBody @Valid List<ProductionDetailsDTO> productionDetailsList) throws InvalidArgumentException, AppException {
         GlobalResponse<Object> response = new GlobalResponse<>();

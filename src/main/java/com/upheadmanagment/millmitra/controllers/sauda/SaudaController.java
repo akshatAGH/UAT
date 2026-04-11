@@ -54,7 +54,7 @@ public class SaudaController {
      * @since 21-07-25
      */
     @PostMapping("/create-draft")
-    @TrackFeature("CREATE_DRAFT_BHAAV")
+    @TrackFeature("CREATE_DRAFT_BHAAV") // TODO: APP USE
     public ResponseEntity<Object> createDraftBhaav(@RequestBody BhaavBookDTO bhaavBookDTO) throws AppException, InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.CREATED.value());
@@ -75,7 +75,7 @@ public class SaudaController {
      * @author SUNIT MAL
      * @since 21-07-25
      */
-    @PutMapping("/update-draft")
+    @PutMapping("/update-draft") // TODO: APP USE
     public ResponseEntity<Object> updateDraft(@RequestBody BhaavBookDTO bhaavBookDTO) throws AppException, InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
@@ -98,7 +98,7 @@ public class SaudaController {
      * @since 21-07-25
      */
     @PostMapping("/draft-process")
-    @TrackFeature("PROCESS_DRAFT_BHAAV")
+    @TrackFeature("PROCESS_DRAFT_BHAAV")  // TODO: APP USE
     public ResponseEntity<Object> processDraftBhaav(@RequestBody BhaavBookDTO bhaavBookDTO) throws EntityNotFoundException, InvalidArgumentException, AppException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
@@ -120,7 +120,7 @@ public class SaudaController {
      * @author SUNIT MAL
      * @since 21-07-25
      */
-    @GetMapping("/draft/by-date")
+    @GetMapping("/draft/by-date") // TODO: APP USE
     public ResponseEntity<Object> getAllDraftBhaavByDateBases(@RequestParam(name = "request-date") LocalDateTime requestDate) throws InvalidArgumentException, AppException, JsonProcessingException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
@@ -141,7 +141,7 @@ public class SaudaController {
      * @author SUNIT MAL
      * @since 21-07-25
      */
-    @GetMapping("/requested-draft/by-date")
+    @GetMapping("/requested-draft/by-date") // TODO: APP USE
     public ResponseEntity<Object> getAllRequestedDraftBhaavByDateBases(@RequestParam(name = "request-date") LocalDateTime requestDate) throws InvalidArgumentException, AppException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
@@ -162,7 +162,7 @@ public class SaudaController {
      * @author SUNIT MAL
      * @since 21-07-25
      */
-    @PostMapping("/create")
+    @PostMapping("/create") // TODO: APP USE
     public ResponseEntity<Object> createSauda(@RequestBody BhaavBookDTO bhaavBookDTO) throws AppException, InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.CREATED.value());
@@ -204,7 +204,7 @@ public class SaudaController {
      * @author SUNIT MAL
      * @since 21-07-25
      */
-    @GetMapping("/get-by-date")
+    @GetMapping("/get-by-date") // TODO: APP USE
     public ResponseEntity<Object> getAllByDateBases(@RequestParam(name = "request-date") LocalDateTime requestDate) throws JsonProcessingException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
@@ -225,7 +225,7 @@ public class SaudaController {
      * @author SUNIT MAL
      * @since 21-07-25
      */
-    @PutMapping("/makeBhaavDeactivate")
+    @PutMapping("/makeBhaavDeactivate") // TODO: APP USE
     public ResponseEntity<Object> makeBhaavDeactivate(@RequestBody BhaavBookDTO bhaavBookDTO) throws InvalidArgumentException, EntityNotFoundException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
@@ -268,7 +268,7 @@ public class SaudaController {
      * @author SUNIT MAL
      * @since 21-07-25
      */
-    @GetMapping("/get-all-requests")
+    @GetMapping("/get-all-requests") // TODO: APP USE
     public ResponseEntity<Object> getAllRequests(@RequestParam(name = "bhaav-id") Long bhaavId) {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
@@ -287,7 +287,7 @@ public class SaudaController {
      * @author SUNIT MAL
      * @since 21-07-25
      */
-    @GetMapping("/get-all-requests-by-date")
+    @GetMapping("/get-all-requests-by-date") // TODO: APP USE
     public ResponseEntity<Object> getAllRequestsByDate(@RequestParam(name = "request-date", required = false) LocalDateTime requestDate) {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
@@ -310,7 +310,7 @@ public class SaudaController {
      * @author SUNIT MAL
      * @since 21-07-25
      */
-    @PostMapping("/executive-response")
+    @PostMapping("/executive-response") // TODO: APP USE
     public ResponseEntity<Object> executiveResponse(@RequestBody BhaavResponseDTO bhaavResponseDTO) throws AppException, EntityNotFoundException, InvalidArgumentException, JsonProcessingException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
@@ -331,7 +331,7 @@ public class SaudaController {
      * @author SUNIT MAL
      * @since 21-07-25
      */
-    @GetMapping("/get-forwarded-requests")
+    @GetMapping("/get-forwarded-requests") // TODO: APP USE
     public ResponseEntity<Object> getForwardedRequests(@RequestParam(name = "request-date") LocalDateTime requestDate) throws InvalidArgumentException, AppException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
@@ -354,7 +354,7 @@ public class SaudaController {
      * @author SUNIT MAL
      * @since 21-07-25
      */
-    @PostMapping("/purchase-head-action")
+    @PostMapping("/purchase-head-action") // TODO: APP USE
     public ResponseEntity<Object> purchaseHeadAction(@RequestBody BhaavResponseDTO bhaavResponseDTO) throws AppException, EntityNotFoundException, InvalidArgumentException, JsonProcessingException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
@@ -376,7 +376,7 @@ public class SaudaController {
      * @author SUNIT MAL
      * @since 21-07-25
      */
-    @GetMapping("/saudaReport")
+    @GetMapping("/saudaReport") // TODO : ADMIN USE
     @TrackFeature("PURCHASE_SAUDA_REPORT") // Assuming this is the correct feature name for tracking
     public ResponseEntity<Object> saudaReport(@RequestParam(name = "from-date", required = false) LocalDateTime fromDate,
                                               @RequestParam(name = "to-date", required = false) LocalDateTime toDate) throws AppException, InvalidArgumentException {
@@ -440,7 +440,7 @@ public class SaudaController {
      * @author SUNIT MAL
      * @since 21-07-25
      */
-    @PostMapping("/sauda-report/base-on-id")
+    @PostMapping("/sauda-report/base-on-id") // TODO: APP USE
     public ResponseEntity<Object> saudaReportBaseOnBrokerOrPartyId(@RequestBody BhaavResponseDTO bhaavResponseDTO) throws AppException, InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
@@ -462,7 +462,7 @@ public class SaudaController {
      * @author SUNIT MAL
      * @since 21-07-25
      */
-    @PostMapping("/sauda-direct-commit")
+    @PostMapping("/sauda-direct-commit") // TODO: APP USE
     public ResponseEntity<Object> saudaDirectCommit(@RequestBody BhaavResponseDTO bhaavResponseDTO) throws AppException, EntityNotFoundException, InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
@@ -485,7 +485,7 @@ public class SaudaController {
      * @author SUNIT MAL
      * @since 21-07-25
      */
-    @PostMapping("/standalone-sauda")
+    @PostMapping("/standalone-sauda") // TODO: APP USE
     @TrackFeature("PURCHASE_STANDALONE_SAUDA_CREATE")
     public ResponseEntity<Object> createStandaloneSauda(@RequestBody BhaavResponseDTO bhaavResponseDTO) throws AppException, EntityNotFoundException, InvalidArgumentException, JsonProcessingException {
         GlobalResponse<Object> response = new GlobalResponse<>();
@@ -507,7 +507,7 @@ public class SaudaController {
      * @author SUNIT MAL
      * @since 21-07-25
      */
-    @GetMapping("/truck-summary")
+    @GetMapping("/truck-summary") // TODO: APP USE
     public ResponseEntity<Object> truckSummary(@RequestParam Long bhaavId) throws InvalidArgumentException, EntityNotFoundException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
@@ -527,7 +527,7 @@ public class SaudaController {
      * @author SUNIT MAL
      * @since 21-07-25
      */
-    @PostMapping("/send-sms")
+    @PostMapping("/send-sms") // TODO: APP USE
     public ResponseEntity<Object> sendSMSToUnReceivedUser(@RequestBody BhaavBookDTO bhaavBookDTO) throws EntityNotFoundException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
@@ -548,7 +548,7 @@ public class SaudaController {
      * @author SUNIT MAL
      * @since 21-07-25
      */
-    @GetMapping("/get-success-sms-count")
+    @GetMapping("/get-success-sms-count")// TODO: APP USE
     public ResponseEntity<Object> getSuccessSMSCount(@RequestParam(name = "bhaavId") Long bhaavId) throws InvalidArgumentException, EntityNotFoundException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
@@ -568,7 +568,7 @@ public class SaudaController {
      * @author SUNIT MAL
      * @since 21-07-25
      */
-    @GetMapping("/get-all-merchant-details")
+    @GetMapping("/get-all-merchant-details") // TODO: APP USE
     public ResponseEntity<Object> getAllMerchantDetails(@RequestParam(name = "bhaavId") Long bhaavId) throws InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
@@ -589,7 +589,7 @@ public class SaudaController {
      * @author SUNIT MAL
      * @since 21-07-25
      */
-    @GetMapping("/get-all-merchant-sms-status")
+    @GetMapping("/get-all-merchant-sms-status") // TODO: APP USE
     public ResponseEntity<Object> getAllMerchantDetailsWithSMS(@RequestParam(name = "bhaavId") Long bhaavId, @RequestParam(name = "state", required = false) String state) throws InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
@@ -610,7 +610,7 @@ public class SaudaController {
      * @author SUNIT MAL
      * @since 21-07-25
      */
-    @PutMapping("/cancel-sauda")
+    @PutMapping("/cancel-sauda") // TODO: APP USE
     @TrackFeature("PURCHASE_SAUDA_CANCEL")
     public ResponseEntity<Object> cancelSauda(@RequestParam(name = "requestId") Long requestId) throws InvalidArgumentException, EntityNotFoundException {
         GlobalResponse<Object> response = new GlobalResponse<>();

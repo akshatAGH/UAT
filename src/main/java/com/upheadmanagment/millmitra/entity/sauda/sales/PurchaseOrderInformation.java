@@ -32,7 +32,7 @@ public class PurchaseOrderInformation extends BaseEntity {
 
     private Long productSaudaResponseId;
 
-    private Long purchaseOrderNumber;
+    private String purchaseOrderNumber;
     private LocalDateTime purchaseOrderDate;
     private Long brokerId;
     private Long customerId;

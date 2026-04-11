@@ -35,7 +35,7 @@ public class DeliveryChallanController {
     private final MassagesUtil massagesUtil;
 
     @PostMapping
-    @TrackFeature("DELIVERY_CHALLAN_CREATE")
+    @TrackFeature("DELIVERY_CHALLAN_CREATE") // TODO : ADMIN USE
     public ResponseEntity<Object> createChallan(@RequestBody DeliveryChallanDTO dto) {
         return ResponseEntity.ok(
                 GlobalResponse.of(
@@ -57,7 +57,7 @@ public class DeliveryChallanController {
         );
     }
 
-    @GetMapping("/all")
+    @GetMapping("/all") // TODO : ADMIN USE
     public ResponseEntity<Object> getAllChallan(
             @RequestParam("requestDate") LocalDateTime localDateTime,
             @RequestParam(value = "search", required = false) String query) {
