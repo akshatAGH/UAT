@@ -42,7 +42,7 @@ public class AttendanceController {
     /**
      * getAllAttendanceRecords - Retrieves all attendance records with pagination and optional filters.
      */
-    @GetMapping("/get-all")
+    @GetMapping("/get-all") // TODO : ADMIN USE
     public ResponseEntity<Object> getAllAttendanceRecords(
             @RequestParam(required = false) Integer page,
             @RequestParam(required = false) Integer size,

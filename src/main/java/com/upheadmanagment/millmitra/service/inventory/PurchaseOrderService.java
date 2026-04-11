@@ -21,7 +21,6 @@ import com.upheadmanagment.millmitra.repository.inventory.InventorySupplierRepo;
 import com.upheadmanagment.millmitra.repository.inventory.PurchaseOrderRepo;
 import com.upheadmanagment.millmitra.service.BaseService;
 import com.upheadmanagment.millmitra.utils.PartialUpdateUtil;
-import jakarta.transaction.Transactional;
 import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -29,6 +28,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.CollectionUtils;
 import org.springframework.util.StringUtils;
 
@@ -74,7 +74,7 @@ public class PurchaseOrderService extends BaseService {
      * @throws AppException            if invoice number already exists
      * @throws EntityNotFoundException if supplier or inventory item not found
      */
-    @Transactional
+    @jakarta.transaction.Transactional
     public PurchaseOrderDTO createPurchaseOrder(PurchaseOrderDTO dto)
             throws AppException, EntityNotFoundException {
 
@@ -124,6 +124,12 @@ public class PurchaseOrderService extends BaseService {
     // Read
     // ────────────────────────────────────────────────────────────────────────
 
+    /**
+     * @Transactional(readOnly = true) keeps the Hibernate session open during DTO mapping.
+     * Without it, PurchaseOrder.supplier (LAZY) is a detached proxy when toDTO() runs →
+     * LazyInitializationException on getAddress() / getName() etc.
+     */
+    @Transactional(readOnly = true)
     public Object getAllPurchaseOrders(int page, int size, String search,
                                        String date, String fromDate, String toDate, String status) {
         log.info("Fetching purchase orders — page: {}, size: {}, search: {}, date: {}, fromDate: {}, toDate: {}, status: {}",
@@ -161,6 +167,7 @@ public class PurchaseOrderService extends BaseService {
         return list.stream().map(this::toDTO).collect(Collectors.toList());
     }
 
+    @Transactional(readOnly = true)
     public PurchaseOrderDTO getPurchaseOrderById(Long id) throws EntityNotFoundException {
         log.info("Fetching purchase order with id: {}", id);
         PurchaseOrder order = purchaseOrderRepo.findByIdAndDeletedFalse(id)
@@ -181,7 +188,7 @@ public class PurchaseOrderService extends BaseService {
      * @param dto updated data (id required)
      * @return updated PurchaseOrderDTO
      */
-    @Transactional
+    @jakarta.transaction.Transactional
     public PurchaseOrderDTO updatePurchaseOrder(PurchaseOrderDTO dto)
             throws EntityNotFoundException, AppException {
 
@@ -236,7 +243,7 @@ public class PurchaseOrderService extends BaseService {
     // Delete (soft)
     // ────────────────────────────────────────────────────────────────────────
 
-    @Transactional
+    @jakarta.transaction.Transactional
     public void deletePurchaseOrder(Long id) throws EntityNotFoundException {
         log.info("Soft-deleting purchase order with id: {}", id);
         PurchaseOrder order = purchaseOrderRepo.findByIdAndDeletedFalse(id)
@@ -282,7 +289,9 @@ public class PurchaseOrderService extends BaseService {
                 .build();
     }
 
-    /** Applies GST percentages to a PurchaseOrder (mutates in place). */
+    /**
+     * Applies GST percentages to a PurchaseOrder (mutates in place).
+     */
     private void applyGst(PurchaseOrder order) {
         BigDecimal base = order.getTotalAmount() != null
                 ? order.getTotalAmount() : BigDecimal.ZERO;
@@ -303,7 +312,9 @@ public class PurchaseOrderService extends BaseService {
         return val != null ? val : BigDecimal.ZERO;
     }
 
-    /** Maps entity → DTO (full nested structure). */
+    /**
+     * Maps entity → DTO (full nested structure).
+     */
     private PurchaseOrderDTO toDTO(PurchaseOrder order) {
         PurchaseOrderDTO dto = new PurchaseOrderDTO();
         dto.setId(order.getId());

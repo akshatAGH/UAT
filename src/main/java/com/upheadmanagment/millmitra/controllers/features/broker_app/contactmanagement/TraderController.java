@@ -59,7 +59,7 @@ public class TraderController implements BaseController {
      *
      * @return ResponseEntity containing list of traders
      */
-    @GetMapping("/get")
+    @GetMapping("/get") // TODO : ADMIN USE
     public ResponseEntity<Object> getAllTrader(
             @RequestParam(name = "page", defaultValue = "0", required = false) int page,
             @RequestParam(name = "size", defaultValue = "10", required = false) int size,
@@ -116,7 +116,7 @@ public class TraderController implements BaseController {
      * @return ResponseEntity with updated trader
      */
     @PostMapping("/{traderId}/sales-managers")
-    @TrackFeature("TRADER_ASSIGN_SALES_MANAGERS")
+    @TrackFeature("TRADER_ASSIGN_SALES_MANAGERS") // TODO : ADMIN USE
     public ResponseEntity<GlobalResponse<CustomerDto>> assignMultipleSalesManagers(
             @PathVariable Long traderId,
             @RequestBody List<Long> salesManagerIds) {

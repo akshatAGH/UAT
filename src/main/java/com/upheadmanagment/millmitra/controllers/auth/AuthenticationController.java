@@ -65,7 +65,7 @@ public class AuthenticationController {
      * @author SUNIT MAL
      * @since 24-10-2024
      */
-    @GetMapping("/user/get/profile")
+    @GetMapping("/user/get/profile") // TODO: APP USE
     public ResponseEntity<Object> getUserProfile() throws InvalidArgumentException, EntityNotFoundException, AppException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setData(userService.getUserProfile());
@@ -87,7 +87,7 @@ public class AuthenticationController {
      * @author SUNIT MAL
      * @since 24-10-2024
      */
-    @PostMapping("/auth/login")
+    @PostMapping("/auth/login") // TODO: APP USE
     public ResponseEntity<Object> userLogin(@RequestBody CredentialsDTO credentialsDto, @RequestHeader(name = "FCM-Token", required = false) String fcmToken) throws InvalidArgumentException, EntityNotFoundException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setData(userService.userLogin(credentialsDto, fcmToken));
@@ -106,7 +106,7 @@ public class AuthenticationController {
      * @author SUNIT MAL
      * @since 24-10-2024
      */
-    @PostMapping("/user/splash-screen")
+    @PostMapping("/user/splash-screen") // TODO: APP USE
     public ResponseEntity<Object> userLogin(@RequestBody SplashScreenRequest splashScreenRequest) {
         GlobalResponse<Object> response = new GlobalResponse<>();
         userService.fcmTokenCollect(splashScreenRequest.fcmToken, splashScreenRequest.activeRole);
@@ -149,7 +149,7 @@ public class AuthenticationController {
      * @author SUNIT MAL
      * @since 24-10-2024
      */
-    @GetMapping("/logout/fcm-token")
+    @GetMapping("/logout/fcm-token") // TODO: APP USE
     public ResponseEntity<Object> logoutFcmToken() throws InvalidArgumentException, EntityNotFoundException, AppException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setData(userService.logoutFcmToken());
@@ -170,7 +170,7 @@ public class AuthenticationController {
      * @author SUNIT MAL
      * @since 24-10-2024
      */
-    @PutMapping("/user/change-password")
+    @PutMapping("/user/change-password") // TODO: APP USE
     public ResponseEntity<Object> changePassword(@RequestBody ChangePasswordDTO passwordDto) throws AppException, InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setData(userService.changePassword(passwordDto));

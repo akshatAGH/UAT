@@ -1,5 +1,5 @@
 /*
- * Copyright (c) Uphead Management 2025.  All rights reserved.
+ * Copyright (c) Uphead Management 2026.  All rights reserved.
  * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
  * including photocopying, recording, or other electronic or mechanical methods.
  */
@@ -59,7 +59,7 @@ public class GodownController {
      * @author GitHub Copilot
      * @since 26-12-2025
      */
-    @PostMapping("/create-batch")
+    @PostMapping("/create-batch") // TODO : ADMIN USE
     public ResponseEntity<Object> createGodownBatch(@RequestBody List<GodownDTO> godownDTOs) {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.CREATED.value());
@@ -79,7 +79,7 @@ public class GodownController {
      * @author GitHub Copilot
      * @since 26-12-2025
      */
-    @GetMapping("/all")
+    @GetMapping("/all") // TODO : ADMIN USE
     public ResponseEntity<Object> getAllGodown(
             @RequestParam(value = "count", required = false, defaultValue = "0") int count,
             @RequestParam(value = "search", required = false, defaultValue = "") String search
@@ -158,7 +158,7 @@ public class GodownController {
      * @author GitHub Copilot
      * @since 26-12-2025
      */
-    @PutMapping("/update/{id}")
+    @PutMapping("/update/{id}") // TODO : ADMIN USE
     public ResponseEntity<Object> updateGodown(
             @PathVariable Long id,
             @RequestBody GodownDTO godownDTO
@@ -180,7 +180,7 @@ public class GodownController {
      * @author GitHub Copilot
      * @since 26-12-2025
      */
-    @DeleteMapping("/delete/{id}")
+    @DeleteMapping("/delete/{id}") // TODO : ADMIN USE
     public ResponseEntity<Object> deleteGodown(@PathVariable Long id) {
         GlobalResponse<Object> response = new GlobalResponse<>();
         godownService.deleteGodown(id);

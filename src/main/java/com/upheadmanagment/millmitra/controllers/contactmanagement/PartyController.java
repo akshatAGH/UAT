@@ -68,7 +68,7 @@ public class PartyController {
      * @author SUNIT MAL
      * @since 21-07-25
      */
-    @GetMapping("/get-by-id")
+    @GetMapping("/get-by-id") // TODO: APP USE
     public ResponseEntity<Object> getById(@RequestParam(name = "id") Long id) throws InvalidArgumentException, EntityNotFoundException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
@@ -110,7 +110,7 @@ public class PartyController {
      * @author SUNIT MAL
      * @since 21-07-25
      */
-    @PutMapping("/update")
+    @PutMapping("/update") // TODO: APP USE
     public ResponseEntity<Object> updateBroker(@RequestBody PartyDto partyDto) throws AppException, EntityNotFoundException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
@@ -150,7 +150,7 @@ public class PartyController {
      * @author SUNIT MAL
      * @since 21-07-25
      */
-    @PutMapping("/add-in-segment")
+    @PutMapping("/add-in-segment") // TODO: APP USE
     public ResponseEntity<Object> addInSegment(@RequestBody PartyDto partyDto) throws EntityNotFoundException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());

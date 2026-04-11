@@ -258,6 +258,26 @@ public class SalesSaudaHelper {
     }
 
     /**
+     * Converts a quantity in Quintals to the equivalent weight in KG.
+     *
+     * @param value     quantity in Bag
+     * @param bagWeight product packet weight
+     * @param noPerUnit number of packet present in a bag
+     * @return It returns the equivalent weight in KG by multiplying the input value (in bag) with 100.
+     * @implNote This method assumes that the input value is already in Quintals and simply converts it to KG by multiplying with 100.
+     * @author SUNIT MAL
+     * @since 11-04-26
+     */
+    public BigDecimal getWeightInKg(BigDecimal value, BigDecimal bagWeight, BigDecimal noPerUnit) {
+        // 1 Quintal = 100 KG
+        BigDecimal bw = (bagWeight == null || bagWeight.compareTo(BigDecimal.ZERO) <= 0) ? BigDecimal.ONE : bagWeight;
+        BigDecimal npu = (noPerUnit == null || noPerUnit.compareTo(BigDecimal.ZERO) <= 0) ? BigDecimal.ONE : noPerUnit;
+        return Objects.requireNonNullElse(value, BigDecimal.ZERO)
+                .multiply(bw)
+                .multiply(npu);
+    }
+
+    /**
      * Converts a weight in Quintals to the equivalent quantity in Bags.
      * <p>
      * Formula: {@code Bags = (Quintals × 100) / (BagWeight × NoPerUnit)}

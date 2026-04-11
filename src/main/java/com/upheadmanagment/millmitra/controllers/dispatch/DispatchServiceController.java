@@ -50,7 +50,7 @@ public class DispatchServiceController {
      * @author SUNIT MAL
      * @since 24-10-23
      */
-    @PostMapping("/create")
+    @PostMapping("/create") // TODO: APP USE
     @TrackFeature("DISPATCH_DELIVERY_CREATE")
     public ResponseEntity<Object> createDispatchDelivery(@RequestBody DispatchDeliveryDTO dispatchDeliveryDTO) throws InvalidArgumentException, AppException {
         GlobalResponse<Object> response = new GlobalResponse<>();
@@ -122,7 +122,7 @@ public class DispatchServiceController {
      * @author SUNIT MAL
      * @since 24-10-23
      */
-    @GetMapping("/getByDate")
+    @GetMapping("/getByDate") // TODO: APP USE
     public ResponseEntity<Object> getAllDispatchDeliveryByDate(
             @RequestParam(value = "date", required = false) LocalDateTime date,
             @RequestParam(value = "from-date", required = false) LocalDateTime fromDate,
@@ -200,7 +200,7 @@ public class DispatchServiceController {
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
-    @PutMapping("/information-update")
+    @PutMapping("/information-update") // TODO: APP USE
     @TrackFeature("DISPATCH_DELIVERY_INFORMATION_UPDATE")
     public ResponseEntity<Object> batchUpdateDispatchDeliveryByMill(@RequestBody DeliveryLogDTO deliveryLogDTO) throws EntityNotFoundException {
         GlobalResponse<Object> response = new GlobalResponse<>();

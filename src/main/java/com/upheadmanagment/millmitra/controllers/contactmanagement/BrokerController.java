@@ -69,7 +69,7 @@ public class BrokerController {
      * @author SUNIT MAL
      * @since 2024-10-01
      */
-    @GetMapping("/get-by-id")
+    @GetMapping("/get-by-id") // TODO: APP USE
     public ResponseEntity<Object> getById(@RequestParam(name = "id") Long id) throws InvalidArgumentException, EntityNotFoundException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
@@ -156,7 +156,7 @@ public class BrokerController {
      * @author SUNIT MAL
      * @since 2024-10-01
      */
-    @PutMapping("/update")
+    @PutMapping("/update") // TODO: APP USE
     public ResponseEntity<Object> updateBroker(@RequestBody BrokerDTO brokerDTO) throws AppException, EntityNotFoundException, InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
@@ -178,7 +178,7 @@ public class BrokerController {
      * @author SUNIT MAL
      * @since 2024-10-01
      */
-    @PutMapping("/add-in-segment")
+    @PutMapping("/add-in-segment") // TODO: APP USE
     public ResponseEntity<Object> addInSegment(@RequestBody BrokerDTO brokerDTO) throws AppException, EntityNotFoundException, InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());

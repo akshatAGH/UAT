@@ -85,7 +85,7 @@ public class InwardWeightController {
      * @author SUNIT MAL
      * @since 21-07-25
      */
-    @PutMapping("/update")
+    @PutMapping("/update") // TODO: APP USE
     @TrackFeature("UPDATE_INWARD_WEIGHT")
     public ResponseEntity<Object> updateInwardWeight(
             @RequestBody @Valid InwardWeightDTO inwardWeightDTO

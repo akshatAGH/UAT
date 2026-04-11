@@ -42,7 +42,7 @@ public class FreightController {
      * @author SUNIT MAL
      * @since 24-10-23
      */
-    @GetMapping("/get")
+    @GetMapping("/get") // TODO: APP USE
     public ResponseEntity<Object> getFreight() throws InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
@@ -60,7 +60,7 @@ public class FreightController {
      * @author SUNIT MAL
      * @since 24-10-23
      */
-    @GetMapping("/get-formatted")
+    @GetMapping("/get-formatted") // TODO: APP USE
     public ResponseEntity<Object> getFreightFormat(@RequestParam(name = "search", required = false) String search) {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
@@ -123,7 +123,7 @@ public class FreightController {
      * @author SUNIT MAL
      * @since 24-10-23
      */
-    @PutMapping("/update-all")
+    @PutMapping("/update-all") // TODO: APP USE
     @TrackFeature("FREIGHT_BULK_UPDATE")
     public ResponseEntity<Object> updateBulkFreight(@RequestBody List<FreightDTO> freightDTO) throws InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
