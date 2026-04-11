@@ -7,6 +7,7 @@
 package com.upheadmanagment.millmitra.controllers.production;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
+import com.upheadmanagment.millmitra.annotation.HasRole;
 import com.upheadmanagment.millmitra.controllers.BaseController;
 import com.upheadmanagment.millmitra.dto.request_response.GlobalResponse;
 import com.upheadmanagment.millmitra.dto.request_response.production.AdjustmentRequestDTO;
@@ -23,10 +24,12 @@ import com.upheadmanagment.millmitra.telemetry.annotation.TrackFeature;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -428,6 +431,116 @@ public class ProductionController {
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
         response.setData(productionService.insertProductionDetailsForAdmin(productionDetailsList));
+        return new ResponseEntity<>(response, HttpStatus.OK);
+    }
+
+    // ==================== WHEAT STOCK FEATURES ====================
+
+    /**
+     * Admin: Create a new wheat stock adjustment entry for a specific date.
+     * <p>
+     * Creates a new {@code WheatStockEntity} carrying the previous day's closing stock
+     * as opening, with the supplied adjustment value.
+     * Returns {@code 400 Bad Request} if a record already exists for that date
+     * — use the update endpoint ({@code PUT wheat-stock/adjustment}) instead.
+     *
+     * @param date       date of the adjustment (ISO date-time, time component ignored)
+     * @param adjustment adjustment amount in kg (positive = add, negative = reduce)
+     * @param remarks    optional reason for the adjustment
+     * @return newly created {@link com.upheadmanagment.millmitra.dto.request_response.inventory.WheatStockEntityDTO}
+     * @apiNote {@code POST /api/v1/mill-mitra/production/wheat-stock/adjustment}
+     */
+    @PostMapping("/wheat-stock/adjustment")
+    @HasRole({"ADMIN"})
+    @TrackFeature("WHEAT_STOCK_ADJUSTMENT_CREATE")
+    public ResponseEntity<Object> createWheatAdjustment(
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime date,
+            @RequestParam BigDecimal adjustment,
+            @RequestParam(required = false) String remarks
+    ) throws JsonProcessingException {
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        response.setStatus(HttpStatus.OK.value());
+        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+        response.setData(wheatStockService.addWheatAdjustment(date, adjustment, remarks));
+        return new ResponseEntity<>(response, HttpStatus.OK);
+    }
+
+    /**
+     * Admin: Update the adjustment field of an existing wheat stock record by ID.
+     * <p>
+     * Only the {@code adjustment} field is modified; opening, received and consumed
+     * values remain unchanged.
+     *
+     * @param id         ID of the existing {@code WheatStockEntity} to update
+     * @param adjustment new adjustment amount in kg (positive = add, negative = reduce)
+     * @param remarks    optional reason for the change
+     * @return updated {@link com.upheadmanagment.millmitra.dto.request_response.inventory.WheatStockEntityDTO}
+     * @apiNote {@code PUT /api/v1/mill-mitra/production/wheat-stock/adjustment}
+     */
+    @PutMapping("/wheat-stock/adjustment")
+    @HasRole({"ADMIN"})
+    @TrackFeature("WHEAT_STOCK_ADJUSTMENT_UPDATE")
+    public ResponseEntity<Object> updateWheatAdjustment(
+            @RequestParam Long id,
+            @RequestParam BigDecimal adjustment,
+            @RequestParam(required = false) String remarks
+    ) {
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        response.setStatus(HttpStatus.OK.value());
+        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+        response.setData(wheatStockService.updateWheatAdjustment(id, adjustment, remarks));
+        return new ResponseEntity<>(response, HttpStatus.OK);
+    }
+
+    /**
+     * Get monthly wheat stock summary for a given year and month.
+     * <p>
+     * Aggregates daily WheatStockEntity records, auto-production consumption per shift,
+     * admin adjustments, and applies the admin-input moisture deduction for that month.
+     *
+     * @param year  calendar year (e.g. 2026)
+     * @param month calendar month 1–12
+     * @return {@link com.upheadmanagment.millmitra.dto.request_response.inventory.MonthlyWheatStockSummaryDTO}
+     * @apiNote {@code GET /api/v1/mill-mitra/production/wheat-stock/monthly-summary?year=2026&month=4}
+     */
+    @GetMapping("/wheat-stock/monthly-summary")
+    public ResponseEntity<Object> getMonthlyWheatStockSummary(
+            @RequestParam int year,
+            @RequestParam int month
+    ) {
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        response.setStatus(HttpStatus.OK.value());
+        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+        response.setData(wheatStockService.getMonthlyWheatStockSummary(year, month));
+        return new ResponseEntity<>(response, HttpStatus.OK);
+    }
+
+    /**
+     * Admin: Save or update moisture percentage for a given month.
+     * <p>
+     * Moisture is the weight of water lost during milling.
+     * The monthly wheat stock summary uses this value to compute the effective closing stock.
+     *
+     * @param year               calendar year (e.g. 2026)
+     * @param month              calendar month 1–12
+     * @param moisturePercentage moisture % (e.g. 2.50 for 2.50%)
+     * @param notes              optional admin notes
+     * @return saved moisture entry
+     * @apiNote {@code POST /api/v1/mill-mitra/production/wheat-stock/monthly-moisture}
+     */
+    @PostMapping("/wheat-stock/monthly-moisture")
+    @HasRole({"ADMIN"})
+    @TrackFeature("WHEAT_MOISTURE_SAVE")
+    public ResponseEntity<Object> saveMonthlyMoisture(
+            @RequestParam int year,
+            @RequestParam int month,
+            @RequestParam BigDecimal moisturePercentage,
+            @RequestParam(required = false) String notes
+    ) {
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        response.setStatus(HttpStatus.OK.value());
+        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+        response.setData(wheatStockService.saveMoisture(year, month, moisturePercentage, notes));
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
