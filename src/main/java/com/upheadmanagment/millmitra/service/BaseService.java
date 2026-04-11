@@ -636,6 +636,10 @@ public class BaseService {
         } else {
             display.set(false);
         }
+        // Skip this record entirely if sauda is not found (deleted/orphaned)
+        if (dto.getSauda() == null) {
+            return null;
+        }
         if (inboundDetails.getSaudaStatus().equals(SaudaStatus.QC_NOT_STARTED) && inboundDetails.getQcStartedAt() != null) {
             dto.setInitialQualityCheckReport(this.mapFromQualityCheckReportEntity(null, true));
             display.set(false);
