@@ -276,9 +276,9 @@ public class InboundService extends BaseService {
         // Fetching all inbound details based on the provided date range
         Map<Long, List<InboundingDTO>> groupedBySaudaId;
         if (isAdmin) {
-            groupedBySaudaId = inboundDetailsRepo.findByCreatedAtBetweenAndDeletedFalse(dateOnly.atStartOfDay(), dateOnly.plusDays(1).atStartOfDay()).stream().map(this::mapFromInboundDetailsEntity).toList().stream().collect(Collectors.groupingBy(InboundingDTO::getSaudaId));
+            groupedBySaudaId = inboundDetailsRepo.findByCreatedAtBetweenAndDeletedFalse(dateOnly.atStartOfDay(), dateOnly.plusDays(1).atStartOfDay()).stream().map(this::mapFromInboundDetailsEntity).filter(Objects::nonNull).collect(Collectors.groupingBy(InboundingDTO::getSaudaId));
         } else {
-            groupedBySaudaId = inboundDetailsRepo.findByCreatedAtBetweenAndDeletedFalseAndMillIdsWithin(dateOnly.atStartOfDay(), dateOnly.plusDays(1).atStartOfDay(), millsJson).stream().map(this::mapFromInboundDetailsEntity).toList().stream().collect(Collectors.groupingBy(InboundingDTO::getSaudaId));
+            groupedBySaudaId = inboundDetailsRepo.findByCreatedAtBetweenAndDeletedFalseAndMillIdsWithin(dateOnly.atStartOfDay(), dateOnly.plusDays(1).atStartOfDay(), millsJson).stream().map(this::mapFromInboundDetailsEntity).filter(Objects::nonNull).collect(Collectors.groupingBy(InboundingDTO::getSaudaId));
         }
 
         // Preparing the response list of InboundResponseDTO based on Sauda ID grouping
