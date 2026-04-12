@@ -989,11 +989,13 @@ public class SaudaService extends BaseService {
 
     @Transactional
     public SaudaBookDTO editDeal(SaudaBookDTO requestDTO) throws EntityNotFoundException, InvalidArgumentException {
-        if (Objects.isNull(requestDTO) || Objects.isNull(requestDTO.getSaudaBookId())) {
+        // Accept both saudaBookId (dedicated field) and id (BaseDTO) from client
+        Long resolvedId = Objects.nonNull(requestDTO.getSaudaBookId()) ? requestDTO.getSaudaBookId() : requestDTO.getId();
+        if (Objects.isNull(requestDTO) || Objects.isNull(resolvedId)) {
             throw new InvalidArgumentException(massagesUtil.languageProcess("global.not.valid.request.message", null));
         }
 
-        SaudaBook saudaBook = saudaBookRepo.findByIdAndDeletedFalse(requestDTO.getSaudaBookId())
+        SaudaBook saudaBook = saudaBookRepo.findByIdAndDeletedFalse(resolvedId)
                 .orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("SaudaService.invalid.sauda.InvalidArgumentException.message", null)));
 
         if (SaudaStatus.CLOSED.equals(saudaBook.getStatus())) {
