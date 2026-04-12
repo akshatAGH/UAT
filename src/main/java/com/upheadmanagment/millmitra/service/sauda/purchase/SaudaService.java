@@ -1,5 +1,5 @@
 /*
- * Copyright (c) Uphead Management 2025.  All rights reserved.
+ * Copyright (c) Uphead Management 2026.  All rights reserved.
  * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
  * including photocopying, recording, or other electronic or mechanical methods.
  */
@@ -17,11 +17,7 @@ import com.upheadmanagment.millmitra.dto.request_response.contactmanagement.reco
 import com.upheadmanagment.millmitra.dto.request_response.dispatch.DeliveryTrackingDTO;
 import com.upheadmanagment.millmitra.dto.request_response.notification.PurchaseCallBackRequest;
 import com.upheadmanagment.millmitra.dto.request_response.notification.PurchaseNegotiateInformation;
-import com.upheadmanagment.millmitra.dto.request_response.sauda.purchase.BhaavBookDTO;
-import com.upheadmanagment.millmitra.dto.request_response.sauda.purchase.BhaavResponseDTO;
-import com.upheadmanagment.millmitra.dto.request_response.sauda.purchase.PurchaseExecutiveTransactionViewDTO;
-import com.upheadmanagment.millmitra.dto.request_response.sauda.purchase.SaudaBookDTO;
-import com.upheadmanagment.millmitra.dto.request_response.sauda.purchase.SaudaTermDTO;
+import com.upheadmanagment.millmitra.dto.request_response.sauda.purchase.*;
 import com.upheadmanagment.millmitra.dto.request_response.sauda.record.AllSaudaReport;
 import com.upheadmanagment.millmitra.dto.request_response.setting.purchase.StateDTO;
 import com.upheadmanagment.millmitra.entity.auth.User;
@@ -991,11 +987,11 @@ public class SaudaService extends BaseService {
     public SaudaBookDTO editDeal(SaudaBookDTO requestDTO) throws EntityNotFoundException, InvalidArgumentException {
         // Accept both saudaBookId (dedicated field) and id (BaseDTO) from client
         Long resolvedId = Objects.nonNull(requestDTO.getSaudaBookId()) ? requestDTO.getSaudaBookId() : requestDTO.getId();
-        if (Objects.isNull(requestDTO) || Objects.isNull(resolvedId)) {
+        if (Objects.isNull(resolvedId)) {
             throw new InvalidArgumentException(massagesUtil.languageProcess("global.not.valid.request.message", null));
         }
 
-        SaudaBook saudaBook = saudaBookRepo.findByIdAndDeletedFalse(resolvedId)
+        SaudaBook saudaBook = saudaBookRepo.findByBhaavResponseId(resolvedId)
                 .orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("SaudaService.invalid.sauda.InvalidArgumentException.message", null)));
 
         if (SaudaStatus.CLOSED.equals(saudaBook.getStatus())) {
