@@ -38,11 +38,7 @@ import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
-import java.util.ArrayList;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
+import java.util.*;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Collectors;
@@ -70,12 +66,12 @@ public class OrderService extends BrokerAppBaseService {
         saved = orderRepo.save(saved);
         storeProductWiseDetails(request.getProductWiseDetails(), saved.getId());
 
-        // Auto-create a standardLoanSauda for this order (best-effort: runs in its own transaction)
-        try {
-            productSaudaService.autoCreateFromOrder(saved, request.getProductWiseDetails());
-        } catch (Exception e) {
-            log.warn("Auto-create standardLoanSauda failed for order {}: {}", saved.getOrderNumber(), e.getMessage());
-        }
+//        // Auto-create a standardLoanSauda for this order (best-effort: runs in its own transaction)
+//        try {
+//            productSaudaService.autoCreateFromOrder(saved, request.getProductWiseDetails());
+//        } catch (Exception e) {
+//            log.warn("Auto-create standardLoanSauda failed for order {}: {}", saved.getOrderNumber(), e.getMessage());
+//        }
 
         return mapToDTO(saved);
     }
@@ -98,7 +94,28 @@ public class OrderService extends BrokerAppBaseService {
     public OrderResponse getOrderById(Long orderId) throws EntityNotFoundException {
         Order entity = orderRepo.findByIdAndDeletedFalse(orderId)
                 .orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("global.entity.notFound.message", null)));
-        return mapToDTO(entity);
+        OrderResponse response = mapToDTO(entity);
+
+        // Populate detailed category summaries (product-wise breakdown)
+        if (entity.getProductWiseDetails() != null && !entity.getProductWiseDetails().isEmpty()) {
+            Map<Long, ProductBagMapping> productBagMappingMap = productBagMappingRepo.findAllByDeletedFalse()
+                    .stream()
+                    .collect(Collectors.toMap(ProductBagMapping::getId, pbm -> pbm));
+
+            Map<Long, ProductWiseDetails> productWiseDetailsMap = entity.getProductWiseDetails()
+                    .stream()
+                    .collect(Collectors.toMap(ProductWiseDetails::getProductBagMappingId, pwd -> pwd));
+
+            List<ProductBagMapping> productBagMappings = entity.getProductWiseDetails()
+                    .stream()
+                    .map(pwd -> productBagMappingMap.get(pwd.getProductBagMappingId()))
+                    .filter(Objects::nonNull)
+                    .collect(Collectors.toList());
+
+            response.setCategorySummaries(generateCategorySummaries(productBagMappings, productWiseDetailsMap));
+        }
+
+        return response;
     }
 
     @SneakyThrows
@@ -188,9 +205,9 @@ public class OrderService extends BrokerAppBaseService {
                                 ExMillPrice exMillPrice = exMillPriceMap.get(pwd.getId());
                                 BigDecimal unitRate = exMillPrice != null ? exMillPrice.getUnitPricePerBag() : null;
                                 return ProductWiseInfoResponse.builder()
-                                    .productSku(
-                                            productHelper.buildSku(pwd)
-                                    )
+                                        .productSku(
+                                                productHelper.buildSku(pwd)
+                                        )
                                         .productBagMappingId(
                                                 pwd.getId()
                                         )
