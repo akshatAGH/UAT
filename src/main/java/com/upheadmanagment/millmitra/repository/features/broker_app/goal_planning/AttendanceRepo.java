@@ -34,11 +34,25 @@ public interface AttendanceRepo extends JpaRepository<Attendance, Long> {
                 AND (:userId IS NULL OR a.user_id = :userId)
                 AND (:status IS NULL OR a.attendance_status = :status)
                 AND (
-                        (:attendanceDate IS NOT NULL AND DATE(a.created_at) = :attendanceDate)
+                        :search IS NULL OR TRIM(:search) = ''
+                        OR EXISTS (
+                            SELECT 1 FROM users u
+                            WHERE u.id = a.user_id
+                              AND (
+                                LOWER(COALESCE(u.first_name, '')) LIKE LOWER(CONCAT('%', :search, '%'))
+                                OR LOWER(COALESCE(u.last_name, '')) LIKE LOWER(CONCAT('%', :search, '%'))
+                                OR LOWER(COALESCE(u.username, '')) LIKE LOWER(CONCAT('%', :search, '%'))
+                                OR LOWER(COALESCE(u.email, '')) LIKE LOWER(CONCAT('%', :search, '%'))
+                                OR COALESCE(u.phone_no, '') LIKE CONCAT('%', :search, '%')
+                              )
+                        )
+                    )
+                AND (
+                        (:attendanceDate IS NOT NULL AND a.attendance_date = :attendanceDate)
                         OR
                         (:attendanceDate IS NULL
-                            AND (:startDate IS NULL OR DATE(a.created_at) >= :startDate)
-                            AND (:endDate IS NULL OR DATE(a.created_at) <= :endDate)
+                            AND (:startDate IS NULL OR a.attendance_date >= :startDate)
+                            AND (:endDate IS NULL OR a.attendance_date <= :endDate)
                         )
                     )
                 AND (:millIds IS NULL OR JSON_OVERLAPS(a.associated_mill_ids, cast(:millIds as JSON)))
@@ -49,6 +63,7 @@ public interface AttendanceRepo extends JpaRepository<Attendance, Long> {
             @Param("startDate") LocalDate startDate,
             @Param("endDate") LocalDate endDate,
             @Param("status") String status,
+            @Param("search") String search,
             @Param("millIds") String millIds,
             Pageable pageable);
 
@@ -79,11 +94,11 @@ public interface AttendanceRepo extends JpaRepository<Attendance, Long> {
     @Query(value = """
                 SELECT DISTINCT a.user_id FROM attendance a WHERE a.deleted = false
                 AND (
-                    (:attendanceDate IS NOT NULL AND DATE(a.created_at) = :attendanceDate)
+                    (:attendanceDate IS NOT NULL AND a.attendance_date = :attendanceDate)
                     OR
                     (:attendanceDate IS NULL
-                        AND (:startDate IS NULL OR DATE(a.created_at) >= :startDate)
-                        AND (:endDate IS NULL OR DATE(a.created_at) <= :endDate)
+                        AND (:startDate IS NULL OR a.attendance_date >= :startDate)
+                        AND (:endDate IS NULL OR a.attendance_date <= :endDate)
                     )
                 )
             """, nativeQuery = true)

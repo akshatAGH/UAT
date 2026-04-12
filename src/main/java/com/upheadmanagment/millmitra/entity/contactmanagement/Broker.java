@@ -70,4 +70,6 @@ public class Broker extends BaseEntity {
 
     private Double latitude;
     private Double longitude;
+
+    private boolean retailer;
 }

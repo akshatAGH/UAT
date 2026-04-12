@@ -11,6 +11,7 @@ import com.upheadmanagment.millmitra.enums.sales.MillType;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
@@ -40,6 +41,16 @@ public interface OtherExpenseRepo extends JpaRepository<OtherExpense, Long> {
     List<OtherExpense> findAllByDeletedFalseOrderByDisplayOrderAsc();
 
     /**
+     * Find all other expenses for a list of mills.
+     */
+    List<OtherExpense> findAllByMillIdInAndDeletedFalseOrderByDisplayOrderAsc(List<Long> millIds);
+
+    /**
+     * Find all other expenses by chakki flag and a list of mills.
+     */
+    List<OtherExpense> findAllByTypeInAndMillIdInAndDeletedFalseOrderByDisplayOrderAsc(List<MillType> types, List<Long> millIds);
+
+    /**
      * Find by expense name, chakki flag and mill ID.
      */
     Optional<OtherExpense> findByExpenseNameAndTypeInAndMillIdAndDeletedFalse(
@@ -59,5 +70,13 @@ public interface OtherExpenseRepo extends JpaRepository<OtherExpense, Long> {
      * Check if expense exists by name, chakki and mill.
      */
     boolean existsByExpenseNameAndTypeInAndMillIdAndDeletedFalse(String expenseName, List<MillType> types, Long millId);
+
+    // ── Date-range variants ────────────────────────────────────────────────
+
+    List<OtherExpense> findAllByDeletedFalseAndCreatedAtBetweenOrderByDisplayOrderAsc(LocalDateTime from, LocalDateTime to);
+
+    List<OtherExpense> findAllByMillIdAndDeletedFalseAndCreatedAtBetweenOrderByDisplayOrderAsc(Long millId, LocalDateTime from, LocalDateTime to);
+
+    List<OtherExpense> findAllByMillIdInAndDeletedFalseAndCreatedAtBetweenOrderByDisplayOrderAsc(List<Long> millIds, LocalDateTime from, LocalDateTime to);
 }
 

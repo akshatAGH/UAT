@@ -7,6 +7,7 @@
 package com.upheadmanagment.millmitra.service.production;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
+import com.upheadmanagment.millmitra.core.FeatureSource;
 import com.upheadmanagment.millmitra.dto.request_response.production.MillUnitConsumtionDTO;
 import com.upheadmanagment.millmitra.dto.request_response.production.ProductionLineDTO;
 import com.upheadmanagment.millmitra.dto.request_response.production.ShootingDTO;
@@ -16,6 +17,7 @@ import com.upheadmanagment.millmitra.entity.inventory.WheatStockEntity;
 import com.upheadmanagment.millmitra.entity.production.Shooting;
 import com.upheadmanagment.millmitra.entity.settings.production.ShiftIdLog;
 import com.upheadmanagment.millmitra.entity.settings.production.ShiftProperties;
+import com.upheadmanagment.millmitra.enums.production.Shift;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.repository.inventory.WheatStockRepo;
 import com.upheadmanagment.millmitra.repository.production.ProductionLineRepo;
@@ -55,6 +57,10 @@ public class ShootingService extends BaseService {
     private WheatStockService wheatStockService;
     @Autowired
     private MassagesUtil massagesUtil;
+    @Autowired
+    private FeatureSource featureSource;
+
+    private static final String FEATURE_SHIFT_WISE_REPORT = "feature.shooting.shift_wise_report.enabled";
 
     /**
      * getShootingReport - Fetches shooting reports within a specified date range.
@@ -67,21 +73,69 @@ public class ShootingService extends BaseService {
      * @return List of ShootingDTO containing the shooting report details.
      */
     @SneakyThrows
-    public List<ShootingDTO> getShootingReport(LocalDateTime fromDate, LocalDateTime toDate, boolean cron, List<Long> userIDS) {
+    public List<ShootingDTO> getShootingReport(LocalDateTime fromDate, LocalDateTime toDate, boolean cron, List<Long> userIDS,
+                                               String requestedShiftId, String requestedShiftName) {
         List<ShootingDTO> shootingDTOS = new ArrayList<>();
-        shiftIdLogRepo.findAllByEndTimeBetween(fromDate, toDate).forEach(shiftIdLog -> {
-            try {
-                shootingRepo.findByShiftIdAndAssociatedMillIds(shiftIdLog.getShiftId(), objectMapper.writeValueAsString(Objects.requireNonNullElse(userAuthProvider.getUserDetails().getMills(), List.of()))).ifPresent(shooting -> {
-                    ShootingDTO shootingDTO = this.mapFromShootingReport(shooting);
-                    shootingDTO.setConsumptionFrom(shiftIdLog.getStartTime());
-                    shootingDTO.setConsumptionTo(shiftIdLog.getEndTime());
-                    shootingDTOS.add(shootingDTO);
-                });
-            } catch (JsonProcessingException e) {
-                throw new RuntimeException(e);
+        LocalDateTime normalizedFromDate = Objects.requireNonNullElse(fromDate, LocalDateTime.now().toLocalDate().atStartOfDay());
+        LocalDateTime normalizedToDate = Objects.requireNonNullElse(toDate, normalizedFromDate.toLocalDate().atTime(23, 59, 59));
+        if (normalizedFromDate.isAfter(normalizedToDate)) {
+            LocalDateTime temp = normalizedFromDate;
+            normalizedFromDate = normalizedToDate;
+            normalizedToDate = temp;
+        }
+
+        boolean shiftWiseEnabled = featureSource.isEnabled(FEATURE_SHIFT_WISE_REPORT);
+        Shift requestedShift = shiftWiseEnabled ? parseShift(requestedShiftName) : null;
+        String normalizedRequestedShiftId = shiftWiseEnabled && StringUtils.hasLength(requestedShiftId)
+                ? requestedShiftId.trim()
+                : null;
+        List<ShiftProperties> configuredShifts = shiftWiseEnabled ? shiftPropertiesRepo.findAllByDeletedFalse() : List.of();
+        String millJson = objectMapper.writeValueAsString(resolveMillIdsForShootingReport(userIDS));
+
+        shiftIdLogRepo.findAllByEndTimeBetween(normalizedFromDate, normalizedToDate).forEach(shiftIdLog -> {
+            Shift mappedShift = resolveShiftFromLog(shiftIdLog, configuredShifts);
+            if (!isShiftLogSelected(shiftIdLog, normalizedRequestedShiftId, requestedShift, mappedShift, shiftWiseEnabled)) {
+                return;
             }
+
+            shootingRepo.findByShiftIdAndAssociatedMillIds(
+                    shiftIdLog.getShiftId(),
+                    millJson
+            ).ifPresent(shooting -> {
+                ShootingDTO shootingDTO = this.mapFromShootingReport(shooting);
+                shootingDTO.setConsumptionFrom(shiftIdLog.getStartTime());
+                shootingDTO.setConsumptionTo(shiftIdLog.getEndTime());
+                shootingDTO.setShiftName(mappedShift != null ? mappedShift.name() : null);
+                shootingDTOS.add(shootingDTO);
+            });
         });
         return shootingDTOS;
+    }
+
+    /**
+     * getShootingReportResponse - Returns the shooting report in the appropriate format based on the feature flag.
+     * <p>
+     * When {@code FEATURE_SHIFT_WISE_REPORT} is enabled the system supports two reports per day
+     * (one per shift) and the response is a {@code List<ShootingDTO>}.
+     * When the feature is disabled only a single whole-day report exists and the response is a
+     * single {@code ShootingDTO} (or {@code null} if none found).
+     *
+     * @param fromDate            The start of the date range.
+     * @param toDate              The end of the date range.
+     * @param cron                Whether called from a cron job.
+     * @param userIDS             Optional list of user / mill IDs to filter.
+     * @param requestedShiftId    Optional shift ID filter.
+     * @param requestedShiftName  Optional shift name filter.
+     * @return {@code List<ShootingDTO>} when feature is ON; {@code ShootingDTO} (or {@code null}) when feature is OFF.
+     */
+    @SneakyThrows
+    public Object getShootingReportResponse(LocalDateTime fromDate, LocalDateTime toDate, boolean cron,
+                                            List<Long> userIDS, String requestedShiftId, String requestedShiftName) {
+        List<ShootingDTO> list = getShootingReport(fromDate, toDate, cron, userIDS, requestedShiftId, requestedShiftName);
+        if (featureSource.isEnabled(FEATURE_SHIFT_WISE_REPORT)) {
+            return list;
+        }
+        return list.isEmpty() ? null : list.get(0);
     }
 
     /**
@@ -95,9 +149,21 @@ public class ShootingService extends BaseService {
     @Transactional
     public ShootingDTO createShootingInfo(ShootingDTO shootingDTO) throws InvalidArgumentException, JsonProcessingException {
         String millJson = objectMapper.writeValueAsString(Objects.requireNonNullElse(userAuthProvider.getUserDetails().getMills(), List.of()));
+
         String shiftId = getShiftIdFromTime(LocalDateTime.now());
-        if (StringUtils.hasLength(shiftId))
+        if (featureSource.isEnabled(FEATURE_SHIFT_WISE_REPORT) && StringUtils.hasLength(shootingDTO.getShiftId())) {
+            shiftId = shootingDTO.getShiftId().trim();
+        }
+        if (StringUtils.hasLength(shiftId)) {
+            shiftIdLogRepo.findByShiftIdAndDeletedFalse(shiftId)
+                    .orElseThrow(() -> new InvalidArgumentException(massagesUtil.languageProcess("global.shift.not.found", null)));
             shootingDTO.setShiftId(shiftId);
+        }
+
+        // When feature is disabled, shift must always be null (whole-day single report)
+        if (!featureSource.isEnabled(FEATURE_SHIFT_WISE_REPORT)) {
+            shootingDTO.setShift(null);
+        }
 
         // Map the mill ID to its consumption
         Map<Long, BigDecimal> millIdToConsumption = shootingDTO.getMillDetails().stream()
@@ -192,6 +258,7 @@ public class ShootingService extends BaseService {
         shooting.setWholeMeal(shootingDTO.getWholeMeal());
         shooting.setCleaning(shootingDTO.getCleaning());
         shooting.setShiftId(shootingDTO.getShiftId());
+        shooting.setShift(shootingDTO.getShift());
         shooting.setLight(shootingDTO.getLight());
         shooting.setPowerFactor(shootingDTO.getPowerFactor());
         shooting.setShootingTime(shootingDTO.getShootingTime());  // Ensuring proper conversion
@@ -229,6 +296,66 @@ public class ShootingService extends BaseService {
         }
         localDateTime = localDateTime.toLocalDate().atTime(shiftProperties.getFromHour()).minusSeconds(1);
         return shiftIdLogRepo.findShiftLogByTime(localDateTime).map(ShiftIdLog::getShiftId).orElse(null);
+    }
+
+    private Shift parseShift(String shiftName) {
+        if (!StringUtils.hasLength(shiftName)) {
+            return null;
+        }
+        try {
+            return Shift.valueOf(shiftName.trim().toUpperCase(Locale.ROOT));
+        } catch (IllegalArgumentException ex) {
+            return null;
+        }
+    }
+
+    private boolean isShiftLogSelected(ShiftIdLog shiftIdLog,
+                                       String requestedShiftId,
+                                       Shift requestedShift,
+                                       Shift mappedShift,
+                                       boolean shiftWiseEnabled) {
+        if (!shiftWiseEnabled) {
+            return true;
+        }
+        if (StringUtils.hasLength(requestedShiftId) && !Objects.equals(shiftIdLog.getShiftId(), requestedShiftId)) {
+            return false;
+        }
+        return requestedShift == null || requestedShift == mappedShift;
+    }
+
+    private Shift resolveShiftFromLog(ShiftIdLog shiftIdLog, List<ShiftProperties> configuredShifts) {
+        if (configuredShifts.isEmpty()) {
+            return null;
+        }
+        LocalDateTime startTime = shiftIdLog.getStartTime();
+        if (startTime == null) {
+            return null;
+        }
+        return configuredShifts.stream()
+                .filter(shiftProperties -> isInShiftWindow(startTime.toLocalTime(), shiftProperties.getFromHour(), shiftProperties.getToHour()))
+                .map(ShiftProperties::getShift)
+                .findFirst()
+                .orElse(null);
+    }
+
+    private boolean isInShiftWindow(java.time.LocalTime reportTime, java.time.LocalTime fromHour, java.time.LocalTime toHour) {
+        if (reportTime == null || fromHour == null || toHour == null) {
+            return false;
+        }
+        if (fromHour.equals(toHour)) {
+            return true;
+        }
+        if (fromHour.isBefore(toHour)) {
+            return !reportTime.isBefore(fromHour) && reportTime.isBefore(toHour);
+        }
+        return !reportTime.isBefore(fromHour) || reportTime.isBefore(toHour);
+    }
+
+    private List<Long> resolveMillIdsForShootingReport(List<Long> userIDS) {
+        if (userIDS != null && !userIDS.isEmpty()) {
+            return userIDS;
+        }
+        return Objects.requireNonNullElse(userAuthProvider.getUserDetails().getMills(), List.of());
     }
 
 }

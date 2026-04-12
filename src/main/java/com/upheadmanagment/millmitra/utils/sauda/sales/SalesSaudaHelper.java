@@ -6,9 +6,11 @@
 
 package com.upheadmanagment.millmitra.utils.sauda.sales;
 
+import com.upheadmanagment.millmitra.entity.settings.sales.PoNumberParams;
 import com.upheadmanagment.millmitra.entity.settings.sales.ProductSaudaIdParams;
 import com.upheadmanagment.millmitra.enums.global.Separator;
 import com.upheadmanagment.millmitra.enums.purchase.form.SuffixFiledType;
+import com.upheadmanagment.millmitra.repository.sauda.sales.PoNumberParamsRepo;
 import com.upheadmanagment.millmitra.repository.sauda.sales.ProductSaudaIdParamsRepo;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
@@ -35,6 +37,7 @@ import java.util.Objects;
 @RequiredArgsConstructor
 public class SalesSaudaHelper {
     private final ProductSaudaIdParamsRepo productSaudaIdParamsRepo;
+    private final PoNumberParamsRepo poNumberParamsRepo;
 
     @Transactional
     public String generateSaudaId(List<String> saudaIds) {
@@ -87,6 +90,63 @@ public class SalesSaudaHelper {
             productSaudaIdParams.setLastSuffixSequence(suffix);
             productSaudaIdParamsRepo.save(productSaudaIdParams);
             return saudaId;
+        }
+    }
+
+    /**
+     * generatePoNumber - Auto-generates a unique Purchase Order Number with format {@code DDMMYY{sep}{SQ}}.
+     * <p>
+     * Configuration is read from {@link PoNumberParams} (admin-manageable).
+     * Defaults: separator = DASH, sequenceLength = 2.
+     * The sequential part resets to 01 at the start of every new day.
+     *
+     * @param existingPoNumbers list of already-used PO numbers (for uniqueness check)
+     * @return generated PO number string
+     */
+    @Transactional
+    public String generatePoNumber(List<String> existingPoNumbers) {
+        List<PoNumberParams> all = poNumberParamsRepo.findAllByDeletedFalse();
+        PoNumberParams params;
+        if (all.isEmpty()) {
+            params = PoNumberParams.builder()
+                    .fieldSeparator(Separator.DASH)
+                    .sequenceLength(2L)
+                    .build();
+        } else {
+            params = all.get(0);
+        }
+
+        // Date part: DDMMYY in IST
+        String datePart = LocalDate.now(ZoneId.of("Asia/Kolkata"))
+                .format(DateTimeFormatter.ofPattern("ddMMyy"));
+
+        // Optional prefix
+        String prefix = (params.getPrefix() != null && !params.getPrefix().isBlank())
+                ? params.getPrefix() : "";
+
+        // Separator
+        Separator sep = params.getFieldSeparator() != null ? params.getFieldSeparator() : Separator.DASH;
+
+        // Sequence (resets daily)
+        long seqLen = params.getSequenceLength() != null ? params.getSequenceLength() : 2L;
+        String sequence = nextSequentialNumerical(params.getLastSuffixSequence(), seqLen, params.getUpdatedAt() != null ? params.getUpdatedAt() : LocalDateTime.now());
+        // Trim to seqLen digits from end
+        if (sequence.length() > seqLen) {
+            sequence = sequence.substring(sequence.length() - (int) seqLen);
+        }
+
+        // Assemble: [prefix]DDMMYY[sep]SQ
+        String poNumber = prefix + datePart + sep.getValue() + sequence;
+
+        if (existingPoNumbers.contains(poNumber)) {
+            // Temporarily override lastSuffixSequence for recursion-safety
+            params.setLastSuffixSequence(sequence);
+            poNumberParamsRepo.save(params);
+            return generatePoNumber(existingPoNumbers);
+        } else {
+            params.setLastSuffixSequence(sequence);
+            poNumberParamsRepo.save(params);
+            return poNumber;
         }
     }
 
@@ -174,35 +234,146 @@ public class SalesSaudaHelper {
     }
 
     /**
-     * Placeholder for future methods or logic.
+     * Converts a quantity in Bags to the equivalent weight in Quintals.
      * <p>
-     * Logic: value multiply by bag weight to get the equivalent weight in kgs.
-     * Then divide by 100 to get the equivalent in quintals.
+     * Formula: {@code Quintals = (Bags × BagWeight × NoPerUnit) / 100}
+     * <ul>
+     *   <li>BagWeight (KG) – default 1 KG when {@code null} or zero.</li>
+     *   <li>NoPerUnit    – number of units per bag; default 1 when {@code null} or zero.</li>
+     * </ul>
      *
-     * @param value The value in bags.
-     * @return The equivalent value in quintals.
+     * @param value     quantity in Bags
+     * @param bagWeight weight of one bag in KG
+     * @param noPerUnit number of units per bag
+     * @return equivalent weight in Quintals
      */
-    public BigDecimal getQuintalValueFromBag(BigDecimal value, double bagWeight) {
-        // 1 Quintal = 100 Kg
-        BigDecimal totalWeightInKg = Objects.requireNonNullElse(value, BigDecimal.ZERO).multiply(BigDecimal.valueOf(bagWeight));
-        return totalWeightInKg.divide(BigDecimal.valueOf(100), 3, RoundingMode.DOWN);
+    public BigDecimal getWeightInQuintal(BigDecimal value, BigDecimal bagWeight, BigDecimal noPerUnit) {
+        // 1 Quintal = 100 KG
+        BigDecimal bw = (bagWeight == null || bagWeight.compareTo(BigDecimal.ZERO) <= 0) ? BigDecimal.ONE : bagWeight;
+        BigDecimal npu = (noPerUnit == null || noPerUnit.compareTo(BigDecimal.ZERO) <= 0) ? BigDecimal.ONE : noPerUnit;
+        return Objects.requireNonNullElse(value, BigDecimal.ZERO)
+                .multiply(bw)
+                .multiply(npu)
+                .divide(BigDecimal.valueOf(100), 3, RoundingMode.DOWN);
     }
 
     /**
-     * getBagValueFromQuintal - Converts value from quintals to bags.
-     * Logic: Multiplies the value in quintals by 100 to get the equivalent in kgs.
-     * Then divides by the bag weight to get the equivalent in bags.
+     * Converts a quantity in Quintals to the equivalent weight in KG.
      *
-     * @param value The value in quintals.
-     * @return The equivalent value in bags.
+     * @param value     quantity in Bag
+     * @param bagWeight product packet weight
+     * @param noPerUnit number of packet present in a bag
+     * @return It returns the equivalent weight in KG by multiplying the input value (in bag) with 100.
+     * @implNote This method assumes that the input value is already in Quintals and simply converts it to KG by multiplying with 100.
+     * @author SUNIT MAL
+     * @since 11-04-26
      */
-    public BigDecimal getBagValueFromQuintal(BigDecimal value, double bagWeight) {
-        // 1 Quintal = 100 Kg
-        BigDecimal totalWeightInKg = Objects.requireNonNullElse(value, BigDecimal.ZERO).multiply(BigDecimal.valueOf(100));
-        return totalWeightInKg.divide(BigDecimal.valueOf(bagWeight), 3, RoundingMode.DOWN);
+    public BigDecimal getWeightInKg(BigDecimal value, BigDecimal bagWeight, BigDecimal noPerUnit) {
+        // 1 Quintal = 100 KG
+        BigDecimal bw = (bagWeight == null || bagWeight.compareTo(BigDecimal.ZERO) <= 0) ? BigDecimal.ONE : bagWeight;
+        BigDecimal npu = (noPerUnit == null || noPerUnit.compareTo(BigDecimal.ZERO) <= 0) ? BigDecimal.ONE : noPerUnit;
+        return Objects.requireNonNullElse(value, BigDecimal.ZERO)
+                .multiply(bw)
+                .multiply(npu);
     }
 
-    public BigDecimal getQuintalPriceFromBagPrice(BigDecimal perBagPrice, BigDecimal bagWeight) {
-        return Objects.requireNonNullElse(perBagPrice, BigDecimal.ZERO).divide(Objects.requireNonNullElse(bagWeight, BigDecimal.ONE).equals(BigDecimal.ZERO) ? BigDecimal.ONE : Objects.requireNonNullElse(bagWeight, BigDecimal.ONE), 5, RoundingMode.CEILING).multiply(BigDecimal.valueOf(100));
+    /**
+     * Converts a weight in Quintals to the equivalent quantity in Bags.
+     * <p>
+     * Formula: {@code Bags = (Quintals × 100) / (BagWeight × NoPerUnit)}
+     * <ul>
+     *   <li>BagWeight (KG) – default 1 KG when {@code null} or zero.</li>
+     *   <li>NoPerUnit    – number of units per bag; default 1 when {@code null} or zero.</li>
+     * </ul>
+     *
+     * @param value     quantity in Quintals
+     * @param bagWeight weight of one bag in KG
+     * @param noPerUnit number of units per bag
+     * @return equivalent quantity in Bags
+     */
+    public BigDecimal getValueInBag(BigDecimal value, BigDecimal bagWeight, BigDecimal noPerUnit) {
+        // 1 Quintal = 100 KG
+        BigDecimal bw = (bagWeight == null || bagWeight.compareTo(BigDecimal.ZERO) <= 0) ? BigDecimal.ONE : bagWeight;
+        BigDecimal npu = (noPerUnit == null || noPerUnit.compareTo(BigDecimal.ZERO) <= 0) ? BigDecimal.ONE : noPerUnit;
+        BigDecimal divisor = bw.multiply(npu);
+        return Objects.requireNonNullElse(value, BigDecimal.ZERO)
+                .multiply(BigDecimal.valueOf(100))
+                .divide(divisor, 3, RoundingMode.DOWN);
+    }
+
+    /**
+     * Converts a price per Bag to the equivalent price per Quintal.
+     * <p>
+     * Formula: {@code PricePerQuintal = (PricePerBag × 100) / (BagWeight × NoPerUnit)}
+     * <ul>
+     *   <li>BagWeight (KG) – default 1 KG when {@code null} or zero.</li>
+     *   <li>NoPerUnit    – number of units per bag; default 1 when {@code null} or zero.</li>
+     * </ul>
+     *
+     * @param perBagPrice price per bag
+     * @param bagWeight   weight of one bag in KG
+     * @param noPerUnit   number of units per bag
+     * @return equivalent price per Quintal
+     */
+    public BigDecimal getPricePerQuintal(BigDecimal perBagPrice, BigDecimal bagWeight, BigDecimal noPerUnit) {
+        BigDecimal bw = (bagWeight == null || bagWeight.compareTo(BigDecimal.ZERO) <= 0) ? BigDecimal.ONE : bagWeight;
+        BigDecimal npu = (noPerUnit == null || noPerUnit.compareTo(BigDecimal.ZERO) <= 0) ? BigDecimal.ONE : noPerUnit;
+        BigDecimal divisor = bw.multiply(npu);
+        return Objects.requireNonNullElse(perBagPrice, BigDecimal.ZERO)
+                .multiply(BigDecimal.valueOf(100))
+                .divide(divisor, 5, RoundingMode.CEILING);
+    }
+
+    /**
+     * Converts a price per Quintal to the equivalent price per Bag.
+     * <p>
+     * Formula: {@code PricePerBag = (PricePerQuintal × BagWeight × NoPerUnit) / 100}
+     * <ul>
+     *   <li>BagWeight (KG) – default 1 KG when {@code null} or zero.</li>
+     *   <li>NoPerUnit    – number of units per bag; default 1 when {@code null} or zero.</li>
+     * </ul>
+     *
+     * @param perQuintalPrice price per Quintal
+     * @param bagWeight       weight of one bag in KG
+     * @param noPerUnit       number of units per bag
+     * @return equivalent price per Bag
+     */
+    public BigDecimal getPricePerBag(BigDecimal perQuintalPrice, BigDecimal bagWeight, BigDecimal noPerUnit) {
+        BigDecimal bw = (bagWeight == null || bagWeight.compareTo(BigDecimal.ZERO) <= 0) ? BigDecimal.ONE : bagWeight;
+        BigDecimal npu = (noPerUnit == null || noPerUnit.compareTo(BigDecimal.ZERO) <= 0) ? BigDecimal.ONE : noPerUnit;
+        return Objects.requireNonNullElse(perQuintalPrice, BigDecimal.ZERO)
+                .multiply(bw)
+                .multiply(npu)
+                .divide(BigDecimal.valueOf(100), 5, RoundingMode.HALF_UP);
+    }
+
+    // ── Named aliases used across the codebase ─────────────────────────────
+
+    /**
+     * Bags → Quintals. Delegates to {@link #getWeightInQuintal}.
+     */
+    public BigDecimal getQuintalValueFromBag(BigDecimal bags, BigDecimal bagWeight, BigDecimal noPerUnit) {
+        return getWeightInQuintal(bags, bagWeight, noPerUnit);
+    }
+
+    /**
+     * Quintals → Bags. Delegates to {@link #getValueInBag}.
+     */
+    public BigDecimal getBagValueFromQuintal(BigDecimal quintals, BigDecimal bagWeight, BigDecimal noPerUnit) {
+        return getValueInBag(quintals, bagWeight, noPerUnit);
+    }
+
+    /**
+     * Bag price → Quintal price. Delegates to {@link #getPricePerQuintal}.
+     */
+    public BigDecimal getQuintalPriceFromBagPrice(BigDecimal bagPrice, BigDecimal bagWeight, BigDecimal noPerUnit) {
+        return getPricePerQuintal(bagPrice, bagWeight, noPerUnit);
+    }
+
+    /**
+     * Quintal price → Bag price. Delegates to {@link #getPricePerBag}.
+     */
+    public BigDecimal getBagPriceFromQuintalPrice(BigDecimal quintalPrice, BigDecimal bagWeight, BigDecimal noPerUnit) {
+        return getPricePerBag(quintalPrice, bagWeight, noPerUnit);
     }
 }

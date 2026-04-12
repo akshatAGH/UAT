@@ -82,4 +82,6 @@ public class BrokerDTO extends BaseDTO {
     private boolean block;
     //    "en" or "hi"
     private String languagePreference;
+
+    private boolean retailer;
 }

@@ -61,7 +61,7 @@ public class AdditionalExpensesController {
      * @author SUNIT MAL
      * @since 24-10-2024
      */
-    @GetMapping("/get-all")
+    @GetMapping("/get-all") // TODO: APP USE
     public ResponseEntity<Object> getAllAdditionalExpenses() throws InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
@@ -80,7 +80,7 @@ public class AdditionalExpensesController {
      * @author SUNIT MAL
      * @since 24-10-2024
      */
-    @GetMapping("/get-all-hindi")
+    @GetMapping("/get-all-hindi")  // TODO : ADMIN USE // TODO: APP USE
     public ResponseEntity<Object> getAllAdditionalExpensesWithHindi(@RequestParam(name = "search", required = false) String search) throws InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
@@ -184,7 +184,7 @@ public class AdditionalExpensesController {
      * @author SUNIT MAL
      * @since 24-10-2024
      */
-    @PutMapping("/update-all")
+    @PutMapping("/update-all") // TODO: APP USE
     @TrackFeature("ADDITIONAL_EXPENSES_UPDATE")
     public ResponseEntity<Object> updateAllAdditionalExpenses(@RequestBody List<AdditionalExpensesDTO> additionalExpensesDTO) throws InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();

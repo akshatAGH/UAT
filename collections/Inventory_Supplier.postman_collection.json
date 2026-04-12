@@ -1,0 +1,481 @@
+{
+  "info": {
+    "_postman_id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+    "name": "Inventory Supplier Management",
+    "description": "CRUD API collection for Inventory Supplier contact management.\n\nBase URL  : {{base_url}}/api/v1/mill-mitra/inventory/suppliers\nAuth      : Bearer {{token}}\nLanguage  : Process_language header (en / hi)\n\nFields per supplier:\n  - name           (required)\n  - contactNumber  (required)\n  - address\n  - state\n  - stateCode\n  - gstNo          (unique)\n  - panNo          (unique)",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost:8080",
+      "type": "string"
+    },
+    {
+      "key": "token",
+      "value": "YOUR_JWT_TOKEN_HERE",
+      "type": "string"
+    },
+    {
+      "key": "supplier_id",
+      "value": "1",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "Get All Suppliers",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}",
+            "type": "text"
+          },
+          {
+            "key": "Process_language",
+            "value": "en",
+            "type": "text"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/api/v1/mill-mitra/inventory/suppliers/get",
+          "host": ["{{base_url}}"],
+          "path": ["api", "v1", "mill-mitra", "inventory", "suppliers", "get"]
+        },
+        "description": "Retrieve all inventory suppliers (no pagination — returns full list)."
+      },
+      "response": [
+        {
+          "name": "200 OK – Full List",
+          "status": "OK",
+          "code": 200,
+          "header": [{ "key": "Content-Type", "value": "application/json" }],
+          "body": "{\n  \"status\": 200,\n  \"data\": [\n    {\n      \"id\": 1,\n      \"name\": \"Shri Ram Traders\",\n      \"contactNumber\": \"9876543210\",\n      \"address\": \"123, Grain Market, Kanpur\",\n      \"state\": \"Uttar Pradesh\",\n      \"stateCode\": \"09\",\n      \"gstNo\": \"09ABCDE1234F1Z5\",\n      \"panNo\": \"ABCDE1234F\",\n      \"createdAt\": \"2026-04-10T10:00:00.000\",\n      \"updatedAt\": \"2026-04-10T10:00:00.000\",\n      \"createdBy\": 1,\n      \"updatedBy\": 1,\n      \"associatedMillIds\": [1]\n    }\n  ],\n  \"pagination\": {},\n  \"message\": \"Success\"\n}",
+          "originalRequest": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/api/v1/mill-mitra/inventory/suppliers/get",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "mill-mitra", "inventory", "suppliers", "get"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Get All Suppliers – Paginated",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}",
+            "type": "text"
+          },
+          {
+            "key": "Process_language",
+            "value": "en",
+            "type": "text"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/api/v1/mill-mitra/inventory/suppliers/get?page=0&size=10",
+          "host": ["{{base_url}}"],
+          "path": ["api", "v1", "mill-mitra", "inventory", "suppliers", "get"],
+          "query": [
+            { "key": "page", "value": "0", "description": "0-based page number" },
+            { "key": "size", "value": "10", "description": "Records per page" }
+          ]
+        },
+        "description": "Retrieve paginated list of inventory suppliers."
+      },
+      "response": [
+        {
+          "name": "200 OK – Paginated",
+          "status": "OK",
+          "code": 200,
+          "header": [{ "key": "Content-Type", "value": "application/json" }],
+          "body": "{\n  \"status\": 200,\n  \"data\": {\n    \"Content\": [\n      {\n        \"id\": 1,\n        \"name\": \"Shri Ram Traders\",\n        \"contactNumber\": \"9876543210\",\n        \"address\": \"123, Grain Market, Kanpur\",\n        \"state\": \"Uttar Pradesh\",\n        \"stateCode\": \"09\",\n        \"gstNo\": \"09ABCDE1234F1Z5\",\n        \"panNo\": \"ABCDE1234F\",\n        \"createdAt\": \"2026-04-10T10:00:00.000\",\n        \"updatedAt\": \"2026-04-10T10:00:00.000\",\n        \"createdBy\": 1,\n        \"updatedBy\": 1,\n        \"associatedMillIds\": [1]\n      }\n    ],\n    \"pagination\": {\n      \"currentPage\": 0,\n      \"totalItems\": 1,\n      \"totalPages\": 1\n    }\n  },\n  \"pagination\": {},\n  \"message\": \"Success\"\n}",
+          "originalRequest": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/api/v1/mill-mitra/inventory/suppliers/get?page=0&size=10",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "mill-mitra", "inventory", "suppliers", "get"],
+              "query": [
+                { "key": "page", "value": "0" },
+                { "key": "size", "value": "10" }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Search Suppliers",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}",
+            "type": "text"
+          },
+          {
+            "key": "Process_language",
+            "value": "en",
+            "type": "text"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/api/v1/mill-mitra/inventory/suppliers/get?search=Ram",
+          "host": ["{{base_url}}"],
+          "path": ["api", "v1", "mill-mitra", "inventory", "suppliers", "get"],
+          "query": [
+            { "key": "search", "value": "Ram", "description": "Searches name, contactNumber, gstNo, panNo" }
+          ]
+        },
+        "description": "Search suppliers by keyword across name, contact number, GST No, and PAN No."
+      },
+      "response": []
+    },
+    {
+      "name": "Search Suppliers – Paginated",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}",
+            "type": "text"
+          },
+          {
+            "key": "Process_language",
+            "value": "en",
+            "type": "text"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/api/v1/mill-mitra/inventory/suppliers/get?page=0&size=10&search=Ram",
+          "host": ["{{base_url}}"],
+          "path": ["api", "v1", "mill-mitra", "inventory", "suppliers", "get"],
+          "query": [
+            { "key": "page", "value": "0" },
+            { "key": "size", "value": "10" },
+            { "key": "search", "value": "Ram" }
+          ]
+        },
+        "description": "Paginated search across name, contactNumber, gstNo, panNo."
+      },
+      "response": []
+    },
+    {
+      "name": "Get Supplier By ID",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}",
+            "type": "text"
+          },
+          {
+            "key": "Process_language",
+            "value": "en",
+            "type": "text"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/api/v1/mill-mitra/inventory/suppliers/get-by-id?id={{supplier_id}}",
+          "host": ["{{base_url}}"],
+          "path": ["api", "v1", "mill-mitra", "inventory", "suppliers", "get-by-id"],
+          "query": [
+            { "key": "id", "value": "{{supplier_id}}", "description": "Supplier ID" }
+          ]
+        },
+        "description": "Fetch a single inventory supplier by its ID."
+      },
+      "response": [
+        {
+          "name": "200 OK",
+          "status": "OK",
+          "code": 200,
+          "header": [{ "key": "Content-Type", "value": "application/json" }],
+          "body": "{\n  \"status\": 200,\n  \"data\": {\n    \"id\": 1,\n    \"name\": \"Shri Ram Traders\",\n    \"contactNumber\": \"9876543210\",\n    \"address\": \"123, Grain Market, Kanpur\",\n    \"state\": \"Uttar Pradesh\",\n    \"stateCode\": \"09\",\n    \"gstNo\": \"09ABCDE1234F1Z5\",\n    \"panNo\": \"ABCDE1234F\",\n    \"createdAt\": \"2026-04-10T10:00:00.000\",\n    \"updatedAt\": \"2026-04-10T10:00:00.000\",\n    \"createdBy\": 1,\n    \"updatedBy\": 1,\n    \"associatedMillIds\": [1]\n  },\n  \"pagination\": {},\n  \"message\": \"Success\"\n}",
+          "originalRequest": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/api/v1/mill-mitra/inventory/suppliers/get-by-id?id=1",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "mill-mitra", "inventory", "suppliers", "get-by-id"],
+              "query": [{ "key": "id", "value": "1" }]
+            }
+          }
+        },
+        {
+          "name": "404 Not Found",
+          "status": "Not Found",
+          "code": 404,
+          "header": [{ "key": "Content-Type", "value": "application/json" }],
+          "body": "{\n  \"status\": 404,\n  \"data\": null,\n  \"pagination\": {},\n  \"message\": \"Inventory supplier not found with id: 99\"\n}",
+          "originalRequest": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/api/v1/mill-mitra/inventory/suppliers/get-by-id?id=99",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "mill-mitra", "inventory", "suppliers", "get-by-id"],
+              "query": [{ "key": "id", "value": "99" }]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Create Supplier",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}",
+            "type": "text"
+          },
+          {
+            "key": "Process_language",
+            "value": "en",
+            "type": "text"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Shri Ram Traders\",\n  \"contactNumber\": \"9876543210\",\n  \"address\": \"123, Grain Market, Kanpur\",\n  \"state\": \"Uttar Pradesh\",\n  \"stateCode\": \"09\",\n  \"gstNo\": \"09ABCDE1234F1Z5\",\n  \"panNo\": \"ABCDE1234F\"\n}",
+          "options": {
+            "raw": { "language": "json" }
+          }
+        },
+        "url": {
+          "raw": "{{base_url}}/api/v1/mill-mitra/inventory/suppliers/create",
+          "host": ["{{base_url}}"],
+          "path": ["api", "v1", "mill-mitra", "inventory", "suppliers", "create"]
+        },
+        "description": "Create a new inventory supplier.\n\nRequired fields:\n- name\n- contactNumber\n\nOptional fields:\n- address\n- state\n- stateCode\n- gstNo  (must be unique; 15-char GST format)\n- panNo  (must be unique; 10-char PAN format)"
+      },
+      "response": [
+        {
+          "name": "201 Created",
+          "status": "Created",
+          "code": 201,
+          "header": [{ "key": "Content-Type", "value": "application/json" }],
+          "body": "{\n  \"status\": 201,\n  \"data\": {\n    \"id\": 1,\n    \"name\": \"Shri Ram Traders\",\n    \"contactNumber\": \"9876543210\",\n    \"address\": \"123, Grain Market, Kanpur\",\n    \"state\": \"Uttar Pradesh\",\n    \"stateCode\": \"09\",\n    \"gstNo\": \"09ABCDE1234F1Z5\",\n    \"panNo\": \"ABCDE1234F\",\n    \"createdAt\": \"2026-04-10T10:00:00.000\",\n    \"updatedAt\": \"2026-04-10T10:00:00.000\",\n    \"createdBy\": 1,\n    \"updatedBy\": 1,\n    \"associatedMillIds\": [1]\n  },\n  \"pagination\": {},\n  \"message\": \"Success\"\n}",
+          "originalRequest": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Shri Ram Traders\",\n  \"contactNumber\": \"9876543210\",\n  \"address\": \"123, Grain Market, Kanpur\",\n  \"state\": \"Uttar Pradesh\",\n  \"stateCode\": \"09\",\n  \"gstNo\": \"09ABCDE1234F1Z5\",\n  \"panNo\": \"ABCDE1234F\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/mill-mitra/inventory/suppliers/create",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "mill-mitra", "inventory", "suppliers", "create"]
+            }
+          }
+        },
+        {
+          "name": "500 GST Duplicate",
+          "status": "Internal Server Error",
+          "code": 500,
+          "header": [{ "key": "Content-Type", "value": "application/json" }],
+          "body": "{\n  \"status\": 500,\n  \"data\": null,\n  \"pagination\": {},\n  \"message\": \"Supplier with GST No '09ABCDE1234F1Z5' already exists.\"\n}",
+          "originalRequest": {
+            "method": "POST",
+            "url": {
+              "raw": "{{base_url}}/api/v1/mill-mitra/inventory/suppliers/create",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "mill-mitra", "inventory", "suppliers", "create"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Create Supplier – Minimal (name + contact only)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}",
+            "type": "text"
+          },
+          {
+            "key": "Process_language",
+            "value": "en",
+            "type": "text"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Generic Supplier\",\n  \"contactNumber\": \"9000000001\"\n}",
+          "options": {
+            "raw": { "language": "json" }
+          }
+        },
+        "url": {
+          "raw": "{{base_url}}/api/v1/mill-mitra/inventory/suppliers/create",
+          "host": ["{{base_url}}"],
+          "path": ["api", "v1", "mill-mitra", "inventory", "suppliers", "create"]
+        },
+        "description": "Minimal creation — only the two required fields."
+      },
+      "response": []
+    },
+    {
+      "name": "Update Supplier",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}",
+            "type": "text"
+          },
+          {
+            "key": "Process_language",
+            "value": "en",
+            "type": "text"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"id\": 1,\n  \"name\": \"Shri Ram Traders (Updated)\",\n  \"contactNumber\": \"9876543210\",\n  \"address\": \"456, Wheat Market, Lucknow\",\n  \"state\": \"Uttar Pradesh\",\n  \"stateCode\": \"09\",\n  \"gstNo\": \"09ABCDE1234F1Z5\",\n  \"panNo\": \"ABCDE1234F\"\n}",
+          "options": {
+            "raw": { "language": "json" }
+          }
+        },
+        "url": {
+          "raw": "{{base_url}}/api/v1/mill-mitra/inventory/suppliers/update",
+          "host": ["{{base_url}}"],
+          "path": ["api", "v1", "mill-mitra", "inventory", "suppliers", "update"]
+        },
+        "description": "Update an existing inventory supplier. Only send the fields you want to change (partial update). `id` is mandatory."
+      },
+      "response": [
+        {
+          "name": "200 OK – Updated",
+          "status": "OK",
+          "code": 200,
+          "header": [{ "key": "Content-Type", "value": "application/json" }],
+          "body": "{\n  \"status\": 200,\n  \"data\": {\n    \"id\": 1,\n    \"name\": \"Shri Ram Traders (Updated)\",\n    \"contactNumber\": \"9876543210\",\n    \"address\": \"456, Wheat Market, Lucknow\",\n    \"state\": \"Uttar Pradesh\",\n    \"stateCode\": \"09\",\n    \"gstNo\": \"09ABCDE1234F1Z5\",\n    \"panNo\": \"ABCDE1234F\",\n    \"createdAt\": \"2026-04-10T10:00:00.000\",\n    \"updatedAt\": \"2026-04-10T12:30:00.000\",\n    \"createdBy\": 1,\n    \"updatedBy\": 2,\n    \"associatedMillIds\": [1]\n  },\n  \"pagination\": {},\n  \"message\": \"Success\"\n}",
+          "originalRequest": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"id\": 1,\n  \"name\": \"Shri Ram Traders (Updated)\",\n  \"address\": \"456, Wheat Market, Lucknow\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/mill-mitra/inventory/suppliers/update",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "mill-mitra", "inventory", "suppliers", "update"]
+            }
+          }
+        },
+        {
+          "name": "404 Not Found",
+          "status": "Not Found",
+          "code": 404,
+          "header": [{ "key": "Content-Type", "value": "application/json" }],
+          "body": "{\n  \"status\": 404,\n  \"data\": null,\n  \"pagination\": {},\n  \"message\": \"Inventory supplier not found with id: 99\"\n}",
+          "originalRequest": {
+            "method": "PUT",
+            "url": {
+              "raw": "{{base_url}}/api/v1/mill-mitra/inventory/suppliers/update",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "mill-mitra", "inventory", "suppliers", "update"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Delete Supplier (Soft Delete)",
+      "request": {
+        "method": "DELETE",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}",
+            "type": "text"
+          },
+          {
+            "key": "Process_language",
+            "value": "en",
+            "type": "text"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/api/v1/mill-mitra/inventory/suppliers/delete?id={{supplier_id}}",
+          "host": ["{{base_url}}"],
+          "path": ["api", "v1", "mill-mitra", "inventory", "suppliers", "delete"],
+          "query": [
+            { "key": "id", "value": "{{supplier_id}}", "description": "Supplier ID to soft-delete" }
+          ]
+        },
+        "description": "Soft-delete a supplier. Sets `deleted = true`. Record is retained in DB but excluded from all queries."
+      },
+      "response": [
+        {
+          "name": "200 OK – Deleted",
+          "status": "OK",
+          "code": 200,
+          "header": [{ "key": "Content-Type", "value": "application/json" }],
+          "body": "{\n  \"status\": 200,\n  \"data\": null,\n  \"pagination\": {},\n  \"message\": \"Success\"\n}",
+          "originalRequest": {
+            "method": "DELETE",
+            "url": {
+              "raw": "{{base_url}}/api/v1/mill-mitra/inventory/suppliers/delete?id=1",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "mill-mitra", "inventory", "suppliers", "delete"],
+              "query": [{ "key": "id", "value": "1" }]
+            }
+          }
+        },
+        {
+          "name": "404 Not Found",
+          "status": "Not Found",
+          "code": 404,
+          "header": [{ "key": "Content-Type", "value": "application/json" }],
+          "body": "{\n  \"status\": 404,\n  \"data\": null,\n  \"pagination\": {},\n  \"message\": \"Inventory supplier not found with id: 99\"\n}",
+          "originalRequest": {
+            "method": "DELETE",
+            "url": {
+              "raw": "{{base_url}}/api/v1/mill-mitra/inventory/suppliers/delete?id=99",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "mill-mitra", "inventory", "suppliers", "delete"],
+              "query": [{ "key": "id", "value": "99" }]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
+

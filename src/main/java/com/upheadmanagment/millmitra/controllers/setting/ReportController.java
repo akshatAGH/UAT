@@ -1,5 +1,5 @@
 /*
- * Copyright (c) Uphead Management 2025.  All rights reserved.
+ * Copyright (c) Uphead Management 2026.  All rights reserved.
  * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
  * including photocopying, recording, or other electronic or mechanical methods.
  */
@@ -36,11 +36,11 @@ public class ReportController {
      * @param startDate the start date of the report (optional)
      * @param endDate   the end date of the report (optional)
      * @return ResponseEntity containing a GlobalResponse with the generated report data
+     * @throws InvalidArgumentException if an error occurs while generating the report
      * @implNote This endpoint generates a grouped sauda report for the specified date range.
      * @apiNote {@code GET /api/v1/mill-mitra/reporting/generate?startDate={startDate}&endDate={endDate}}
      * @author SUNIT MAL
      * @since 21-07-25
-     * @throws InvalidArgumentException if an error occurs while generating the report
      */
     @GetMapping("/generate")
     public ResponseEntity<Object> generateSaudaReport(

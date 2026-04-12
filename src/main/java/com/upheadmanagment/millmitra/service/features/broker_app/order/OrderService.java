@@ -17,6 +17,7 @@ import com.upheadmanagment.millmitra.entity.features.broker_app.order.Payment;
 import com.upheadmanagment.millmitra.entity.features.broker_app.order.ProductWiseDetails;
 import com.upheadmanagment.millmitra.entity.prices.ExMillPrice;
 import com.upheadmanagment.millmitra.entity.settings.ProductBagMapping;
+import com.upheadmanagment.millmitra.enums.auth.Roles;
 import com.upheadmanagment.millmitra.enums.features.OrderStatus;
 import com.upheadmanagment.millmitra.enums.features.PaymentStatus;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
@@ -25,21 +26,20 @@ import com.upheadmanagment.millmitra.repository.features.broker_app.order.Paymen
 import com.upheadmanagment.millmitra.repository.features.broker_app.order.ProductWiseDetailsRepo;
 import com.upheadmanagment.millmitra.repository.features.broker_app.spec.OrderSpecification;
 import com.upheadmanagment.millmitra.repository.setting.ProductBagMappingRepo;
-import com.upheadmanagment.millmitra.serializer.BigDecimalFormat;
 import com.upheadmanagment.millmitra.service.features.broker_app.BrokerAppBaseService;
 import com.upheadmanagment.millmitra.service.sauda.sales.ProductSaudaService;
 import com.upheadmanagment.millmitra.utils.PartialUpdateUtil;
+import com.upheadmanagment.millmitra.utils.sauda.sales.ProductHelper;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
+import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
+import java.util.*;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Collectors;
@@ -54,6 +54,7 @@ public class OrderService extends BrokerAppBaseService {
     private final ProductWiseDetailsRepo productWiseDetailsRepo;
     private final PaymentRepo paymentRepo;
     private final ProductSaudaService productSaudaService;
+    private final ProductHelper productHelper;
 
     @Transactional
     public OrderResponse createOrder(OrderRequest request) {
@@ -66,12 +67,12 @@ public class OrderService extends BrokerAppBaseService {
         saved = orderRepo.save(saved);
         storeProductWiseDetails(request.getProductWiseDetails(), saved.getId());
 
-        // Auto-create a standardLoanSauda for this order (best-effort: runs in its own transaction)
-        try {
-            productSaudaService.autoCreateFromOrder(saved, request.getProductWiseDetails());
-        } catch (Exception e) {
-            log.warn("Auto-create standardLoanSauda failed for order {}: {}", saved.getOrderNumber(), e.getMessage());
-        }
+//        // Auto-create a standardLoanSauda for this order (best-effort: runs in its own transaction)
+//        try {
+//            productSaudaService.autoCreateFromOrder(saved, request.getProductWiseDetails());
+//        } catch (Exception e) {
+//            log.warn("Auto-create standardLoanSauda failed for order {}: {}", saved.getOrderNumber(), e.getMessage());
+//        }
 
         return mapToDTO(saved);
     }
@@ -94,11 +95,66 @@ public class OrderService extends BrokerAppBaseService {
     public OrderResponse getOrderById(Long orderId) throws EntityNotFoundException {
         Order entity = orderRepo.findByIdAndDeletedFalse(orderId)
                 .orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("global.entity.notFound.message", null)));
-        return mapToDTO(entity);
+        OrderResponse response = mapToDTO(entity);
+
+        // Populate detailed category summaries (product-wise breakdown)
+        if (entity.getProductWiseDetails() != null && !entity.getProductWiseDetails().isEmpty()) {
+            Map<Long, ProductBagMapping> productBagMappingMap = productBagMappingRepo.findAllByDeletedFalse()
+                    .stream()
+                    .collect(Collectors.toMap(ProductBagMapping::getId, pbm -> pbm));
+
+            Map<Long, ProductWiseDetails> productWiseDetailsMap = entity.getProductWiseDetails()
+                    .stream()
+                    .collect(Collectors.toMap(ProductWiseDetails::getProductBagMappingId, pwd -> pwd));
+
+            List<ProductBagMapping> productBagMappings = entity.getProductWiseDetails()
+                    .stream()
+                    .map(pwd -> productBagMappingMap.get(pwd.getProductBagMappingId()))
+                    .filter(Objects::nonNull)
+                    .collect(Collectors.toList());
+
+            response.setCategorySummaries(generateCategorySummaries(productBagMappings, productWiseDetailsMap));
+        }
+
+        return response;
     }
 
-    public List<OrderResponse> getAllOrders(Long userId, Long distributorId, Long retailerId, Long visitId) {
-        List<Order> orders = orderRepo.findAll(OrderSpecification.withFilters(userId, distributorId, retailerId, visitId));
+    @SneakyThrows
+    public List<OrderResponse> getAllOrders(Long userId, Long distributorId, Long retailerId, Long visitId, LocalDate date, LocalDateTime fromDate, LocalDateTime toDate) {
+        Long scopedSalesManagerId = null;
+        Set<Long> allowedDistributorIds = new HashSet<>();
+        Set<Long> allowedRetailerIds = new HashSet<>();
+        Long normalizedUserIdFilter = userId;
+
+        if (userAuthProvider.getUser().getActiveRole() == Roles.SALE_MANAGER) {
+            scopedSalesManagerId = userAuthProvider.getUser().getId();
+            normalizedUserIdFilter = null;
+
+            allowedDistributorIds = customerSalesManagerRepo.findAllBySalesManagerIdAndDeletedFalse(scopedSalesManagerId)
+                    .stream()
+                    .map(com.upheadmanagment.millmitra.entity.contactmanagement.CustomerSalesManager::getCustomerId)
+                    .collect(Collectors.toSet());
+
+            if (!allowedDistributorIds.isEmpty()) {
+                allowedRetailerIds = brokerRepo.findAllByAssociatedTraderInAndSalesSupplierTrueAndDeletedFalse(allowedDistributorIds)
+                        .stream()
+                        .map(com.upheadmanagment.millmitra.entity.contactmanagement.Broker::getId)
+                        .collect(Collectors.toSet());
+            }
+        }
+
+        List<Order> orders = orderRepo.findAll(OrderSpecification.withFiltersAndAccessScope(
+                normalizedUserIdFilter,
+                distributorId,
+                retailerId,
+                visitId,
+                scopedSalesManagerId,
+                allowedDistributorIds,
+                allowedRetailerIds,
+                date,
+                fromDate != null ? fromDate.toLocalDate() : null,
+                toDate != null ? toDate.toLocalDate() : null
+        ));
         CompletableFuture<Map<Long, ProductBagMapping>> productBagMappingFuture = CompletableFuture.supplyAsync(() -> productBagMappingRepo.findAllByDeletedFalse()
                 .stream()
                 .collect(Collectors.toMap(ProductBagMapping::getId, pbm -> pbm)));
@@ -154,7 +210,7 @@ public class OrderService extends BrokerAppBaseService {
                                 BigDecimal unitRate = exMillPrice != null ? exMillPrice.getUnitPricePerBag() : null;
                                 return ProductWiseInfoResponse.builder()
                                         .productSku(
-                                                pwd.getProduct().getProductName() + " " + BigDecimalFormat.format(BigDecimal.valueOf(pwd.getBagWeight())) + " " + massagesUtil.languageProcess("global.weight.name", null)
+                                                productHelper.buildSku(pwd)
                                         )
                                         .productBagMappingId(
                                                 pwd.getId()
@@ -253,7 +309,7 @@ public class OrderService extends BrokerAppBaseService {
                             .map(pwd -> {
                                 ProductWiseDetails productWiseDetails = wiseDetailsMap.get(pwd.getId());
                                 ProductWiseInfoResponse response = modelMapper.map(productWiseDetails, ProductWiseInfoResponse.class);
-                                response.setProductSku(pwd.getProduct().getProductName() + " " + BigDecimalFormat.format(BigDecimal.valueOf(pwd.getBagWeight())) + " " + massagesUtil.languageProcess("global.weight.name", null));
+                                response.setProductSku(productHelper.buildSku(pwd));
                                 return response;
                             })
                             .collect(Collectors.toList());

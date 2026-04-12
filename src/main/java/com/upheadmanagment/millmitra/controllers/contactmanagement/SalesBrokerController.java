@@ -42,7 +42,7 @@ public class SalesBrokerController {
      * @author SUNIT MAL
      * @since 21-07-25
      */
-    @GetMapping("/get")
+    @GetMapping("/get") // TODO: APP USE
     public ResponseEntity<Object> getBroker(@RequestParam(name = "page", defaultValue = "0", required = false) int page,
                                             @RequestParam(name = "size", defaultValue = "0", required = false) int size,
                                             @RequestParam(name = "state", required = false) String state,
@@ -69,7 +69,7 @@ public class SalesBrokerController {
      * @author SUNIT MAL
      * @since 21-07-25
      */
-    @GetMapping("/get-by-id")
+    @GetMapping("/get-by-id") // TODO: APP USE
     public ResponseEntity<Object> getById(@RequestParam(name = "id") Long id) throws InvalidArgumentException, EntityNotFoundException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
@@ -157,7 +157,7 @@ public class SalesBrokerController {
      * @author SUNIT MAL
      * @since 21-07-25
      */
-    @PutMapping("/update")
+    @PutMapping("/update") // TODO: APP USE
     public ResponseEntity<Object> updateBroker(@RequestBody BrokerDTO brokerDTO) throws AppException, EntityNotFoundException, InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());

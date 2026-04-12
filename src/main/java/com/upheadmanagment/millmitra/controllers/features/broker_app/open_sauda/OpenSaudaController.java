@@ -31,7 +31,7 @@ public class OpenSaudaController {
     private final OpenSaudaService openSaudaService;
     private final MassagesUtil massagesUtil;
 
-    @PostMapping("/standard-loan")
+    @PostMapping("/standard-loan") // TODO: APP USE
     @TrackFeature("OPEN_SAUDA_STANDARD_LOAN")
     public ResponseEntity<Object> standardLoanSauda(@RequestBody OpenSaudaRequest openSaudaRequest) {
         return ResponseEntity.ok(
@@ -43,7 +43,7 @@ public class OpenSaudaController {
         );
     }
 
-    @PostMapping("/dispatch")
+    @PostMapping("/dispatch") // TODO: APP USE
     @TrackFeature("OPEN_SAUDA_DISPATCH")
     public ResponseEntity<Object> dispatch(@RequestBody DispatchDeliveryDTO dispatchDeliveryDTO) throws AppException, InvalidArgumentException {
         return ResponseEntity.ok(

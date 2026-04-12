@@ -69,6 +69,18 @@ public interface GatePassRepo extends JpaRepository<GatePass, Long> {
      */
     List<GatePass> findByParkingStationAndDeletedFalse(String parkingStation);
 
+    /**
+     * Find the most recent gate pass by invoice number (exact, case-insensitive), not deleted.
+     * Used to stamp exit time when payment is completed.
+     */
+    Optional<GatePass> findTopByInvoiceNumberIgnoreCaseAndDeletedFalseOrderByCreatedAtDesc(String invoiceNumber);
+
+    /**
+     * Find the most recent gate pass by truck number (exact, case-insensitive), not deleted.
+     * Fallback when invoice number is absent.
+     */
+    Optional<GatePass> findTopByTruckNumberIgnoreCaseAndDeletedFalseOrderByCreatedAtDesc(String truckNumber);
+
     // ==================== Associated Mill IDs Based Queries ====================
 
     /**

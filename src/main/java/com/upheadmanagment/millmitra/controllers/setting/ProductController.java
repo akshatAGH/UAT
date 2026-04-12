@@ -41,7 +41,7 @@
          * @author SUNIT MAL
          * @since 21-07-25
          */
-        @GetMapping("/get-all")
+        @GetMapping("/get-all") // TODO: APP USE
         public ResponseEntity<Object> getAllProduct(@RequestParam(name = "internalProduct",
                 required = false, defaultValue = "false") boolean internalProduct) {
             GlobalResponse<Object> response = new GlobalResponse<>();
@@ -60,7 +60,7 @@
          * @author SUNIT MAL
          * @since 21-07-25
          */
-        @GetMapping("/get-productSku")
+        @GetMapping("/get-productSku") // TODO: APP USE
         public ResponseEntity<Object> getAllProductSku() {
             GlobalResponse<Object> response = new GlobalResponse<>();
             response.setData(productService.getAllProductsSKU());

@@ -1,0 +1,471 @@
+{
+  "info": {
+    "_postman_id": "b7e1f2a3-dc45-4f89-b012-cd3456789abc",
+    "name": "PO Number Params – Auto PO Number Generation",
+    "description": "Admin-manageable configuration for auto-generating Purchase Order Numbers on Sales Sauda.\n\n## Format\n`[prefix]DDMMYY[separator]SQ`\n\nExample (defaults): `100426-01`  (10 Apr 2026, seq 01)\n\n## Admin Endpoints (poNumberParams)\n| Method | URL                                              | Description                       |\n|--------|--------------------------------------------------|-----------------------------------|\n| POST   | /api/v1/mill-mitra/poNumberParams/create         | Create PO number format settings  |\n| GET    | /api/v1/mill-mitra/poNumberParams/getAll         | List all settings records         |\n| PUT    | /api/v1/mill-mitra/poNumberParams/update         | Update settings (resets sequence) |\n| DELETE | /api/v1/mill-mitra/poNumberParams/delete?id=     | Soft-delete a settings record     |\n\n## Business Rule\nWhen `purchaseOrderNumber` is **null / blank** on a `standardLoanSauda` or `openSauda` creation request, the system auto-generates one using the active `PoNumberParams` configuration.\n\nAvailable `separator` values: `NONE`, `SPACE`, `COLON`, `DASH`, `UNDERSCORE`, `SLASH`, `BACKSLASH`, `DOT`\n\nAuth  : Bearer {{token}}\nHeader: Process_language: en",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost:8080",
+      "type": "string"
+    },
+    {
+      "key": "token",
+      "value": "YOUR_JWT_TOKEN_HERE",
+      "type": "string"
+    },
+    {
+      "key": "po_params_id",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "sauda_id",
+      "value": "1",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "Admin – PO Number Params",
+      "description": "CRUD endpoints for managing the PO number format configuration.\nOnly one active record is used at a time (the first non-deleted record).",
+      "item": [
+        {
+          "name": "Create PO Number Params",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              },
+              {
+                "key": "Process_language",
+                "value": "en",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"separator\": \"DASH\",\n  \"sequenceLength\": 2,\n  \"prefix\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/mill-mitra/poNumberParams/create",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "mill-mitra", "poNumberParams", "create"]
+            },
+            "description": "Creates a new PO number parameters configuration.\n\n**Fields:**\n- `separator`       *(required)* – `NONE | SPACE | COLON | DASH | UNDERSCORE | SLASH | BACKSLASH | DOT`\n- `sequenceLength`  *(required)* – number of digits for the sequential part (e.g. `2` → 01, 02 …)\n- `prefix`          *(optional)* – string prepended before the date (e.g. `PO` → PO100426-01)\n\n**Defaults when no record exists:** separator=DASH, sequenceLength=2, prefix=none\n\nGenerated format: `[prefix]DDMMYY[separator]SQ`"
+          },
+          "response": [
+            {
+              "name": "201 Created – Default DASH separator, seq length 2",
+              "status": "Created",
+              "code": 201,
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n  \"status\": 201,\n  \"data\": {\n    \"id\": 1,\n    \"prefix\": null,\n    \"separator\": \"DASH\",\n    \"sequenceLength\": 2,\n    \"lastSuffixSequence\": null,\n    \"createdAt\": \"2026-04-10T10:00:00.000\",\n    \"updatedAt\": \"2026-04-10T10:00:00.000\",\n    \"createdBy\": 1,\n    \"updatedBy\": 1,\n    \"deleted\": false\n  },\n  \"message\": \"Operation completed successfully.\"\n}",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  { "key": "Authorization", "value": "Bearer {{token}}" },
+                  { "key": "Process_language", "value": "en" },
+                  { "key": "Content-Type", "value": "application/json" }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"separator\": \"DASH\",\n  \"sequenceLength\": 2,\n  \"prefix\": \"\"\n}"
+                },
+                "url": {
+                  "raw": "{{base_url}}/api/v1/mill-mitra/poNumberParams/create",
+                  "host": ["{{base_url}}"],
+                  "path": ["api", "v1", "mill-mitra", "poNumberParams", "create"]
+                }
+              }
+            },
+            {
+              "name": "201 Created – With prefix PO and underscore separator",
+              "status": "Created",
+              "code": 201,
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n  \"status\": 201,\n  \"data\": {\n    \"id\": 2,\n    \"prefix\": \"PO\",\n    \"separator\": \"UNDERSCORE\",\n    \"sequenceLength\": 3,\n    \"lastSuffixSequence\": null,\n    \"createdAt\": \"2026-04-10T10:00:00.000\",\n    \"updatedAt\": \"2026-04-10T10:00:00.000\",\n    \"createdBy\": 1,\n    \"updatedBy\": 1,\n    \"deleted\": false\n  },\n  \"message\": \"Operation completed successfully.\"\n}",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  { "key": "Authorization", "value": "Bearer {{token}}" },
+                  { "key": "Process_language", "value": "en" },
+                  { "key": "Content-Type", "value": "application/json" }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"separator\": \"UNDERSCORE\",\n  \"sequenceLength\": 3,\n  \"prefix\": \"PO\"\n}"
+                },
+                "url": {
+                  "raw": "{{base_url}}/api/v1/mill-mitra/poNumberParams/create",
+                  "host": ["{{base_url}}"],
+                  "path": ["api", "v1", "mill-mitra", "poNumberParams", "create"]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get All PO Number Params",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              },
+              {
+                "key": "Process_language",
+                "value": "en",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/mill-mitra/poNumberParams/getAll",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "mill-mitra", "poNumberParams", "getAll"]
+            },
+            "description": "Returns all non-deleted PO number parameter records.\n\nThe system always uses the **first record** in this list for auto-generation."
+          },
+          "response": [
+            {
+              "name": "200 OK – One config record",
+              "status": "OK",
+              "code": 200,
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n  \"status\": 200,\n  \"data\": [\n    {\n      \"id\": 1,\n      \"prefix\": null,\n      \"separator\": \"DASH\",\n      \"sequenceLength\": 2,\n      \"lastSuffixSequence\": \"05\",\n      \"createdAt\": \"2026-04-10T10:00:00.000\",\n      \"updatedAt\": \"2026-04-10T14:32:10.000\",\n      \"createdBy\": 1,\n      \"updatedBy\": 1,\n      \"deleted\": false\n    }\n  ],\n  \"message\": \"Operation completed successfully.\"\n}",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  { "key": "Authorization", "value": "Bearer {{token}}" },
+                  { "key": "Process_language", "value": "en" }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/v1/mill-mitra/poNumberParams/getAll",
+                  "host": ["{{base_url}}"],
+                  "path": ["api", "v1", "mill-mitra", "poNumberParams", "getAll"]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update PO Number Params",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              },
+              {
+                "key": "Process_language",
+                "value": "en",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"id\": {{po_params_id}},\n  \"separator\": \"DASH\",\n  \"sequenceLength\": 3,\n  \"prefix\": \"PO\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/mill-mitra/poNumberParams/update",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "mill-mitra", "poNumberParams", "update"]
+            },
+            "description": "Updates an existing PO number parameters record.\n\n**Note:** Updating any field **resets `lastSuffixSequence` to null**, so the next generated PO number sequence will start from `00` (or `000` if sequenceLength=3) on the current date.\n\n**Required:** `id`\n**Optional (partial update supported):** `separator`, `sequenceLength`, `prefix`\n\nExample result after update with prefix=PO, separator=DASH, seqLen=3:\n→ next PO number: `PO100426-000`"
+          },
+          "response": [
+            {
+              "name": "200 OK – Updated to seq length 3 with prefix PO",
+              "status": "OK",
+              "code": 200,
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n  \"status\": 200,\n  \"data\": {\n    \"id\": 1,\n    \"prefix\": \"PO\",\n    \"separator\": \"DASH\",\n    \"sequenceLength\": 3,\n    \"lastSuffixSequence\": null,\n    \"createdAt\": \"2026-04-10T10:00:00.000\",\n    \"updatedAt\": \"2026-04-10T15:00:00.000\",\n    \"createdBy\": 1,\n    \"updatedBy\": 1,\n    \"deleted\": false\n  },\n  \"message\": \"Operation completed successfully.\"\n}",
+              "originalRequest": {
+                "method": "PUT",
+                "header": [
+                  { "key": "Authorization", "value": "Bearer {{token}}" },
+                  { "key": "Process_language", "value": "en" },
+                  { "key": "Content-Type", "value": "application/json" }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"id\": 1,\n  \"separator\": \"DASH\",\n  \"sequenceLength\": 3,\n  \"prefix\": \"PO\"\n}"
+                },
+                "url": {
+                  "raw": "{{base_url}}/api/v1/mill-mitra/poNumberParams/update",
+                  "host": ["{{base_url}}"],
+                  "path": ["api", "v1", "mill-mitra", "poNumberParams", "update"]
+                }
+              }
+            },
+            {
+              "name": "404 Not Found",
+              "status": "Not Found",
+              "code": 404,
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n  \"status\": 404,\n  \"data\": null,\n  \"message\": \"PO Number Parameters not found.\"\n}",
+              "originalRequest": {
+                "method": "PUT",
+                "url": {
+                  "raw": "{{base_url}}/api/v1/mill-mitra/poNumberParams/update",
+                  "host": ["{{base_url}}"],
+                  "path": ["api", "v1", "mill-mitra", "poNumberParams", "update"]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete PO Number Params",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              },
+              {
+                "key": "Process_language",
+                "value": "en",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/mill-mitra/poNumberParams/delete?id={{po_params_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "mill-mitra", "poNumberParams", "delete"],
+              "query": [
+                {
+                  "key": "id",
+                  "value": "{{po_params_id}}"
+                }
+              ]
+            },
+            "description": "Soft-deletes a PO number parameters record.\n\nAfter deletion, if no other record remains, the system falls back to defaults:\n- separator = DASH\n- sequenceLength = 2\n- no prefix"
+          },
+          "response": [
+            {
+              "name": "200 OK – Deleted",
+              "status": "OK",
+              "code": 200,
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n  \"status\": 200,\n  \"data\": null,\n  \"message\": \"Operation completed successfully.\"\n}",
+              "originalRequest": {
+                "method": "DELETE",
+                "header": [
+                  { "key": "Authorization", "value": "Bearer {{token}}" },
+                  { "key": "Process_language", "value": "en" }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/v1/mill-mitra/poNumberParams/delete?id=1",
+                  "host": ["{{base_url}}"],
+                  "path": ["api", "v1", "mill-mitra", "poNumberParams", "delete"],
+                  "query": [{ "key": "id", "value": "1" }]
+                }
+              }
+            },
+            {
+              "name": "404 Not Found",
+              "status": "Not Found",
+              "code": 404,
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n  \"status\": 404,\n  \"data\": null,\n  \"message\": \"PO Number Parameters not found.\"\n}",
+              "originalRequest": {
+                "method": "DELETE",
+                "url": {
+                  "raw": "{{base_url}}/api/v1/mill-mitra/poNumberParams/delete?id=999",
+                  "host": ["{{base_url}}"],
+                  "path": ["api", "v1", "mill-mitra", "poNumberParams", "delete"],
+                  "query": [{ "key": "id", "value": "999" }]
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Sales Sauda – Create with Auto PO Number",
+      "description": "Demonstrates the PO number auto-generation feature.\n\nWhen `purchaseOrderNumber` is omitted (or null) the system automatically generates one in the format configured by PoNumberParams (default: DDMMYY-SQ).\n\nWhen `purchaseOrderNumber` is explicitly provided, it is stored as-is.",
+      "item": [
+        {
+          "name": "Standard Loan Sauda – Auto PO Number (omit purchaseOrderNumber)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              },
+              {
+                "key": "Process_language",
+                "value": "en",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"brokerId\": 1,\n  \"customerId\": 2,\n  \"contactName\": \"Ramesh Kumar\",\n  \"mobileNumber\": \"9876543210\",\n  \"stateId\": 1,\n  \"regionId\": 1,\n  \"address\": \"123 Main Street, Kanpur\",\n  \"billingAmount\": 50000,\n  \"freightAmount\": 0,\n  \"additionalAmount\": 0,\n  \"discount\": 0,\n  \"discountUnit\": \"\",\n  \"GST\": 0,\n  \"totalAmount\": 50000,\n  \"deliveryType\": \"EX_MILL\",\n  \"purchaseOrderDate\": \"2026-04-10T10:00:00.000\",\n  \"expectedDeliveryDate\": \"2026-04-17T23:59:59.000\",\n  \"saudaExpiry\": \"2026-05-10T23:59:59.000\",\n  \"networkSauda\": false,\n  \"swapSauda\": false,\n  \"productRequests\": [\n    {\n      \"id\": 1,\n      \"quantityPerBag\": 100,\n      \"productUnitPrice\": 2500\n    }\n  ],\n  \"saudaTerm\": {\n    \"paymentTerms\": \"30 days credit\",\n    \"deliveryTerms\": \"Ex-Mill pickup\"\n  },\n  \"type\": \"BAG\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/mill-mitra/productSauda/standardLoanSauda",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "mill-mitra", "productSauda", "standardLoanSauda"]
+            },
+            "description": "Creates a Sales Sauda (Purchase Order Information) **without** passing `purchaseOrderNumber`.\n\nThe system will auto-generate the PO number based on the active `PoNumberParams` config.\n\nDefault result: `purchaseOrderNumber: \"100426-01\"` (10 Apr 2026, first of the day)"
+          },
+          "response": [
+            {
+              "name": "200 OK – Auto-generated PO number",
+              "status": "OK",
+              "code": 200,
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n  \"status\": 200,\n  \"data\": {\n    \"id\": 101,\n    \"purchaseOrderNumber\": \"100426-01\",\n    \"purchaseOrderDate\": \"2026-04-10T10:00:00.000\",\n    \"broker\": {\n      \"id\": 1,\n      \"name\": \"Sharma Brokers\"\n    },\n    \"customer\": {\n      \"id\": 2,\n      \"name\": \"Ramesh Kumar\"\n    },\n    \"contactName\": \"Ramesh Kumar\",\n    \"mobileNumber\": \"9876543210\",\n    \"address\": \"123 Main Street, Kanpur\",\n    \"billingAmount\": 50000,\n    \"freightAmount\": 0,\n    \"additionalAmount\": 0,\n    \"discount\": 0,\n    \"GST\": 0,\n    \"totalAmount\": 50000,\n    \"deliveryType\": \"EX_MILL\",\n    \"expectedDeliveryDate\": \"2026-04-17T23:59:59.000\",\n    \"saudaExpiry\": \"2026-05-10T23:59:59.000\",\n    \"networkSauda\": false,\n    \"swapSauda\": false,\n    \"saudaId\": \"PS-1234-AA\",\n    \"product\": [\n      {\n        \"id\": 1,\n        \"productName\": \"Wheat Flour\"\n      }\n    ]\n  },\n  \"message\": \"Operation completed successfully.\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Standard Loan Sauda – Manual PO Number (provide purchaseOrderNumber)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              },
+              {
+                "key": "Process_language",
+                "value": "en",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"purchaseOrderNumber\": \"MANUAL-PO-2026-001\",\n  \"brokerId\": 1,\n  \"customerId\": 2,\n  \"contactName\": \"Ramesh Kumar\",\n  \"mobileNumber\": \"9876543210\",\n  \"stateId\": 1,\n  \"regionId\": 1,\n  \"address\": \"123 Main Street, Kanpur\",\n  \"billingAmount\": 50000,\n  \"freightAmount\": 0,\n  \"additionalAmount\": 0,\n  \"discount\": 0,\n  \"discountUnit\": \"\",\n  \"GST\": 0,\n  \"totalAmount\": 50000,\n  \"deliveryType\": \"EX_MILL\",\n  \"purchaseOrderDate\": \"2026-04-10T10:00:00.000\",\n  \"expectedDeliveryDate\": \"2026-04-17T23:59:59.000\",\n  \"saudaExpiry\": \"2026-05-10T23:59:59.000\",\n  \"networkSauda\": false,\n  \"swapSauda\": false,\n  \"productRequests\": [\n    {\n      \"id\": 1,\n      \"quantityPerBag\": 100,\n      \"productUnitPrice\": 2500\n    }\n  ],\n  \"saudaTerm\": {\n    \"paymentTerms\": \"30 days credit\",\n    \"deliveryTerms\": \"Ex-Mill pickup\"\n  },\n  \"type\": \"BAG\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/mill-mitra/productSauda/standardLoanSauda",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "mill-mitra", "productSauda", "standardLoanSauda"]
+            },
+            "description": "Creates a Sales Sauda (Purchase Order Information) **with** an explicit `purchaseOrderNumber`.\n\nWhen provided, the value is stored as-is — auto-generation is **skipped**."
+          },
+          "response": [
+            {
+              "name": "200 OK – Manual PO number stored",
+              "status": "OK",
+              "code": 200,
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n  \"status\": 200,\n  \"data\": {\n    \"id\": 102,\n    \"purchaseOrderNumber\": \"MANUAL-PO-2026-001\",\n    \"purchaseOrderDate\": \"2026-04-10T10:00:00.000\",\n    \"broker\": { \"id\": 1, \"name\": \"Sharma Brokers\" },\n    \"customer\": { \"id\": 2, \"name\": \"Ramesh Kumar\" },\n    \"contactName\": \"Ramesh Kumar\",\n    \"mobileNumber\": \"9876543210\",\n    \"deliveryType\": \"EX_MILL\",\n    \"totalAmount\": 50000,\n    \"saudaId\": \"PS-5678-AB\"\n  },\n  \"message\": \"Operation completed successfully.\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Open Sauda – Auto PO Number (omit purchaseOrderNumber)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              },
+              {
+                "key": "Process_language",
+                "value": "en",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"brokerId\": 1,\n  \"customerId\": 2,\n  \"contactName\": \"Suresh Patel\",\n  \"mobileNumber\": \"9123456780\",\n  \"stateId\": 1,\n  \"regionId\": 1,\n  \"address\": \"456 Mill Road, Indore\",\n  \"billingAmount\": 75000,\n  \"freightAmount\": 2000,\n  \"additionalAmount\": 0,\n  \"discount\": 0,\n  \"discountUnit\": \"\",\n  \"GST\": 0,\n  \"totalAmount\": 77000,\n  \"deliveryType\": \"FOR\",\n  \"purchaseOrderDate\": \"2026-04-10T10:00:00.000\",\n  \"expectedDeliveryDate\": \"2026-04-20T23:59:59.000\",\n  \"saudaExpiry\": \"2026-05-10T23:59:59.000\",\n  \"networkSauda\": false,\n  \"swapSauda\": false,\n  \"totalQuantity\": 200,\n  \"type\": \"BAG\",\n  \"productRequests\": [\n    {\n      \"id\": 1,\n      \"quantityPerBag\": 200,\n      \"productUnitPrice\": 2600\n    }\n  ],\n  \"saudaTerm\": {\n    \"paymentTerms\": \"Advance\",\n    \"deliveryTerms\": \"FOR destination\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v2/mill-mitra/features/openSauda/standardLoanSauda",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v2", "mill-mitra", "features", "openSauda", "standardLoanSauda"]
+            },
+            "description": "Creates an Open Sauda **without** `purchaseOrderNumber` → system auto-generates it.\n\nAuto-generated result: `purchaseOrderNumber: \"100426-02\"` (second PO of the day)"
+          },
+          "response": [
+            {
+              "name": "200 OK – Auto-generated PO number for Open Sauda",
+              "status": "OK",
+              "code": 200,
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n  \"status\": 200,\n  \"data\": {\n    \"id\": 103,\n    \"purchaseOrderNumber\": \"100426-02\",\n    \"purchaseOrderDate\": \"2026-04-10T10:00:00.000\",\n    \"broker\": { \"id\": 1, \"name\": \"Sharma Brokers\" },\n    \"customer\": { \"id\": 2, \"name\": \"Suresh Patel\" },\n    \"deliveryType\": \"FOR\",\n    \"totalAmount\": 77000,\n    \"openSauda\": true,\n    \"saudaId\": \"PS-9012-AC\"\n  },\n  \"message\": \"Operation completed successfully.\"\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Reference – PO Number Format Examples",
+      "description": "No API calls — just documentation showing different format outputs based on PoNumberParams settings.\n\n| Config                                      | Generated PO Number   |\n|---------------------------------------------|-----------------------|\n| separator=DASH,   seqLen=2, prefix=none     | `100426-01`           |\n| separator=DASH,   seqLen=3, prefix=none     | `100426-001`          |\n| separator=DASH,   seqLen=2, prefix=PO       | `PO100426-01`         |\n| separator=UNDERSCORE, seqLen=2, prefix=none | `100426_01`           |\n| separator=SLASH,  seqLen=2, prefix=none     | `100426/01`           |\n| separator=NONE,   seqLen=4, prefix=none     | `10042601`            |\n\n**Daily Reset:** The sequence (`SQ`) resets to `00` (or `000` etc.) on each new calendar day (IST).\n**Uniqueness:** If a generated number already exists in the DB, the sequence is incremented and retried automatically.",
+      "item": []
+    }
+  ]
+}
+

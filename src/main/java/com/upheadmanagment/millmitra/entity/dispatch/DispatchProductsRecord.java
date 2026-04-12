@@ -32,6 +32,7 @@ public class DispatchProductsRecord extends BaseEntity {
 
     private Long deliveryLogId;
     private Long productId;
-    private BigDecimal quantity;
+    private BigDecimal quantity;         // quantity in Bags (primary dispatch unit)
+    private BigDecimal quantityInQuintal; // auto-calculated from quantity using SalesSaudaHelper
 
 }

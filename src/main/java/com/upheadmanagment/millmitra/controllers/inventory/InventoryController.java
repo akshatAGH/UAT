@@ -45,7 +45,7 @@ public class InventoryController {
      * @author SUNIT MAL
      * @since 21-07-25
      */
-    @PostMapping("/create")
+    @PostMapping("/create") // TODO : ADMIN USE
     public ResponseEntity<Object> createInventory(@RequestBody InventoryDTO inventoryDTO) throws JsonProcessingException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.CREATED.value());
@@ -64,7 +64,7 @@ public class InventoryController {
      * @author SUNIT MAL
      * @since 21-07-25
      */
-    @PostMapping("/create-batch")
+    @PostMapping("/create-batch") // TODO : ADMIN USE
     public ResponseEntity<Object> createInventoryBatch(@RequestBody List<InventoryDTO> inventoryDTO) {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.CREATED.value());
@@ -84,7 +84,7 @@ public class InventoryController {
      * @author SUNIT MAL
      * @since 21-07-25
      */
-    @GetMapping("/all")
+    @GetMapping("/all") // TODO : ADMIN USE
     public ResponseEntity<Object> getAllInventory(
             @RequestParam(value = "count", required = false, defaultValue = "0") int count,
             @RequestParam(value = "search", required = false, defaultValue = "") String search
@@ -162,7 +162,7 @@ public class InventoryController {
      * @author SUNIT MAL
      * @since 21-07-25
      */
-    @PutMapping("/update")
+    @PutMapping("/update") // TODO : ADMIN USE
     public ResponseEntity<Object> updateInventory(
             @RequestBody InventoryDTO inventoryDTO
     ) {
@@ -183,7 +183,7 @@ public class InventoryController {
      * @author SUNIT MAL
      * @since 21-07-25
      */
-    @DeleteMapping("/delete")
+    @DeleteMapping("/delete") // TODO : ADMIN USE
     public ResponseEntity<Object> deleteInventory(@RequestParam Long id) {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());

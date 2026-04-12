@@ -73,6 +73,7 @@ public class InboundDetails extends BaseEntity {
     private BigDecimal reflectionDeduction;
 
     private BigDecimal rtgsAmount;
+    private BigDecimal rateDifference;
 
     private LocalDateTime paymentCompletionTime;
 
@@ -88,4 +89,12 @@ public class InboundDetails extends BaseEntity {
     private String bankName;
     private String bankBranch;
     private String bankAddress;
+
+    /**
+     * Auto-generated receipt / payment-advice number.
+     * Format: SAP/NW/PA{FY-end-YY}/{4-digit-sequence}
+     * e.g. SAP/NW/PA27/0001 for FY 2026-27, first receipt.
+     * Assigned once on first PDF generation and persisted.
+     */
+    private String invoiceNumber;
 }
