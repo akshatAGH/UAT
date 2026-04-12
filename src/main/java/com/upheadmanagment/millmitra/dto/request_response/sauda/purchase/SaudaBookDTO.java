@@ -7,6 +7,7 @@
 package com.upheadmanagment.millmitra.dto.request_response.sauda.purchase;
 
 
+import com.fasterxml.jackson.annotation.JsonAlias;
 import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
@@ -62,6 +63,7 @@ public class SaudaBookDTO extends BaseDTO {
     @JsonSerialize(using = BigDecimalToIntegerSerializer.class)
     private BigDecimal price;
     @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ss.SSS", timezone = "Asia/Kolkata")
+    @JsonAlias("deliveryDate")
     private LocalDateTime expectedDeliveryDate;
 
     @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
@@ -74,8 +76,10 @@ public class SaudaBookDTO extends BaseDTO {
 
     // Request helper fields for deal edit API using existing DTO.
     private Long saudaBookId;
+    @JsonAlias("officerNegotiatedPrice")
     @JsonSerialize(using = BigDecimalToIntegerSerializer.class)
     private BigDecimal dealPrice;
+    @JsonAlias("officerNegotiatedTruck")
     private Integer truckCount;
     @JsonSerialize(using = BigDecimalToIntegerSerializer.class)
     private BigDecimal negotiatedPrice;
