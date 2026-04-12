@@ -470,6 +470,8 @@ public class InventoryActionService extends BaseService {
             List<InventoryRequest> requests = entry.getValue();
             InventoryEnums.StockType type = requests.get(0).getType();
             InventoryEnums.ApprovalStatus status = InventoryEnums.ApprovalStatus.PENDING;
+            if (requests.get(0).getRequestStatus() != null)
+                status = requests.get(0).getRequestStatus();
             return mapInInventoryGroupRequest(requests, entry.getKey(), type, status);
         }).collect(Collectors.toList());
     }
