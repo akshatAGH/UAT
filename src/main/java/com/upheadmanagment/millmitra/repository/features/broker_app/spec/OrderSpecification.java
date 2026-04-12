@@ -10,6 +10,7 @@ import com.upheadmanagment.millmitra.entity.features.broker_app.order.Order;
 import jakarta.persistence.criteria.Predicate;
 import org.springframework.data.jpa.domain.Specification;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -55,7 +56,10 @@ public class OrderSpecification {
             Long visitId,
             Long scopedSalesManagerId,
             Collection<Long> allowedDistributorIds,
-            Collection<Long> allowedRetailerIds
+            Collection<Long> allowedRetailerIds,
+            LocalDate date,
+            LocalDate fromDate,
+            LocalDate toDate
     ) {
         return (root, query, criteriaBuilder) -> {
             List<Predicate> predicates = new ArrayList<>();
@@ -73,6 +77,18 @@ public class OrderSpecification {
             }
             if (visitId != null) {
                 predicates.add(criteriaBuilder.equal(root.get("visitId"), visitId));
+            }
+
+            // Single date takes priority over range
+            if (date != null) {
+                predicates.add(criteriaBuilder.equal(root.get("orderDate"), date));
+            } else {
+                if (fromDate != null) {
+                    predicates.add(criteriaBuilder.greaterThanOrEqualTo(root.get("orderDate"), fromDate));
+                }
+                if (toDate != null) {
+                    predicates.add(criteriaBuilder.lessThanOrEqualTo(root.get("orderDate"), toDate));
+                }
             }
 
             if (scopedSalesManagerId != null) {

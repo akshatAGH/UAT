@@ -37,6 +37,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.*;
 import java.util.concurrent.CompletableFuture;
@@ -119,7 +120,7 @@ public class OrderService extends BrokerAppBaseService {
     }
 
     @SneakyThrows
-    public List<OrderResponse> getAllOrders(Long userId, Long distributorId, Long retailerId, Long visitId) {
+    public List<OrderResponse> getAllOrders(Long userId, Long distributorId, Long retailerId, Long visitId, LocalDate date, LocalDateTime fromDate, LocalDateTime toDate) {
         Long scopedSalesManagerId = null;
         Set<Long> allowedDistributorIds = new HashSet<>();
         Set<Long> allowedRetailerIds = new HashSet<>();
@@ -149,7 +150,10 @@ public class OrderService extends BrokerAppBaseService {
                 visitId,
                 scopedSalesManagerId,
                 allowedDistributorIds,
-                allowedRetailerIds
+                allowedRetailerIds,
+                date,
+                fromDate != null ? fromDate.toLocalDate() : null,
+                toDate != null ? toDate.toLocalDate() : null
         ));
         CompletableFuture<Map<Long, ProductBagMapping>> productBagMappingFuture = CompletableFuture.supplyAsync(() -> productBagMappingRepo.findAllByDeletedFalse()
                 .stream()
