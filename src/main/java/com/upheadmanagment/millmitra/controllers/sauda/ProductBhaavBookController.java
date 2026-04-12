@@ -14,6 +14,7 @@ import com.upheadmanagment.millmitra.dto.request_response.notification.SalesCall
 import com.upheadmanagment.millmitra.dto.request_response.sauda.sales.ProductBhaavBookDTO;
 import com.upheadmanagment.millmitra.dto.request_response.sauda.sales.ProductSaudaResponseDTO;
 import com.upheadmanagment.millmitra.dto.request_response.sauda.sales.PurchaseOrderInformationDTO;
+import com.upheadmanagment.millmitra.dto.request_response.sauda.sales.UpdateBillingInformationRequest;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
@@ -440,6 +441,36 @@ public class ProductBhaavBookController {
     @PostMapping("/get-product-info/whatsapp")
     public ResponseEntity<Object> productInformationForWhatsApp(@RequestBody ProductInformationItem productInformationItem) {
         return new ResponseEntity<>(productSaudaService.getWhatsAppProductInformation(productInformationItem.product_ids()), HttpStatus.OK);
+    }
+
+    /**
+     * Updates only the billing-related fields of a Purchase Order Information record.
+     * All other sauda data (party details, products, delivery type, dates, etc.) remains untouched.
+     *
+     * <p>Partial updates are supported: any field left {@code null} in the request body keeps its
+     * existing value in the database.</p>
+     *
+     * @param id      path variable – the {@code PurchaseOrderInformation} entity ID
+     * @param request JSON body containing only the billing fields to update:
+     *                {@code billingAmount}, {@code freightAmount}, {@code additionalAmount},
+     *                {@code discount}, {@code discountUnit}, {@code GST}, {@code totalAmount}
+     * @return ResponseEntity containing a {@link GlobalResponse} with the updated
+     *         {@link PurchaseOrderInformationDTO}
+     * @throws EntityNotFoundException if no active record exists for the given {@code id}
+     * @apiNote {@code PUT /api/v1/mill-mitra/dispatch/purchase-order/{id}/billing-edit}
+     * @author SUNIT MAL
+     * @since 12-04-26
+     */
+    @TrackFeature("SALES_BILLING_EDIT")
+    @PutMapping("/purchase-order/{id}/billing-edit")
+    public ResponseEntity<Object> updateBillingInformation(
+            @PathVariable("id") Long id,
+            @RequestBody UpdateBillingInformationRequest request) throws EntityNotFoundException {
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        response.setData(productSaudaService.updateBillingInformation(id, request));
+        response.setStatus(HttpStatus.OK.value());
+        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+        return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
     /**

@@ -26,6 +26,7 @@ import com.upheadmanagment.millmitra.dto.request_response.sauda.sales.ProductBha
 import com.upheadmanagment.millmitra.dto.request_response.sauda.sales.ProductSaudaResponseDTO;
 import com.upheadmanagment.millmitra.dto.request_response.sauda.sales.ProductSaudaTermDTO;
 import com.upheadmanagment.millmitra.dto.request_response.sauda.sales.PurchaseOrderInformationDTO;
+import com.upheadmanagment.millmitra.dto.request_response.sauda.sales.UpdateBillingInformationRequest;
 import com.upheadmanagment.millmitra.dto.request_response.setting.product.ProductBagMappingDTO;
 import com.upheadmanagment.millmitra.dto.request_response.setting.product.ProductDTO;
 import com.upheadmanagment.millmitra.entity.auth.User;
@@ -1743,6 +1744,59 @@ public class ProductSaudaService extends BaseService {
                 dtos,
                 new Pagination(responsePage.getNumber(), responsePage.getTotalElements(), responsePage.getTotalPages())
         );
+    }
+
+    /**
+     * updateBillingInformation – Updates only the billing-related fields of a
+     * {@link PurchaseOrderInformation} record.  All non-billing fields (party details,
+     * products, delivery type, dates, etc.) are left completely unchanged.
+     *
+     * <p>Only the fields that are non-{@code null} in the request are applied; a {@code null}
+     * value means "keep the existing value".  The exception is {@link UpdateBillingInformationRequest#getDiscountUnit()}
+     * which is also skipped when it is blank.
+     *
+     * @param id      The {@code PurchaseOrderInformation} entity ID.
+     * @param request DTO carrying the billing fields to be updated.
+     * @return Updated {@link PurchaseOrderInformationDTO}.
+     * @throws EntityNotFoundException If no active {@code PurchaseOrderInformation} with the given ID exists.
+     * @author SUNIT MAL
+     * @since 12-04-26
+     */
+    @Transactional
+    public PurchaseOrderInformationDTO updateBillingInformation(Long id, UpdateBillingInformationRequest request)
+            throws EntityNotFoundException {
+
+        PurchaseOrderInformation poi = purchaseOrderInformationRepo.findByIdAndDeletedFalse(id)
+                .orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess(
+                        "ProductBhaavBookService.switchDeliveryTypeForDirectDispatch.DirectDispatchInformation.EntityNotFound.message", null)));
+
+        // Apply only the non-null fields from the request (partial update)
+        if (request.getBillingAmount() != null) {
+            poi.setBillingAmount(request.getBillingAmount());
+        }
+        if (request.getFreightAmount() != null) {
+            poi.setFreightAmount(request.getFreightAmount());
+        }
+        if (request.getAdditionalAmount() != null) {
+            poi.setAdditionalAmount(request.getAdditionalAmount());
+        }
+        if (request.getDiscount() != null) {
+            poi.setDiscount(request.getDiscount());
+        }
+        if (request.getDiscountUnit() != null && !request.getDiscountUnit().isBlank()) {
+            poi.setDiscountUnit(request.getDiscountUnit());
+        }
+        if (request.getGST() != null) {
+            poi.setGST(request.getGST());
+        }
+        if (request.getTotalAmount() != null) {
+            poi.setTotalAmount(request.getTotalAmount());
+        }
+
+        poi = purchaseOrderInformationRepo.save(poi);
+        log.info("Billing information updated for PurchaseOrderInformation id={}", id);
+
+        return this.mapFromDirectDispatchEntity(poi);
     }
 
     /**
