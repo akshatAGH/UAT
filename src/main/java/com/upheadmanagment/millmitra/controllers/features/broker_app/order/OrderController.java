@@ -20,6 +20,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -65,11 +66,14 @@ public class OrderController {
             @RequestParam(name = "userId", required = false) Long userId,
             @RequestParam(name = "distributorId", required = false) Long distributorId,
             @RequestParam(name = "retailerId", required = false) Long retailerId,
-            @RequestParam(name = "visitId", required = false) Long visitId) {
+            @RequestParam(name = "visitId", required = false) Long visitId,
+            @RequestParam(name = "date", required = false) LocalDate date,
+            @RequestParam(name = "fromDate", required = false) LocalDateTime fromDate,
+            @RequestParam(name = "toDate", required = false) LocalDateTime toDate) {
         GlobalResponse<List<OrderResponse>> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
-        response.setData(orderService.getAllOrders(userId, distributorId, retailerId, visitId));
+        response.setData(orderService.getAllOrders(userId, distributorId, retailerId, visitId, date, fromDate, toDate));
         return ResponseEntity.ok(response);
     }
 

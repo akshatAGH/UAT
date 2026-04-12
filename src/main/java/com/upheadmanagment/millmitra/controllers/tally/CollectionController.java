@@ -1,3 +1,9 @@
+/*
+ * Copyright (c) Uphead Management 2026.  All rights reserved.
+ * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
+ * including photocopying, recording, or other electronic or mechanical methods.
+ */
+
 package com.upheadmanagment.millmitra.controllers.tally;
 
 import com.upheadmanagment.millmitra.controllers.BaseController;
@@ -53,7 +59,7 @@ public class CollectionController {
      * Get all Collections.
      * GET {BASE_URL}/collection/get
      */
-    @GetMapping("/get")
+    @GetMapping("/get") // TODO : ADMIN USE
     public ResponseEntity<Object> getAllCollections() {
         GlobalResponse<Object> response = new GlobalResponse<>();
         List<CollectionDTO> list = collectionService.getAllCollection();

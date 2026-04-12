@@ -44,7 +44,7 @@ public class TransportController {
      * @author SUNIT MAL
      * @since 24-06-25
      */
-    @GetMapping("/global/get-all")
+    @GetMapping("/global/get-all") // TODO: APP USE
     public ResponseEntity<Object> getTransportAndSegmentation(@RequestParam(name = "regionId", required = false) Long regionId) throws InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
@@ -88,7 +88,7 @@ public class TransportController {
      * @author SUNIT MAL
      * @since 24-06-25
      */
-    @GetMapping("/get-by-id")
+    @GetMapping("/get-by-id") // TODO: APP USE
     public ResponseEntity<Object> getTransportById(@RequestParam(name = "id") Long id) throws EntityNotFoundException, InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
@@ -152,7 +152,7 @@ public class TransportController {
      * @author SUNIT MAL
      * @since 24-06-25
      */
-    @PutMapping("/update")
+    @PutMapping("/update") // TODO: APP USE
     public ResponseEntity<Object> updateTransport(@RequestBody TransporterDTO transporterDTO) throws EntityNotFoundException, InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
@@ -216,7 +216,7 @@ public class TransportController {
      * @author SUNIT MAL
      * @since 24-06-25
      */
-    @GetMapping("/segment-get-by-id")
+    @GetMapping("/segment-get-by-id") // TODO: APP USE
     public ResponseEntity<Object> segmentGetById(@RequestParam(name = "id") Long id) throws EntityNotFoundException, InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
@@ -279,7 +279,7 @@ public class TransportController {
      * @author SUNIT MAL
      * @since 24-06-25
      */
-    @DeleteMapping("/delete-segmentation")
+    @DeleteMapping("/delete-segmentation") // TODO: APP USE
     public ResponseEntity<Object> deleteSegmentation(@RequestParam(name = "id") Long id) throws EntityNotFoundException, InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
@@ -321,7 +321,7 @@ public class TransportController {
      * @author SUNIT MAL
      * @since 24-06-25
      */
-    @PutMapping("/remove-id-from-segment")
+    @PutMapping("/remove-id-from-segment") // TODO: APP USE
     public ResponseEntity<Object> removeIdFromSegment(@RequestBody SegmentationDTO segmentationDTO) throws EntityNotFoundException, InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
@@ -341,7 +341,7 @@ public class TransportController {
      * @author SUNIT MAL
      * @since 24-06-25
      */
-    @GetMapping("/get-all-merchant-details")
+    @GetMapping("/get-all-merchant-details") // TODO: APP USE
     public ResponseEntity<Object> getAllMerchantDetails(@RequestParam(name = "transporterRequestId") Long transporterRequestId) throws InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
@@ -362,7 +362,7 @@ public class TransportController {
      * @author SUNIT MAL
      * @since 24-06-25
      */
-    @GetMapping("/get-all-merchant-sms-status")
+    @GetMapping("/get-all-merchant-sms-status") // TODO: APP USE
     public ResponseEntity<Object> getAllMerchantDetailsWithSMS(@RequestParam(name = "transporterRequestId") Long transporterRequestId,
                                                                @RequestParam(name = "regionId", required = false) Long regionId) throws InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();

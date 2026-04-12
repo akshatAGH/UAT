@@ -53,4 +53,21 @@ public class TallyPurchaseVoucher {
     private double otherDedication;
     private double tdsAmount;
     private double rtgsAmount;
+    // Fields matching generatePaymentAdvicePDF data points
+    private double finalGrossWeight;
+    private double advanceDeducted;
+    private double tdsPercentage;
+    private boolean tdsApplicable;
+    private String brokerName;
+    private String supplierName;
+    private String panNumber;
+    private String ifscCode;
+    private String accountNumber;
+    private String bankBranch;
+    private String bankAddress;
+    private String bankName;
+    private String saudaId;
+    private double asPerPartyWeight; //shipment.weight
+    private double asPerUsWeight; //inwardWeight.netweight + inwardWeight.extraWeight
+    private Double rateDifference;
 }

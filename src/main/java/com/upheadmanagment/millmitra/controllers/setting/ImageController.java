@@ -54,7 +54,7 @@ public class ImageController {
      * @author SUNIT MAL
      * @since 24-10-23
      */
-    @PostMapping("img/upload")
+    @PostMapping("img/upload") // TODO : ADMIN USE
     public ResponseEntity<Object> uploadImage(@RequestBody MultipartFile file) throws IOException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
@@ -89,7 +89,7 @@ public class ImageController {
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
-    @DeleteMapping(BaseController.BASE_URL_EXCEPT_TRAIL + "/img/delete")
+    @DeleteMapping(BaseController.BASE_URL_EXCEPT_TRAIL + "/img/delete")  // TODO : ADMIN USE
     public ResponseEntity<Object> deleteFile(@RequestParam String fileName) {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());

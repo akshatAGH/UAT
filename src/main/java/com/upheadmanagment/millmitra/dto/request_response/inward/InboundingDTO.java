@@ -21,6 +21,7 @@ import com.upheadmanagment.millmitra.serializer.BigDecimalToIntegerSerializer;
 import lombok.*;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.List;
 
 @EqualsAndHashCode(callSuper = true)
@@ -55,18 +56,17 @@ public class InboundingDTO extends BaseDTO {
     public boolean paymentDisplay;
     public boolean claimTriggered;
     public SaudaStatus saudaStatus;
+    public LocalDateTime paymentCompletionTime;
     public BigDecimal unloadingCharge;
     public BigDecimal finalWeight;
     public BigDecimal finalGrossWeight;
     public BigDecimal less;
     public BigDecimal additionalDeduction;
-
     // Added fields for final moisture/refraction and their deduction amounts
     public BigDecimal finalMoisture;
     public BigDecimal finalRefraction;
     public BigDecimal moistureDeduction;
     public BigDecimal reflectionDeduction;
-
     public BigDecimal shortage;
     public TallyStatus tallyStatus;
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
@@ -91,6 +91,8 @@ public class InboundingDTO extends BaseDTO {
     public GodownDTO godown;
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     public List<Claims> claims;
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    public QualityCheckReportDTO avgQualityCheckReport;
     // Bank / payment account information
     private String accountName;
     private String accountNumber;
@@ -101,6 +103,14 @@ public class InboundingDTO extends BaseDTO {
     private String remark;
     private boolean tdsApplicable;
     private BigDecimal rtgsAmount;
+    private BigDecimal rateDifference;
+
+    /**
+     * Auto-generated receipt / payment-advice number.
+     * Format: {prefix}{FY-end-YY}/{NNNN}  e.g. SAP/NW/PA27/0001
+     * Prefix is driven by ReceiptInformation.paymentSequence.
+     * Read-only: assigned once on first PDF generation and persisted on InboundDetails.
+     */
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
-    public QualityCheckReportDTO avgQualityCheckReport;
+    public String invoiceNumber;
 }

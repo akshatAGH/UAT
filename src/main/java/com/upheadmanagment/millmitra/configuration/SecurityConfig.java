@@ -87,8 +87,10 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/v1/mill-mitra/inbounding/voucher-up/preview").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/mill-mitra/collection/create").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/mill-mitra/tally/sales/voucher-up/preview").permitAll()
-                        // Permit all methods and sub-paths under temporary-leader
-                        .requestMatchers("/api/v1/mill-mitra/temporary-leader/**").permitAll()
+                        // Only create-or-update is auth-free for temporary-leader
+                        .requestMatchers(HttpMethod.POST, "/api/v1/mill-mitra/temporary-leader/create-or-update").permitAll()
+                        // Only create-or-update is auth-free for stock-item
+                        .requestMatchers(HttpMethod.POST, "/api/v1/mill-mitra/stock-item/create-or-update").permitAll()
                         .anyRequest()
                         .authenticated())
                 .exceptionHandling(handling -> handling.authenticationEntryPoint(userAuthenticationEntryPoint));

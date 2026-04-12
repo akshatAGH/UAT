@@ -35,6 +35,9 @@ public class InventoryDTO extends BaseDTO {
     private BigDecimal stockQuantity;
     private InventoryEnums.QuantityType quantityType;
 
+    /** HSN (Harmonised System of Nomenclature) code. Defaults to 1000001 if not provided. */
+    private String hsnCode = "1000001";
+
     @JsonInclude(JsonInclude.Include.NON_NULL)
     private List<InventoryRequestDTO> storeRequests;
 

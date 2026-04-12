@@ -33,17 +33,20 @@ import com.upheadmanagment.millmitra.repository.inventory.StockStatementRepo;
 import com.upheadmanagment.millmitra.repository.production.*;
 import com.upheadmanagment.millmitra.repository.setting.*;
 import com.upheadmanagment.millmitra.security.auth.UserAuthProvider;
-import com.upheadmanagment.millmitra.serializer.BigDecimalFormat;
+import com.upheadmanagment.millmitra.service.inventory.WheatStockService;
 import com.upheadmanagment.millmitra.service.notification.FirebaseService;
 import com.upheadmanagment.millmitra.service.production.qc.ProductionQualityCheckService;
 import com.upheadmanagment.millmitra.service.setting.MillService;
 import com.upheadmanagment.millmitra.service.setting.sales.ProductService;
 import com.upheadmanagment.millmitra.utils.LanguageDetect;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
+import com.upheadmanagment.millmitra.utils.sauda.sales.ProductHelper;
+import com.upheadmanagment.millmitra.utils.sauda.sales.SalesSaudaHelper;
 import jakarta.transaction.Transactional;
 import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
@@ -101,11 +104,19 @@ public class ProductionService {
     @Autowired
     private MassagesUtil massagesUtil;
     @Autowired
+    private ProductHelper productHelper;
+    @Autowired
+    private SalesSaudaHelper salesSaudaHelper;
+    @Autowired
     private FirebaseService firebaseService;
     @Autowired
     private ObjectMapper objectMapper;
     @Autowired
     private ProductionQualityCheckService productionQualityCheckService;
+
+    @Autowired
+    @Lazy
+    private WheatStockService wheatStockService;
 
     /**
      * calculateShiftDuration - Calculates the duration of a shift in hours.
@@ -689,7 +700,6 @@ public class ProductionService {
             bodyInformation.add(shiftReport);
         });
 
-        bodyInformation.add(reportHelper.buildAdjustmentBodyRow(shiftId, type, productBagMappings, productionLines, true));
         tableDTO.setBodyInformation(bodyInformation);
 
         // Footer
@@ -863,7 +873,7 @@ public class ProductionService {
         List<ShiftReportDTO> bodyInformation = new ArrayList<>();
 
         productBagMappings.forEach(productBagMapping -> {
-            String productName = LanguageDetect.getFieldValue(productBagMapping.getProduct(), "productName") + " " + productBagMapping.getBagWeight() + massagesUtil.languageProcess("global.weight.name", null);
+            String productName = reportHelper.buildProductNameWithLocalizedWeight(productBagMapping);
             List<String> subHeaders = productionLines.stream()
                     .map(e -> LanguageDetect.getFieldValue(e, "productionLineName"))
                     .toList();
@@ -879,7 +889,7 @@ public class ProductionService {
             ShiftReportDTO shiftReport = new ShiftReportDTO();
             List<ProductDetailsDTO> productDetails = new ArrayList<>();
             productBagMappings.forEach(productBagMapping -> {
-                String productName = LanguageDetect.getFieldValue(productBagMapping.getProduct(), "productName") + " " + productBagMapping.getBagWeight() + massagesUtil.languageProcess("global.weight.name", null);
+                String productName = reportHelper.buildProductNameWithLocalizedWeight(productBagMapping);
                 List<String> reportInformation = new ArrayList<>();
                 productionLines.forEach(productionLine -> {
                     ShiftReport report = shiftReportRepo.findByProductAndProductionLineAndTimeFormatAndShiftIdAndDeletedFalseAndChakkiTrue(productBagMapping, productionLine, timeFrame, shiftIdLog.getShiftId()).orElse(ShiftReport.builder().build());
@@ -926,7 +936,7 @@ public class ProductionService {
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
 
         productBagMappings.forEach(productBagMapping -> {
-            String productName = LanguageDetect.getFieldValue(productBagMapping.getProduct(), "productName") + " " + productBagMapping.getBagWeight() + massagesUtil.languageProcess("global.weight.name", null);
+            String productName = reportHelper.buildProductNameWithLocalizedWeight(productBagMapping);
             List<BigDecimal> total = new ArrayList<>();
             productionLines.forEach(mill -> {
                 TotalShiftReport totalShiftReport = totalShiftReportRepo.findByShiftAndShiftIdAndProductAndProductionLineAndDeletedFalseAndChakkiTrue(shiftProperties.getShift(), shiftIdLog.getShiftId(), productBagMapping, mill)
@@ -1036,6 +1046,10 @@ public class ProductionService {
         ShiftIdLog shiftIdLog = shiftIdLogRepo.findByShiftIdAndDeletedFalse(shiftId).orElse(
                 this.getShiftId(LocalDateTime.now(), null));
         this.stockUpdate(productBagMapping, totalShiftReport.getQuantity(), shiftIdLog);
+
+        // Feature: Auto-deduct wheat consumed from wheat stock inventory
+        BigDecimal deltaKg = salesSaudaHelper.getWeightInKg(quantity, BigDecimal.valueOf(productBagMapping.getBagWeight()), productBagMapping.getNoPerUnit());
+        wheatStockService.updateWheatConsumption(shiftId, shiftIdLog.getStartTime().toLocalDate(), deltaKg);
     }
 
     /**
@@ -1060,6 +1074,10 @@ public class ProductionService {
             this.stockReduce(productBagMapping, reportQuantity, shiftIdLog);
             totalShiftReport.get().setQuantity(reportQuantity.subtract(quantity));
             totalShiftReportRepo.save(totalShiftReport.get());
+
+            // Feature: Restore wheat consumption on production correction
+            BigDecimal deltaKg = salesSaudaHelper.getWeightInKg(quantity, BigDecimal.valueOf(productBagMapping.getBagWeight()), productBagMapping.getNoPerUnit());
+            wheatStockService.reduceWheatConsumption(shiftId, deltaKg);
         }
     }
 
@@ -1098,6 +1116,10 @@ public class ProductionService {
                 this.getShiftId(LocalDateTime.now(), null));
 //        this.smallPackingStockUpdate(productBagMapping, smallPackingTotalShiftReport.getQuantity(), shiftIdLog);
         this.stockUpdate(productBagMapping, smallPackingTotalShiftReport.getQuantity(), shiftIdLog);
+
+        // Feature: Auto-deduct wheat consumed from wheat stock inventory (small packing)
+        BigDecimal deltaKg = salesSaudaHelper.getWeightInKg(quantity, BigDecimal.valueOf(productBagMapping.getBagWeight()), productBagMapping.getNoPerUnit());
+        wheatStockService.updateWheatConsumption(shiftId, shiftIdLog.getStartTime().toLocalDate(), deltaKg);
     }
 
     /**
@@ -1126,6 +1148,10 @@ public class ProductionService {
             this.stockReduce(productBagMapping, smallPackingTotalShiftReport.get().getQuantity(), shiftIdLog);
             smallPackingTotalShiftReport.get().setQuantity(smallPackingTotalShiftReport.get().getQuantity().subtract(quantity));
             smallPackingTotalShiftReportRepo.save(smallPackingTotalShiftReport.get());
+
+            // Feature: Restore wheat consumption on small packing production correction
+            BigDecimal deltaKg = salesSaudaHelper.getWeightInKg(quantity, BigDecimal.valueOf(productBagMapping.getBagWeight()), productBagMapping.getNoPerUnit());
+            wheatStockService.reduceWheatConsumption(shiftId, deltaKg);
         }
     }
 
@@ -1325,7 +1351,7 @@ public class ProductionService {
         if (entity.getParentProductBagMapping() != null) {
             response.setParentId(entity.getParentProductBagMapping().getId());
             if (entity.getProduct() != null)
-                response.setProductSKU(entity.getProduct().getProductName() + " " + BigDecimalFormat.format(BigDecimal.valueOf(entity.getBagWeight())) + " " + massagesUtil.languageProcess("global.weight.name", null));
+                response.setProductSKU(productHelper.buildSku(entity));
         }
         response.setOperation(entity.getOperation());
         response.setOperationValue(entity.getOperationValue());

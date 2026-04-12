@@ -33,6 +33,7 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 import java.util.stream.Collectors;
 
@@ -347,6 +348,26 @@ public class RealizationService extends BaseService {
         }).filter(Objects::nonNull).collect(Collectors.toList());
     }
 
+    /**
+     * Get the latest available wheat price per quintal for a mill.
+     * First tries today's price; if not found, falls back to the most recent entry.
+     */
+    private BigDecimal getLatestWheatPricePerQuintal(Long millId) {
+        // Try today first
+        Optional<DailyWheatPrice> todayPrice = dailyWheatPriceRepo
+                .findByPriceDateAndMillIdAndDeletedFalse(LocalDate.now(), millId);
+        if (todayPrice.isPresent() && todayPrice.get().getPricePerQuintal() != null) {
+            return todayPrice.get().getPricePerQuintal();
+        }
+        // Fall back to most recent available price
+        List<DailyWheatPrice> latestPrices = dailyWheatPriceRepo
+                .findAllByMillIdAndDeletedFalseOrderByPriceDateDesc(millId);
+        if (!latestPrices.isEmpty() && latestPrices.get(0).getPricePerQuintal() != null) {
+            return latestPrices.get(0).getPricePerQuintal();
+        }
+        return BigDecimal.ZERO;
+    }
+
     private BigDecimal calculateRealizationFromTrading(MillType type, Long millId) {
         CompletableFuture<BigDecimal> futureTotalRealization = CompletableFuture.supplyAsync(() -> {
             BigDecimal total = BigDecimal.ZERO;
@@ -364,12 +385,8 @@ public class RealizationService extends BaseService {
             }
             return total;
         });
-        CompletableFuture<BigDecimal> futureWheatPrice = CompletableFuture.supplyAsync(() -> {
-            BigDecimal wheatPrice = dailyWheatPriceRepo.findByPriceDateAndMillIdAndDeletedFalse(LocalDate.now(), millId)
-                    .orElse(DailyWheatPrice.builder().build())
-                    .getPricePerQuintal();
-            return wheatPrice != null ? wheatPrice : BigDecimal.ZERO;
-        });
+        CompletableFuture<BigDecimal> futureWheatPrice = CompletableFuture.supplyAsync(
+                () -> getLatestWheatPricePerQuintal(millId));
         CompletableFuture<BigDecimal> futureTotalExpenses = CompletableFuture.supplyAsync(() -> {
             BigDecimal totalExpenses;
             if (type.equals(MillType.FLOUR_MILL))
@@ -394,12 +411,13 @@ public class RealizationService extends BaseService {
     }
 
     private BigDecimal calculateRealizationFromMoistureGain(MillType type, Long millId, BigDecimal paramValue) {
-        BigDecimal wheatPrice = dailyWheatPriceRepo.findByPriceDateAndMillIdAndDeletedFalse(LocalDate.now(), millId)
-                .orElse(DailyWheatPrice.builder().build())
-                .getPricePerQuintal();
-        return Objects.requireNonNullElse(wheatPrice, BigDecimal.ZERO)
+        if (paramValue == null || paramValue.compareTo(BigDecimal.ZERO) == 0) {
+            return BigDecimal.ZERO;
+        }
+        BigDecimal wheatPrice = getLatestWheatPricePerQuintal(millId);
+        return wheatPrice
                 .multiply(paramValue)
-                .divide(BigDecimal.valueOf(100), 0, RoundingMode.HALF_UP);
+                .divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP);
     }
 
 }

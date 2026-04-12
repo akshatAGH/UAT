@@ -46,7 +46,7 @@ public class ProductDTO extends BaseDTO {
 
     private List<Double> bagWeightList;
     @JsonInclude(JsonInclude.Include.NON_NULL)
-    private double bagWeight;
+    private Double bagWeight;
     private String productSku;
     private String productSKUHindi;
 
@@ -54,6 +54,10 @@ public class ProductDTO extends BaseDTO {
     private String tallySalesAccountName;
 
     // Optional fields used when updating ProductBagMapping via ProductDTO (update endpoint)
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    private String subCategoriseName;
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    private BigDecimal noPerUnit;
     @JsonInclude(JsonInclude.Include.NON_NULL)
     private Long parentId;
     @JsonInclude(JsonInclude.Include.NON_NULL)

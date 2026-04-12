@@ -32,6 +32,15 @@ public interface ShootingRepo extends JpaRepository<Shooting, Long> {
 
     @Query(value = """
             SELECT * FROM shooting s WHERE JSON_OVERLAPS( s.associated_mill_ids, cast(:millIds as JSON) )
+            AND s.deleted = 'false' AND s.shift_id = :shiftId
+            """,
+            nativeQuery = true
+    )
+    List<Shooting> findAllByShiftIdAndAssociatedMillIds(@Param("shiftId") String shiftId,
+                                                        @Param("millIds") String millIds);
+
+    @Query(value = """
+            SELECT * FROM shooting s WHERE JSON_OVERLAPS( s.associated_mill_ids, cast(:millIds as JSON) )
             AND s.deleted = 'false' AND s.created_at BETWEEN :fromDate AND :toDate
             """,
             nativeQuery = true

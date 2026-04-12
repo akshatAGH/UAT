@@ -81,4 +81,11 @@ public class RetailerDto extends BaseDTO {
 
     private Double latitude;
     private Double longitude;
+
+    /**
+     * {@code true} when this record is fetched via the retailer endpoint.
+     * {@code false} (default) when used in the sales-broker context.
+     * Controlled by {@code feature.broker.retailer_filter.enabled}.
+     */
+    private boolean retailer;
 }

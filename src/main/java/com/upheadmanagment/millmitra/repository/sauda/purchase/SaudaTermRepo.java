@@ -12,13 +12,19 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.util.List;
 import java.util.Optional;
 
 @Repository
 public interface SaudaTermRepo extends JpaRepository<SaudaTerm, Long> {
     Optional<SaudaTerm> findByBhaavResponseId(Long bhaavResponseId);
 
+    List<SaudaTerm> findAllByBhaavResponseIdAndDeletedFalseOrderByUpdatedAtDescIdDesc(Long bhaavResponseId);
+
+    Optional<SaudaTerm> findFirstByBhaavResponseIdOrderByDeletedAscUpdatedAtDescIdDesc(Long bhaavResponseId);
+
     @Query(value = "SELECT st FROM SaudaTerm st WHERE st.deleted = false AND st.bhaavResponseId = " +
-            "(SELECT sb.bhaavResponseId FROM SaudaBook sb WHERE sb.deleted = false AND sb.id = :saudaId)")
-    Optional<SaudaTerm> getSaudaTermBySaudaId(@Param("saudaId") Long saudaId);
+            "(SELECT sb.bhaavResponseId FROM SaudaBook sb WHERE sb.deleted = false AND sb.id = :saudaId) " +
+            "ORDER BY st.id DESC")
+    List<SaudaTerm> getSaudaTermBySaudaId(@Param("saudaId") Long saudaId);
 }

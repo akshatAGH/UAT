@@ -21,6 +21,8 @@ public class ProductBagMappingDTO extends BaseDTO {
 
     private ProductDTO product;
     private Long productSaudaId;
+    private String subCategoriseName;
+    private BigDecimal noPerUnit;
     private BigDecimal bagWeight;
     private boolean internalBrand;
     private boolean chakkiProduct;

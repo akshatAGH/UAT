@@ -1,5 +1,5 @@
 /*
- * Copyright (c) Uphead Management 2025.  All rights reserved.
+ * Copyright (c) Uphead Management 2026.  All rights reserved.
  * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
  * including photocopying, recording, or other electronic or mechanical methods.
  */
@@ -19,12 +19,19 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
 @Repository
 public interface InboundDetailsRepo extends JpaRepository<InboundDetails, Long> {
+
+    interface SaudaDeliveredWeightInfo {
+        Long getSaudaId();
+
+        BigDecimal getDeliveredWeight();
+    }
 
     @Query(value = """
                 SELECT new com.upheadmanagment.millmitra.repository.helper.InboundInfoWithClaim(
@@ -254,4 +261,112 @@ public interface InboundDetailsRepo extends JpaRepository<InboundDetails, Long> 
             @Param("fromDate") LocalDateTime fromDate,
             @Param("toDate") LocalDateTime toDate,
             @Param("millIds") String millIds);
+    
+    @Query(value = """
+            SELECT * FROM inbound_details b
+            WHERE b.id = (
+                SELECT bd.id FROM inbound_details bd
+                WHERE bd.created_at BETWEEN :fromDate AND :toDate
+                AND bd.invoice_number IS NOT NULL AND bd.invoice_number <> '' AND bd.deleted = false
+                ORDER BY COALESCE(bd.payment_completion_time, '2999-12-31 23:59:59') DESC, bd.id DESC LIMIT 1
+                )
+            """, nativeQuery = true)
+    Optional<InboundDetails> findLatestInvoiceNumber(
+            @Param("fromDate") LocalDateTime fromDate, @Param("toDate") LocalDateTime toDate);
+
+    @Query(value = "SELECT * FROM inbound_details b " +
+            "WHERE b.id = (" +
+            "    SELECT bd.id FROM inbound_details bd " +
+            "    WHERE bd.created_at BETWEEN :fromDate AND :toDate " +
+            "    AND bd.invoice_number IS NOT NULL AND bd.invoice_number <> '' " +
+            "    AND bd.deleted = false " +
+            "    AND JSON_OVERLAPS(bd.mill_ids, CAST(:millIds AS JSON))" +
+            "    ORDER BY COALESCE(bd.payment_completion_time, '2999-12-31 23:59:59') DESC, bd.id DESC LIMIT 1" +
+            ")",
+            nativeQuery = true)
+    Optional<InboundDetails> findLatestInvoiceNumberWithMillFilter(
+            @Param("fromDate") LocalDateTime fromDate,
+            @Param("toDate") LocalDateTime toDate,
+            @Param("millIds") String millIds);
+
+    @Query("""
+            select b from InboundDetails b
+            where b.id = (
+                select min(bd.id) from InboundDetails bd
+                where bd.createdAt BETWEEN :startOfMonth AND :endOfMonth
+                AND bd.deleted = false
+                )
+            """)
+    Optional<InboundDetails> monthlyFirstRecord(
+            @Param("startOfMonth") LocalDateTime startOfMonth, @Param("endOfMonth") LocalDateTime endOfMonth);
+
+    @Query(value = "SELECT * FROM inbound_details b " +
+            "WHERE b.id = (" +
+            "    SELECT MIN(bd.id) FROM inbound_details bd " +
+            "    WHERE bd.created_at BETWEEN :startOfMonth AND :endOfMonth " +
+            "    AND bd.deleted = false " +
+            "    AND JSON_OVERLAPS(bd.mill_ids, CAST(:millIds AS JSON))" +
+            ")",
+            nativeQuery = true)
+    Optional<InboundDetails> monthlyFirstRecordWithMillFilter(
+            @Param("startOfMonth") LocalDateTime startOfMonth,
+            @Param("endOfMonth") LocalDateTime endOfMonth,
+            @Param("millIds") String millIds);
+
+    @Query("""
+            select count(b) from InboundDetails b
+            where b.paymentCompletionTime >= (select bd1.paymentCompletionTime from InboundDetails bd1 where bd1.id = :startId)
+            and b.paymentCompletionTime <= (select bd2.paymentCompletionTime from InboundDetails bd2 where bd2.id = :endId)
+            and b.deleted = false
+            """)
+    long countByIdBetweenAndDeletedFalse(@Param("startId") Long startId, @Param("endId") Long endId);
+
+    /**
+     * Find the InboundDetails record that holds the highest (latest) invoice number
+     * within the given financial-year window.
+     *
+     * The invoice numbers follow the fixed-width format SAP/NW/PA{YY}/{NNNN}, so a
+     * plain DESC sort on the varchar column correctly returns the highest sequence.
+     *
+     * Uses payment_completion_time so that payments are always attributed to the
+     * correct financial year regardless of when the gate-pass was created.
+     */
+    @Query(value = """
+            SELECT * FROM inbound_details b
+            WHERE b.id = (
+                SELECT bd.id FROM inbound_details bd
+                WHERE bd.payment_completion_time BETWEEN :fromDate AND :toDate
+                AND bd.invoice_number IS NOT NULL AND bd.invoice_number <> ''
+                AND bd.deleted = false
+                ORDER BY bd.invoice_number DESC LIMIT 1
+            )
+            """, nativeQuery = true)
+    Optional<InboundDetails> findLatestInvoiceNumberByFinancialYear(
+            @Param("fromDate") LocalDateTime fromDate,
+            @Param("toDate") LocalDateTime toDate);
+
+    /**
+     * Count ALL InboundDetails records within the given financial-year window.
+     * Uses COALESCE(payment_completion_time, created_at) so records without a payment
+     * date are still counted via their creation date.
+     * Sequence = count + 1, ensuring the first PDF of the FY gets 0001.
+     */
+    @Query(value = """
+            SELECT COUNT(*) FROM inbound_details b
+            WHERE COALESCE(b.payment_completion_time, b.created_at) BETWEEN :fromDate AND :toDate
+            AND b.deleted = false
+            """, nativeQuery = true)
+    long countInvoicesInFinancialYear(
+            @Param("fromDate") LocalDateTime fromDate,
+            @Param("toDate") LocalDateTime toDate);
+
+    @Query("""
+            select b.saudaId as saudaId,
+                   coalesce(sum(b.finalWeight), 0) as deliveredWeight
+            from InboundDetails b
+            where b.deleted = false
+              and b.saudaId in :saudaIds
+            group by b.saudaId
+            """)
+    List<SaudaDeliveredWeightInfo> sumDeliveredWeightBySaudaIds(@Param("saudaIds") List<Long> saudaIds);
 }

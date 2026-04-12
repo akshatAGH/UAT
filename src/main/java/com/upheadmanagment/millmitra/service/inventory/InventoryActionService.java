@@ -453,7 +453,14 @@ public class InventoryActionService extends BaseService {
         requestDate = Objects.requireNonNullElse(requestDate, LocalDateTime.now()).withHour(0).withMinute(0).withSecond(0);
         LocalDateTime endDate = requestDate.plusDays(1);
 
-        List<InventoryRequest> inventoryRequests = inventoryRequestRepo.findAllByCreatedAtBetweenAndRequestStatusIn(requestDate, endDate, List.of(InventoryEnums.ApprovalStatus.PENDING, InventoryEnums.ApprovalStatus.SH_REJECTED));
+//        List<InventoryRequest> inventoryRequests = inventoryRequestRepo.findAllByCreatedAtBetweenAndRequestStatusIn(requestDate, endDate, List.of(InventoryEnums.ApprovalStatus.PENDING,
+//                InventoryEnums.ApprovalStatus.SH_REJECTED));
+
+        List<InventoryRequest> inventoryRequests = inventoryRequestRepo.findAllByCreatedAtBetweenAndRequestStatusIn(requestDate, endDate, List.of(
+                InventoryEnums.ApprovalStatus.PENDING, InventoryEnums.ApprovalStatus.SH_APPROVED, InventoryEnums.ApprovalStatus.DH_APPROVED,
+                InventoryEnums.ApprovalStatus.SH_REJECTED, InventoryEnums.ApprovalStatus.DH_REJECTED
+        ));
+
 
 //        log.info("inventoryRequests: {}", inventoryRequests);
         Map<String, List<InventoryRequest>> groupedRequests = inventoryRequests.stream()
@@ -463,6 +470,8 @@ public class InventoryActionService extends BaseService {
             List<InventoryRequest> requests = entry.getValue();
             InventoryEnums.StockType type = requests.get(0).getType();
             InventoryEnums.ApprovalStatus status = InventoryEnums.ApprovalStatus.PENDING;
+            if (requests.get(0).getRequestStatus() != null)
+                status = requests.get(0).getRequestStatus();
             return mapInInventoryGroupRequest(requests, entry.getKey(), type, status);
         }).collect(Collectors.toList());
     }
@@ -636,7 +645,7 @@ public class InventoryActionService extends BaseService {
      * Logic:
      * - Finds all InventoryRequests for the requisition.
      * - For each request, retrieves all InventoryLog entries and reverses the stock impact
-     *   (subtracts deliveredQuantity from receivedStock for BUY type, from issuedStock for USED type).
+     * (subtracts deliveredQuantity from receivedStock for BUY type, from issuedStock for USED type).
      * - Deletes the log entries.
      * - Reverts the requisition status back to DH_APPROVED.
      * - Sends a cancellation notification to the store head.

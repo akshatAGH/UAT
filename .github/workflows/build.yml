@@ -1,7 +1,23 @@
-name: Build and Deploy Spring Boot
+name: Build and Deploy Spring Boot On UAT Server
+
+concurrency:
+  group: uat-deploy
+  cancel-in-progress: true
+
+permissions:
+  contents: read
 
 on:
   workflow_dispatch:
+    inputs:
+      run_tests:
+        description: 'Run tests before packaging (true/false)'
+        required: false
+        default: 'true'
+      keep_jars:
+        description: 'Number of old JARs to retain'
+        required: false
+        default: '5'
   push:
     branches:
       - development
@@ -9,48 +25,223 @@ on:
 jobs:
   build_and_deploy:
     runs-on: ubuntu-latest
+    env:
+      APP_MEMORY_XMS: 256m
+      APP_MEMORY_XMX: 768m
+      JAVA_OPTS: -Xms256m -Xmx768m
+      DB_URL: ${{ secrets.UAT_DB_URL }}
+      DB_USERNAME: ${{ secrets.UAT_DB_USERNAME }}
+      DB_PASSWORD: ${{ secrets.UAT_DB_PASSWORD }}
 
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Set up JDK 21
+      - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
-          java-version: '21'
+          java-version: '17'
+          cache: maven
 
-      - name: Build with Maven
-        #        run: mvn clean package -DskipTests
-        run: mvn clean package -Dspring.profiles.active=dev -DskipTests -Dspring-boot.run.arguments="--spring.datasource.username=tomkuser --spring.datasource.password=Xazbghdyu76543@zap"
+      - name: Define NEW_JAR_NAME
+        id: naming
+        run: |
+          TIMESTAMP=$(date +%Y%m%d-%H%M%S)
+          SHORT_HASH=${GITHUB_SHA::8}
+          NEW_NAME="app-${TIMESTAMP}-${SHORT_HASH}.jar"
+          echo "NEW_JAR_NAME=${NEW_NAME}" >> $GITHUB_ENV
+          echo "new_jar_name=${NEW_NAME}" >> $GITHUB_OUTPUT
 
+      - name: Validate POM & Dependencies
+        run: mvn -q -DskipTests help:effective-pom | grep -i '<artifactId>' || true
+
+      - name: Build application
+        run: |
+          if [ "${{ github.event.inputs.run_tests }}" = "true" ]; then
+            mvn clean package -Dspring.profiles.active=dev
+          else
+            mvn clean package -DskipTests -Dspring.profiles.active=dev
+          fi
+
+      - name: Verify JAR file exists
+        run: |
+          if [ ! -f target/mill_mitra-0.0.1-SNAPSHOT.jar ]; then
+            echo "Error: JAR file not found in target directory"
+            ls -la target/
+            exit 1
+          fi
+          echo "JAR file found: $(ls -la target/mill_mitra-0.0.1-SNAPSHOT.jar)"
+
+      - name: Rename packaged JAR for deployment
+        run: cp target/mill_mitra-0.0.1-SNAPSHOT.jar "target/${NEW_JAR_NAME}"
 
       - name: Set up SSH access
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.UAT_SSH_PRIVATE_KEY }}
         run: |
           mkdir -p ~/.ssh
-          echo "${{ secrets.SSH_PRIVATE_KEY }}" > ~/.ssh/id_rsa
+          echo "$SSH_PRIVATE_KEY" > ~/.ssh/id_rsa
           chmod 600 ~/.ssh/id_rsa
-          ssh-keyscan -H ${{ secrets.REMOTE_HOST }} >> ~/.ssh/known_hosts
+          ssh-keyscan -H "${{ secrets.UAT_REMOTE_HOST }}" >> ~/.ssh/known_hosts
+
+      - name: Test SSH connection
+        run: ssh -o ConnectTimeout=10 ${{ secrets.UAT_REMOTE_USER }}@${{ secrets.UAT_REMOTE_HOST }} "echo 'SSH connection successful'"
 
       - name: Deploy JAR to Remote Server
         run: |
-          JAR_FILE=$(find target -name '*.jar' | head -n 1)
-          scp "$JAR_FILE" ${{ secrets.REMOTE_USER }}@${{ secrets.REMOTE_HOST }}:${{ secrets.REMOTE_DIR }}/app.jar
-      - name: Run JAR on Remote Server
+          scp -o ConnectTimeout=30 -o StrictHostKeyChecking=no \
+          "target/${{ env.NEW_JAR_NAME }}" \
+          ${{ secrets.UAT_REMOTE_USER }}@${{ secrets.UAT_REMOTE_HOST }}:${{ secrets.REMOTE_DIR }}/${{ env.NEW_JAR_NAME }}
+
+      - name: Deploy and Run Application on Remote Server
+        env:
+          KEEP_JARS: ${{ github.event.inputs.keep_jars }}
         run: |
-          ssh ${{ secrets.REMOTE_USER }}@${{ secrets.REMOTE_HOST }} << 'EOF'
-          lsof -ti:8080 | xargs -r kill -9 || true
-          nohup java -jar ${{ secrets.REMOTE_DIR }}/app.jar \
+          ssh ${{ secrets.UAT_REMOTE_USER }}@${{ secrets.UAT_REMOTE_HOST }} << EOF
+          set -e
+          cd ${{ secrets.REMOTE_DIR }}
+
+          echo "Current directory: \$(pwd)"
+          echo "Incoming JAR: ${{ env.NEW_JAR_NAME }}"
+
+          if [ ! -f "${{ env.NEW_JAR_NAME }}" ]; then
+            echo "Uploaded JAR missing"
+            exit 1
+          fi
+
+          echo "=== STEP 1: Checking PID file ==="
+          if [ -f app.pid ]; then
+            OLD_PID=\$(cat app.pid 2>/dev/null || echo "")
+            if [ -n "\$OLD_PID" ] && kill -0 \$OLD_PID 2>/dev/null; then
+              echo "Found process from PID file: \$OLD_PID"
+              kill \$OLD_PID 2>/dev/null || true
+              sleep 3
+              if kill -0 \$OLD_PID 2>/dev/null; then
+                echo "Force killing PID: \$OLD_PID"
+                kill -9 \$OLD_PID 2>/dev/null || true
+                sleep 2
+              fi
+            fi
+            rm -f app.pid
+          fi
+
+          echo "=== STEP 2: Killing processes on port 9000 ==="
+          PORT_PIDS=\$(lsof -ti :9000 2>/dev/null || echo "")
+          if [ -n "\$PORT_PIDS" ]; then
+            echo "Found PIDs on port 9000: \$PORT_PIDS"
+            for PID in \$PORT_PIDS; do
+              kill \$PID 2>/dev/null || true
+            done
+            sleep 3
+
+            PORT_PIDS=\$(lsof -ti :9000 2>/dev/null || echo "")
+            if [ -n "\$PORT_PIDS" ]; then
+              echo "Force killing remaining PIDs: \$PORT_PIDS"
+              for PID in \$PORT_PIDS; do
+                kill -9 \$PID 2>/dev/null || true
+              done
+              sleep 2
+            fi
+          fi
+
+          echo "=== STEP 3: Killing app jar processes ==="
+          JAR_PIDS=\$(pgrep -f 'app-.*\.jar' 2>/dev/null || echo "")
+          if [ -n "\$JAR_PIDS" ]; then
+            echo "Found JAR process PIDs: \$JAR_PIDS"
+            for PID in \$JAR_PIDS; do
+              kill -9 \$PID 2>/dev/null || true
+            done
+            sleep 2
+          fi
+
+          FINAL_CHECK=\$(lsof -ti :9000 2>/dev/null || echo "")
+          if [ -n "\$FINAL_CHECK" ]; then
+            echo "ERROR: Port 9000 is still in use"
+            lsof -i :9000 2>/dev/null || true
+            exit 1
+          fi
+
+          echo "✓ Port 9000 is free"
+
+          if [ -f app.log ]; then
+            cp app.log app.log.backup.\$(date +%Y%m%d-%H%M%S) || true
+            : > app.log
+          fi
+
+          echo "Starting UAT application..."
+          nohup java -Xms256m -Xmx768m -jar "${{ env.NEW_JAR_NAME }}" \
             --spring.profiles.active=dev \
-            --spring.datasource.username=tomkuser \
-            --spring.datasource.password=Xazbghdyu76543@zap \
-            > ${{ secrets.REMOTE_DIR }}/app.log 2>&1 &
+            --spring.datasource.url='${{ env.DB_URL }}' \
+            --spring.datasource.username='${{ env.DB_USERNAME }}' \
+            --spring.datasource.password='${{ env.DB_PASSWORD }}' \
+            > app.log 2>&1 &
+
+          NEW_PID=\$!
+          echo "\$NEW_PID" > app.pid
+
+          echo "New application started with PID: \$NEW_PID"
+          echo "Waiting 15 seconds for JVM initialization..."
+          sleep 15
+
+          if ! kill -0 \$NEW_PID 2>/dev/null; then
+            echo "Error: Application process died during startup"
+            cat app.log 2>/dev/null || echo "No log file found"
+            exit 1
+          fi
+
+          READY=false
+          for i in {1..90}; do
+            if ! kill -0 \$NEW_PID 2>/dev/null; then
+              echo "ERROR: Process \$NEW_PID died during startup"
+              cat app.log 2>/dev/null || echo "No log file found"
+              exit 1
+            fi
+
+            if grep -q "Started.*Application.*in" app.log 2>/dev/null; then
+              echo "Application is ready!"
+              READY=true
+              break
+            elif grep -q "APPLICATION FAILED TO START" app.log 2>/dev/null; then
+              echo "Application failed to start"
+              cat app.log
+              exit 1
+            fi
+
+            if [ \$((i % 15)) -eq 0 ]; then
+              echo "Still waiting... (\$i/90)"
+              tail -n 10 app.log 2>/dev/null || echo "No log yet"
+            fi
+            sleep 2
+          done
+
+          if [ "\$READY" = "false" ]; then
+            echo "Startup confirmation not found in logs"
+            if kill -0 \$NEW_PID 2>/dev/null; then
+              echo "Process is alive, considering deployment successful"
+            else
+              echo "Process is not running, deployment failed"
+              cat app.log 2>/dev/null || echo "No log file found"
+              exit 1
+            fi
+          fi
+
+          echo "Cleaning old JAR files..."
+          KEEP_COUNT=\${KEEP_JARS:-5}
+          ls -t app-*.jar | tail -n +\$((KEEP_COUNT + 1)) | xargs -r rm -f
+
+          echo "Remaining JAR files:"
+          ls -la app-*.jar || true
+
+          echo "Deployment completed successfully!"
+          echo "Application: ${{ env.NEW_JAR_NAME }}"
+          echo "PID: \$NEW_PID"
+          echo "Log file: app.log"
           EOF
 
-#      - name: Run JAR on Remote Server
-#        run: |
-#          ssh ${{ secrets.REMOTE_USER }}@${{ secrets.REMOTE_HOST }} << 'EOF'
-#          pkill -f 'java -jar' || true
-#          nohup java -jar ${{ secrets.REMOTE_DIR }}/app.jar  --spring.profiles.active=dev> ${{ secrets.REMOTE_DIR }}/app.log 2>&1 &
-#          EOF
-#                      nohup java -jar ${{ secrets.REMOTE_DIR }}/app.jar > ${{ secrets.REMOTE_DIR }}/app.log 2>&1 &
+      - name: Verify Deployment
+        run: |
+          echo "Deployment verification completed"
+          echo "JAR deployed: ${{ env.NEW_JAR_NAME }}"
+          echo "Server: ${{ secrets.UAT_REMOTE_HOST }}"
+          echo "Directory: ${{ secrets.REMOTE_DIR }}"

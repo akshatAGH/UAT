@@ -19,6 +19,9 @@ import java.util.Optional;
 public interface PurchaseOrderInformationRepo extends JpaRepository<PurchaseOrderInformation, Long> {
     Optional<PurchaseOrderInformation> findByProductSaudaResponseId(Long productSaudaResponseId);
 
+    @Query("SELECT p.purchaseOrderNumber FROM PurchaseOrderInformation p WHERE p.purchaseOrderNumber IS NOT NULL AND p.deleted = false")
+    List<String> findAllPoNumbersWhichAreNotNull();
+
     Optional<PurchaseOrderInformation> findByIdAndDeletedFalse(Long id);
 
     List<PurchaseOrderInformation> findAllByCreatedAtBetweenAndDeletedFalse(LocalDateTime from, LocalDateTime to);
