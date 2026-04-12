@@ -634,7 +634,7 @@ public class BaseService {
         if (inboundDetails.getSaudaId() != null) {
             saudaBookRepo.findById(inboundDetails.getSaudaId()).map(this::mapToSaudaBookEntity).ifPresent(sauda -> {
                 dto.setSauda(sauda);
-                if (sauda.getTruck() == sauda.getTruckDelivered()){
+                if (sauda.getTruck() == sauda.getTruckDelivered()) {
                     dto.getSauda().setStatus(SaudaStatus.CLOSED);
                 }
             });
@@ -671,7 +671,7 @@ public class BaseService {
                 display.set(false);
             }
         }
-        if(featureSource.isEnabled("feature.qc.use_final_qc")) {
+        if (featureSource.isEnabled("feature.qc.use_final_qc")) {
             if (inboundDetails.getSaudaStatus().equals(SaudaStatus.QC_FINAL_COMPLETE) && inboundDetails.getQcStartedAt() != null) {
                 dto.setFinalQualityCheckReport(this.mapFromQualityCheckReportEntity(null, true));
                 display.set(false);

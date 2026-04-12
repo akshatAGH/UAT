@@ -917,7 +917,7 @@ public class InboundService extends BaseService {
             claimInformation.setIntermediateQualityCheckClaim(getQualityCheckClaim(inboundDetails.getIntermediateQualityCheckReportId(), inboundDetails));
             if(featureSource.isEnabled("feature.qc.use_final_qc"))
                 claimInformation.setFinalQualityCheckClaim(getQualityCheckClaim(inboundDetails.getIntermediateQualityCheckReportId(), inboundDetails));
-        } else claimInformation.setIntermediateQualityCheckClaim(new ArrayList<>()); // TODO: CHECK
+        } else claimInformation.setIntermediateQualityCheckClaim(new ArrayList<>());
 //        if (inboundDetails.getFinalQualityCheckReportId() != null) {
 //            claimInformation.setFinalQualityCheckClaim(getQualityCheckClaim(inboundDetails.getFinalQualityCheckReportId(), inboundDetails));
 //        } else claimInformation.setFinalQualityCheckClaim(new ArrayList<>());
@@ -1812,12 +1812,13 @@ public class InboundService extends BaseService {
             claims.add(Claims.builder().claimType(getName(claim.fieldName())).claimAmount(Objects.requireNonNullElse(claim.acceptedValue(), BigDecimal.ZERO).doubleValue())
                     .claimDescription(String.format("shortage of %.2f kg", claim.otherValue()))
                     .build());
-        }); // TODO : CHECK
+        });
         // Use final QC claims (which hold accepted/approved amounts) first; fall back to intermediate if empty
         List<DynamicRecord> qcClaims =
                 (claimInformation.getFinalQualityCheckClaim() != null && !claimInformation.getFinalQualityCheckClaim().isEmpty())
                         ? claimInformation.getFinalQualityCheckClaim()
                         : Objects.requireNonNullElse(claimInformation.getIntermediateQualityCheckClaim(), java.util.Collections.emptyList());
+
         qcClaims.forEach(claim -> {
             claims.add(Claims.builder().claimType(getName(claim.fieldName())).claimAmount(Objects.requireNonNullElse(claim.acceptedValue(), BigDecimal.ZERO).doubleValue())
                     .claimDescription("on " + claim.otherValue() + "%")
