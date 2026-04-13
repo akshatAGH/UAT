@@ -407,7 +407,7 @@ public class PriceChartService extends BaseService {
     private String buildPackageSize(ExMillPrice exMillPrice, ProductBagMapping productBagMapping) {
         if (productBagMapping.isInternalBrand()) {
             // For general products: just the bag weight (e.g., "50")
-            return String.valueOf((int) productBagMapping.getBagWeight());
+            return productBagMapping.getBagWeight() != null ? String.valueOf(productBagMapping.getBagWeight().intValue()) : "0";
         } else {
             // For branded products: format like "20*500GM"
             if (exMillPrice.getNoPerUnit() != null && exMillPrice.getWeightPerUnit() != null) {
@@ -417,7 +417,7 @@ public class PriceChartService extends BaseService {
                 int displayWeight = weightPerUnit >= 1000 ? weightPerUnit / 1000 : weightPerUnit;
                 return noPerUnit + "*" + displayWeight + weightUnit;
             }
-            return String.valueOf((int) productBagMapping.getBagWeight());
+            return productBagMapping.getBagWeight() != null ? String.valueOf(productBagMapping.getBagWeight().intValue()) : "0";
         }
     }
 
@@ -430,7 +430,7 @@ public class PriceChartService extends BaseService {
         }
 
         if (exMillPrice.getUnitPricePerQuintal() != null) {
-            double bagWeight = productBagMapping.getBagWeight();
+            double bagWeight = productBagMapping.getBagWeight() != null ? productBagMapping.getBagWeight() : 0.0;
             if (bagWeight > 0) {
                 return exMillPrice.getUnitPricePerQuintal()
                         .multiply(BigDecimal.valueOf(bagWeight))

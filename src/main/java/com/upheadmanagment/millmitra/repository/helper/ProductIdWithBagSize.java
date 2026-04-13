@@ -8,9 +8,9 @@ package com.upheadmanagment.millmitra.repository.helper;
 
 public record ProductIdWithBagSize(
         Long id,
-        double bagSize
+        Double bagSize
 ) {
-    public ProductIdWithBagSize(Long id, double bagSize) {
+    public ProductIdWithBagSize(Long id, Double bagSize) {
         this.id = id;
         this.bagSize = bagSize;
     }

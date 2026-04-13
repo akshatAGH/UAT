@@ -24,10 +24,7 @@ import com.upheadmanagment.millmitra.dto.request_response.tally.TallyPurchaseVou
 import com.upheadmanagment.millmitra.entity.contactmanagement.Broker;
 import com.upheadmanagment.millmitra.entity.contactmanagement.Party;
 import com.upheadmanagment.millmitra.entity.inventory.Godown;
-import com.upheadmanagment.millmitra.entity.inward.InboundDetails;
-import com.upheadmanagment.millmitra.entity.inward.InwardWeight;
-import com.upheadmanagment.millmitra.entity.inward.Shipment;
-import com.upheadmanagment.millmitra.entity.inward.UnloadingReport;
+import com.upheadmanagment.millmitra.entity.inward.*;
 import com.upheadmanagment.millmitra.entity.inward.qc.QCClaim;
 import com.upheadmanagment.millmitra.entity.inward.qc.QualityCheckReport;
 import com.upheadmanagment.millmitra.entity.sauda.purchase.SaudaBook;
@@ -117,6 +114,8 @@ public class InboundService extends BaseService {
     private GodownRepo godownRepo;
     @Autowired
     private FeatureSource featureSource;
+    @Autowired
+    private GatePassRepo gatePassRepo;
 
     /**
      * saveProductDetails
@@ -277,9 +276,9 @@ public class InboundService extends BaseService {
         // Fetching all inbound details based on the provided date range
         Map<Long, List<InboundingDTO>> groupedBySaudaId;
         if (isAdmin) {
-            groupedBySaudaId = inboundDetailsRepo.findByCreatedAtBetweenAndDeletedFalse(dateOnly.atStartOfDay(), dateOnly.plusDays(1).atStartOfDay()).stream().map(this::mapFromInboundDetailsEntity).toList().stream().collect(Collectors.groupingBy(InboundingDTO::getSaudaId));
+            groupedBySaudaId = inboundDetailsRepo.findByCreatedAtBetweenAndDeletedFalse(dateOnly.atStartOfDay(), dateOnly.plusDays(1).atStartOfDay()).stream().map(this::mapFromInboundDetailsEntity).filter(Objects::nonNull).collect(Collectors.groupingBy(InboundingDTO::getSaudaId));
         } else {
-            groupedBySaudaId = inboundDetailsRepo.findByCreatedAtBetweenAndDeletedFalseAndMillIdsWithin(dateOnly.atStartOfDay(), dateOnly.plusDays(1).atStartOfDay(), millsJson).stream().map(this::mapFromInboundDetailsEntity).toList().stream().collect(Collectors.groupingBy(InboundingDTO::getSaudaId));
+            groupedBySaudaId = inboundDetailsRepo.findByCreatedAtBetweenAndDeletedFalseAndMillIdsWithin(dateOnly.atStartOfDay(), dateOnly.plusDays(1).atStartOfDay(), millsJson).stream().map(this::mapFromInboundDetailsEntity).filter(Objects::nonNull).collect(Collectors.groupingBy(InboundingDTO::getSaudaId));
         }
 
         // Preparing the response list of InboundResponseDTO based on Sauda ID grouping
@@ -338,6 +337,116 @@ public class InboundService extends BaseService {
         return groupedBySaudaId.entrySet().stream().map(entry -> InboundResponseDTO.builder().inboundingDetails(entry.getValue()).saudaBookDetails(saudaService.mapToSaudaBookEntity(saudaBookRepo.findById(entry.getKey()).orElse(SaudaBook.builder().build()))).build()).toList();
     }
 
+    public List<TallyPurchaseVoucher> getPurchaseVoucherPreview(LocalDateTime fromDate, LocalDateTime toDate, List<Long> millIds) throws JsonProcessingException {
+        List<String> saudaStatuses = List.of(SaudaStatus.PAYMENT_COMPLETED.name(), SaudaStatus.UNLOADING_COMPLETE.name());
+
+        LocalDateTime start = fromDate.toLocalDate().atStartOfDay();
+        LocalDateTime end = toDate.toLocalDate().plusDays(1).atStartOfDay().minusSeconds(1);
+        List<InboundDetails> inboundEntities = inboundDetailsRepo.findAllBySaudaStatusesAndPaymentCompletionTimeBetween(saudaStatuses, start, end);
+
+        List<InboundingDTO> inboundDTOs = inboundEntities.stream()
+                .map(this::mapFromInboundDetailsEntity)
+                .toList();
+
+        Set<Long> supplierIds = inboundDTOs.stream()
+                .filter(i -> i.getShipment() != null)
+                .map(i -> i.getShipment().getSupplierId())
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
+
+        Map<Long, PartyDto> supplierMap =
+                partyRepo.findAllById(supplierIds)
+                        .stream()
+                        .collect(Collectors.toMap(
+                                Party::getId,
+                                this::mapFromPartyEntity
+                        ));
+        Set<Long> saudaIds = inboundDTOs.stream()
+                .map(InboundingDTO::getSaudaId)
+                .collect(Collectors.toSet());
+
+        Map<Long, SaudaBookDTO> saudaMap =
+                saudaBookRepo.findAllById(saudaIds)
+                        .stream()
+                        .collect(Collectors.toMap(
+                                SaudaBook::getId,
+                                saudaService::mapToSaudaBookEntity
+                        ));
+
+        return inboundDTOs.stream()
+                .map(inbound -> {
+
+                    inbound.setClaims(claimsInformationForTallyPreview(inbound));
+
+                    if (inbound.getShipment() != null && inbound.getShipment().getSupplierResponse() == null) {
+                        Long supplierId = inbound.getShipment().getSupplierId();
+                        if (supplierId != null) {
+                            inbound.getShipment()
+                                    .setSupplierResponse(supplierMap.get(supplierId));
+                        }
+                    }
+
+                    SaudaBookDTO sauda = saudaMap.get(inbound.getSaudaId());
+
+                    TallyPurchaseVoucher voucher = new TallyPurchaseVoucher();
+
+                    voucher.setInboundId(inbound.getId());
+                    voucher.setPartyName(inbound.getParty() != null && inbound.getParty().getName() != null ? inbound.getParty().getName() : null);
+                    voucher.setPartyState(inbound.getParty() != null && inbound.getParty().getState() != null ? inbound.getParty().getState() : null);
+                    voucher.setReference(inbound.getShipment() != null && inbound.getShipment().getInvoiceNumber() != null ? inbound.getShipment().getInvoiceNumber() : null);
+                    voucher.setRate(sauda != null && sauda.getPrice() != null ? sauda.getPrice().doubleValue() : 0);
+                    voucher.setQuantity(inbound.getFinalWeight() != null ? inbound.getFinalWeight().doubleValue() : 0);
+                    voucher.setGrossWeightOrNetWeight(inbound.getFinalGrossWeight() != null ? "GROSS" : "NET");
+                    double discountCollect = inbound.getSauda() != null ?
+                            inbound.getSauda().getSaudaTerm() != null ? inbound.getSauda().getSaudaTerm().getPaymentTerm().equals(SaudaTermEnums.PaymentTerm.SEVEN_DAYS) ? 1 : 0 : 0 : 0;
+                    voucher.setDiscount(discountCollect);
+                    voucher.setSoudaRetention(sauda != null && sauda.getSaudaTerm() != null && sauda.getSaudaTerm().getSaudaRetention() != null ?
+                            sauda.getSaudaTerm().getSaudaRetention().doubleValue() : 0
+                    );
+                    voucher.setUnloadingCharges(
+                            inbound.getUnloadingCharge() != null ?
+                                    inbound.getUnloadingCharge().doubleValue() : 0
+                    );
+                    voucher.setDate(inbound.getCreatedAt() != null ? inbound.getCreatedAt().toLocalDate() : null);
+                    voucher.setBrokerCode(
+                            inbound.getBroker() != null && inbound.getBroker().getTallyBrokerCode() != null ?
+                                    inbound.getBroker().getTallyBrokerCode() : null
+                    );
+                    voucher.setTruckNumber(
+                            inbound.getShipment() != null ?
+                                    inbound.getShipment().getTruckNumber() : null
+                    );
+                    voucher.setClaims(inbound.getClaims() != null ? inbound.getClaims() : List.of());
+                    voucher.setGodownLocation(
+                            inbound.getGodown() != null && inbound.getGodown().getName() != null ?
+                                    inbound.getGodown().getName() : null
+                    );
+                    voucher.setLess(
+                            inbound.getLess() != null ? inbound.getLess().doubleValue() :
+                                    voucher.getQuantity() * 0.01
+                    );
+
+                    // TDS amount: 1% of (quantity × rate) when tdsApplicable is true
+                    if (inbound.isTdsApplicable()) {
+                        double purchaseValue = voucher.getQuantity() * voucher.getRate();
+                        double tdsPercentage = (inbound.getShipment().getSupplierResponse() != null
+                                ? inbound.getShipment().getSupplierResponse().getTdsPercentage() != null
+                                ? inbound.getShipment().getSupplierResponse().getTdsPercentage() : 0 : 0) / 100;
+                        voucher.setTdsAmount(BigDecimal.valueOf(purchaseValue * tdsPercentage)
+                                .setScale(2, RoundingMode.HALF_UP).doubleValue());
+                    } else {
+                        voucher.setTdsAmount(0);
+                    }
+
+                    // RTGS amount stored on the inbound record
+                    voucher.setRtgsAmount(
+                            inbound.getRtgsAmount() != null ? inbound.getRtgsAmount().doubleValue() : 0
+                    );
+
+                    return voucher;
+
+                }).toList();
+    }
 
     /**
      * getInboundDetailsByDateInList
@@ -359,9 +468,9 @@ public class InboundService extends BaseService {
         String millsJson = objectMapper.writeValueAsString(Objects.requireNonNullElse(userAuthProvider.getUserDetails().getMills(), List.of()));
         List<InboundingDTO> inbounding;
         if (isAdmin) {
-            inbounding = inboundDetailsRepo.findByCreatedAtBetweenAndDeletedFalse(dateOnly.atStartOfDay(), dateOnly.plusDays(1).atStartOfDay()).stream().map(super::mapFromInboundDetailsEntity).toList();
+            inbounding = inboundDetailsRepo.findByCreatedAtBetweenAndDeletedFalse(dateOnly.atStartOfDay(), dateOnly.plusDays(1).atStartOfDay()).stream().map(super::mapFromInboundDetailsEntity).filter(Objects::nonNull).toList();
         } else {
-            inbounding = inboundDetailsRepo.findByCreatedAtBetweenAndDeletedFalseAndMillIdsWithin(dateOnly.atStartOfDay(), dateOnly.plusDays(1).atStartOfDay(), millsJson).stream().map(super::mapFromInboundDetailsEntity).toList();
+            inbounding = inboundDetailsRepo.findByCreatedAtBetweenAndDeletedFalseAndMillIdsWithin(dateOnly.atStartOfDay(), dateOnly.plusDays(1).atStartOfDay(), millsJson).stream().map(super::mapFromInboundDetailsEntity).filter(Objects::nonNull).toList();
         }
         // Fetching all inbound details based on the provided date range
         return inbounding;
@@ -397,20 +506,20 @@ public class InboundService extends BaseService {
         List<InboundingDTO> unloadReportComplete;
         List<InboundingDTO> claimRequire;
         if (isAdmin) {
-            inParking = inboundDetailsRepo.findAllBySaudaStatusesAndCreatedAtBetween(List.of(SaudaStatus.QC_NOT_STARTED.name()), dateOnly.atStartOfDay(), dateOnly.plusDays(1).atStartOfDay()).stream().map(super::mapFromInboundDetailsEntity).distinct().toList();
-            uploadComplete = inboundDetailsRepo.findAllBySaudaStatusesAndCreatedAtBetween(List.of(SaudaStatus.PAYMENT_COMPLETED.name(), SaudaStatus.UNLOADING_COMPLETE.name()), dateOnly.atStartOfDay(), dateOnly.plusDays(1).atStartOfDay()).stream().map(super::mapFromInboundDetailsEntity).distinct().toList();
-            initialQcStarted = inboundDetailsRepo.findAllByInitialQualityCheckReportIdIsNotNullAndCreatedAtBetweenAndDeletedFalse(dateOnly.atStartOfDay(), dateOnly.plusDays(1).atStartOfDay()).stream().map(super::mapFromInboundDetailsEntity).distinct().toList();
-            unloadReportComplete = inboundDetailsRepo.findAllByUnloadingReportIdInAndDeletedFalseAndCreatedAtBetween(unloadingReportIds, dateOnly.atStartOfDay(), dateOnly.plusDays(1).atStartOfDay()).stream().map(super::mapFromInboundDetailsEntity).distinct().toList();
-            claimRequire = inboundDetailsRepo.findAllByTotalClaimCountGreaterThanAndCreatedAtBetweenAndDeletedFalse(0, dateOnly.atStartOfDay(), dateOnly.plusDays(1).atStartOfDay()).stream().map(super::mapFromInboundDetailsEntity).distinct().toList();
-            inwardWeightComplete = inboundDetailsRepo.findAllByInwardWeightIdInAndDeletedFalseAndCreatedAtBetween(inwardWeightIds, dateOnly.atStartOfDay(), dateOnly.plusDays(1).atStartOfDay()).stream().map(super::mapFromInboundDetailsEntity).distinct().toList();
-            intermediateQcStarted = inboundDetailsRepo.findAllByIntermediateQualityCheckReportIdIsNotNullAndCreatedAtBetweenAndDeletedFalse(dateOnly.atStartOfDay(), dateOnly.plusDays(1).atStartOfDay()).stream().map(super::mapFromInboundDetailsEntity).distinct().toList();
+            inParking = inboundDetailsRepo.findAllBySaudaStatusesAndCreatedAtBetween(List.of(SaudaStatus.QC_NOT_STARTED.name()), dateOnly.atStartOfDay(), dateOnly.plusDays(1).atStartOfDay()).stream().map(super::mapFromInboundDetailsEntity).filter(Objects::nonNull).distinct().toList();
+            uploadComplete = inboundDetailsRepo.findAllBySaudaStatusesAndCreatedAtBetween(List.of(SaudaStatus.PAYMENT_COMPLETED.name(), SaudaStatus.UNLOADING_COMPLETE.name()), dateOnly.atStartOfDay(), dateOnly.plusDays(1).atStartOfDay()).stream().map(super::mapFromInboundDetailsEntity).filter(Objects::nonNull).distinct().toList();
+            initialQcStarted = inboundDetailsRepo.findAllByInitialQualityCheckReportIdIsNotNullAndCreatedAtBetweenAndDeletedFalse(dateOnly.atStartOfDay(), dateOnly.plusDays(1).atStartOfDay()).stream().map(super::mapFromInboundDetailsEntity).filter(Objects::nonNull).distinct().toList();
+            unloadReportComplete = inboundDetailsRepo.findAllByUnloadingReportIdInAndDeletedFalseAndCreatedAtBetween(unloadingReportIds, dateOnly.atStartOfDay(), dateOnly.plusDays(1).atStartOfDay()).stream().map(super::mapFromInboundDetailsEntity).filter(Objects::nonNull).distinct().toList();
+            claimRequire = inboundDetailsRepo.findAllByTotalClaimCountGreaterThanAndCreatedAtBetweenAndDeletedFalse(0, dateOnly.atStartOfDay(), dateOnly.plusDays(1).atStartOfDay()).stream().map(super::mapFromInboundDetailsEntity).filter(Objects::nonNull).distinct().toList();
+            inwardWeightComplete = inboundDetailsRepo.findAllByInwardWeightIdInAndDeletedFalseAndCreatedAtBetween(inwardWeightIds, dateOnly.atStartOfDay(), dateOnly.plusDays(1).atStartOfDay()).stream().map(super::mapFromInboundDetailsEntity).filter(Objects::nonNull).distinct().toList();
+            intermediateQcStarted = inboundDetailsRepo.findAllByIntermediateQualityCheckReportIdIsNotNullAndCreatedAtBetweenAndDeletedFalse(dateOnly.atStartOfDay(), dateOnly.plusDays(1).atStartOfDay()).stream().map(super::mapFromInboundDetailsEntity).filter(Objects::nonNull).distinct().toList();
         } else {
-            inParking = inboundDetailsRepo.findAllBySaudaStatusesAndCreatedAtBetweenAndMillIdsWithin(List.of(SaudaStatus.QC_NOT_STARTED.name()), dateOnly.atStartOfDay(), dateOnly.plusDays(1).atStartOfDay(), millsJson).stream().map(super::mapFromInboundDetailsEntity).distinct().toList();
-            uploadComplete = inboundDetailsRepo.findAllBySaudaStatusesAndCreatedAtBetweenAndMillIdsWithin(List.of(SaudaStatus.PAYMENT_COMPLETED.name(), SaudaStatus.UNLOADING_COMPLETE.name()), dateOnly.atStartOfDay(), dateOnly.plusDays(1).atStartOfDay(), millsJson).stream().map(super::mapFromInboundDetailsEntity).distinct().toList();
-            initialQcStarted = inboundDetailsRepo.findAllByInitialQualityCheckReportIdIsNotNullAndCreatedAtBetweenAndDeletedFalseAndMillIdsWithin(dateOnly.atStartOfDay(), dateOnly.plusDays(1).atStartOfDay(), millsJson).stream().map(super::mapFromInboundDetailsEntity).distinct().toList();
-            unloadReportComplete = inboundDetailsRepo.findAllByUnloadingReportIdInAndDeletedFalseAndCreatedAtBetweenAndMillIdsWithin(unloadingReportIds, dateOnly.atStartOfDay(), dateOnly.plusDays(1).atStartOfDay(), millsJson).stream().map(super::mapFromInboundDetailsEntity).distinct().toList();
-            claimRequire = inboundDetailsRepo.findAllByTotalClaimCountGreaterThanAndCreatedAtBetweenAndDeletedFalseAndMillIdsWithin(0, dateOnly.atStartOfDay(), dateOnly.plusDays(1).atStartOfDay(), millsJson).stream().map(super::mapFromInboundDetailsEntity).distinct().toList();
-            inwardWeightComplete = inboundDetailsRepo.findAllByInwardWeightIdInAndDeletedFalseAndCreatedAtBetweenAndMillIdsWithin(inwardWeightIds, dateOnly.atStartOfDay(), dateOnly.plusDays(1).atStartOfDay(), millsJson).stream().map(super::mapFromInboundDetailsEntity).distinct().toList();
+            inParking = inboundDetailsRepo.findAllBySaudaStatusesAndCreatedAtBetweenAndMillIdsWithin(List.of(SaudaStatus.QC_NOT_STARTED.name()), dateOnly.atStartOfDay(), dateOnly.plusDays(1).atStartOfDay(), millsJson).stream().map(super::mapFromInboundDetailsEntity).filter(Objects::nonNull).distinct().toList();
+            uploadComplete = inboundDetailsRepo.findAllBySaudaStatusesAndCreatedAtBetweenAndMillIdsWithin(List.of(SaudaStatus.PAYMENT_COMPLETED.name(), SaudaStatus.UNLOADING_COMPLETE.name()), dateOnly.atStartOfDay(), dateOnly.plusDays(1).atStartOfDay(), millsJson).stream().map(super::mapFromInboundDetailsEntity).filter(Objects::nonNull).distinct().toList();
+            initialQcStarted = inboundDetailsRepo.findAllByInitialQualityCheckReportIdIsNotNullAndCreatedAtBetweenAndDeletedFalseAndMillIdsWithin(dateOnly.atStartOfDay(), dateOnly.plusDays(1).atStartOfDay(), millsJson).stream().map(super::mapFromInboundDetailsEntity).filter(Objects::nonNull).distinct().toList();
+            unloadReportComplete = inboundDetailsRepo.findAllByUnloadingReportIdInAndDeletedFalseAndCreatedAtBetweenAndMillIdsWithin(unloadingReportIds, dateOnly.atStartOfDay(), dateOnly.plusDays(1).atStartOfDay(), millsJson).stream().map(super::mapFromInboundDetailsEntity).filter(Objects::nonNull).distinct().toList();
+            claimRequire = inboundDetailsRepo.findAllByTotalClaimCountGreaterThanAndCreatedAtBetweenAndDeletedFalseAndMillIdsWithin(0, dateOnly.atStartOfDay(), dateOnly.plusDays(1).atStartOfDay(), millsJson).stream().map(super::mapFromInboundDetailsEntity).filter(Objects::nonNull).distinct().toList();
+            inwardWeightComplete = inboundDetailsRepo.findAllByInwardWeightIdInAndDeletedFalseAndCreatedAtBetweenAndMillIdsWithin(inwardWeightIds, dateOnly.atStartOfDay(), dateOnly.plusDays(1).atStartOfDay(), millsJson).stream().map(super::mapFromInboundDetailsEntity).filter(Objects::nonNull).distinct().toList();
             intermediateQcStarted = inboundDetailsRepo.findAllByIntermediateQualityCheckReportIdIsNotNullAndCreatedAtBetweenAndDeletedFalseAndMillIdsWithin(dateOnly.atStartOfDay(), dateOnly.plusDays(1).atStartOfDay(), millsJson).stream().map(super::mapFromInboundDetailsEntity).distinct().toList();
         }
         return Map.of("InParking", inParking, "UploadComplete", uploadComplete, "InitialQcComplete", initialQcStarted, "IntermediateQcComplete", intermediateQcStarted, "InwardWeightComplete", inwardWeightComplete, "UnloadReportComplete", unloadReportComplete, "ClaimRequire", claimRequire);
@@ -473,6 +582,9 @@ public class InboundService extends BaseService {
         inboundDetails.setPaymentCompletionTime(LocalDateTime.now());
         inboundDetails = inboundDetailsRepo.save(inboundDetails);
 
+        // Stamp exit time on the linked gate pass at the moment payment is completed
+        stampGatePassExitTime(inboundDetails);
+
         SaudaBook saudaBook = saudaBookRepo.findById(inboundDetails.getSaudaId()).orElse(null);
         if (saudaBook != null) {
             saudaBook.setTruckDelivered(saudaBook.getTruckDelivered() + 1);
@@ -489,6 +601,48 @@ public class InboundService extends BaseService {
             log.error("INBOUND_PAYMENT_COMPLETE_NOTIFICATION_ERROR", e);
         }
         return response;
+    }
+
+    /**
+     * Stamps the exit date-time on the GatePass that is linked to the given InboundDetails via Shipment.
+     * <p>
+     * Lookup order: invoice number (preferred, more specific) → truck number (fallback).
+     * The exit time is set only if it is not already populated.
+     * Failures are logged but must not interrupt the payment-complete flow.
+     *
+     * @param inboundDetails the persisted inbound detail after payment completion
+     */
+    private void stampGatePassExitTime(InboundDetails inboundDetails) {
+        if (inboundDetails.getShipmentId() == null) return;
+        try {
+            shipmentRepo.findById(inboundDetails.getShipmentId()).ifPresent(shipment -> {
+                Optional<GatePass> gatePassOpt = Optional.empty();
+
+                if (StringUtils.hasLength(shipment.getInvoiceNumber())) {
+                    gatePassOpt = gatePassRepo.findTopByInvoiceNumberIgnoreCaseAndDeletedFalseOrderByCreatedAtDesc(
+                            shipment.getInvoiceNumber());
+                }
+                if (gatePassOpt.isEmpty() && StringUtils.hasLength(shipment.getTruckNumber())) {
+                    gatePassOpt = gatePassRepo.findTopByTruckNumberIgnoreCaseAndDeletedFalseOrderByCreatedAtDesc(
+                            shipment.getTruckNumber());
+                }
+
+                if (gatePassOpt.isEmpty()) {
+                    log.debug("No linked gate pass found for shipment [id={}] — skipping exit time stamp", shipment.getId());
+                    return;
+                }
+
+                GatePass gatePass = gatePassOpt.get();
+                if (gatePass.getExitDateTime() == null) {
+                    gatePass.setExitDateTime(LocalDateTime.now());
+                    gatePassRepo.save(gatePass);
+                    log.info("Gate pass [id={}] exit time stamped on payment completion for inbound [id={}]",
+                            gatePass.getId(), inboundDetails.getId());
+                }
+            });
+        } catch (Exception e) {
+            log.error("Failed to stamp gate pass exit time for inbound [id={}]", inboundDetails.getId(), e);
+        }
     }
 
     public List<TallyPurchaseVoucher> getPurchaseVoucherPreview(LocalDateTime fromDate, LocalDateTime toDate) {
@@ -515,17 +669,6 @@ public class InboundService extends BaseService {
                                 Party::getId,
                                 this::mapFromPartyEntity
                         ));
-        Set<Long> saudaIds = inboundDTOs.stream()
-                .map(InboundingDTO::getSaudaId)
-                .collect(Collectors.toSet());
-
-        Map<Long, SaudaBookDTO> saudaMap =
-                saudaBookRepo.findAllById(saudaIds)
-                        .stream()
-                        .collect(Collectors.toMap(
-                                SaudaBook::getId,
-                                saudaService::mapToSaudaBookEntity
-                        ));
 
         Set<Long> inwardWeightIds = inboundEntities.stream()
                 .map(InboundDetails::getInwardWeightId)
@@ -549,7 +692,8 @@ public class InboundService extends BaseService {
                         }
                     }
 
-                    SaudaBookDTO sauda = saudaMap.get(inbound.getSaudaId());
+                    // Use sauda already populated by mapFromInboundDetailsEntity – avoids redundant saudaMap lookup
+                    SaudaBookDTO sauda = inbound.getSauda();
 
                     TallyPurchaseVoucher voucher = new TallyPurchaseVoucher();
 
@@ -565,9 +709,10 @@ public class InboundService extends BaseService {
                     voucher.setRate(sauda != null && sauda.getPrice() != null ? sauda.getPrice().doubleValue() : 0);
                     voucher.setQuantity(inbound.getFinalWeight() != null ? inbound.getFinalWeight().doubleValue() : 0);
                     voucher.setGrossWeightOrNetWeight(inbound.getFinalGrossWeight() != null ? "GROSS" : "NET");
-                    double discountCollect = inbound.getSauda() != null ?
-                            inbound.getSauda().getSaudaTerm() != null ? inbound.getSauda().getSaudaTerm().getPaymentTerm().equals(SaudaTermEnums.PaymentTerm.SEVEN_DAYS) ? 1 : 0 : 0 : 0;
-                    voucher.setDiscount(discountCollect);
+                    // 1% CD only when SEVEN_DAYS payment term, otherwise 0%
+                    boolean isSevenDays = sauda != null && sauda.getSaudaTerm() != null
+                            && SaudaTermEnums.PaymentTerm.SEVEN_DAYS.equals(sauda.getSaudaTerm().getPaymentTerm());
+                    voucher.setDiscount(isSevenDays ? 1 : 0);
                     voucher.setSoudaRetention(sauda != null && sauda.getSaudaTerm() != null && sauda.getSaudaTerm().getSaudaRetention() != null ?
                             sauda.getSaudaTerm().getSaudaRetention().doubleValue() : 0
                     );
@@ -589,24 +734,28 @@ public class InboundService extends BaseService {
                             inbound.getGodown() != null && inbound.getGodown().getName() != null ?
                                     inbound.getGodown().getName() : null
                     );
-                    
-                    double lessPercent = less / 100.0;
 
                     if (inbound.getLess() != null) {
-                        voucher.setLess(inbound.getLess().doubleValue());
+                        // Explicit less: round to 0 decimal places
+                        voucher.setLess(inbound.getLess().setScale(0, RoundingMode.HALF_UP).doubleValue());
 
                     } else if (featureSource.isEnabled("feature.less_calculation.on_weight")) {
 
-                        // Weight-based
-                        double result = voucher.getQuantity() * lessPercent;
-                        voucher.setLess(result);
+                        // Weight-based: quantity × less% → rounded
+                        BigDecimal wResult = BigDecimal.valueOf(voucher.getQuantity())
+                                .multiply(BigDecimal.valueOf(less))
+                                .divide(BigDecimal.valueOf(100), 0, RoundingMode.HALF_UP);
+                        voucher.setLess(wResult.doubleValue());
 
                     } else {
 
-                        // Amount-based
-                        double amount = (voucher.getQuantity() * voucher.getRate()) / 100;
-                        double result = amount * lessPercent;
-                        voucher.setLess(result);
+                        // Amount-based: quantity × rate/100 × less/100 → rounded
+                        BigDecimal aResult = BigDecimal.valueOf(voucher.getQuantity())
+                                .multiply(BigDecimal.valueOf(voucher.getRate()))
+                                .divide(BigDecimal.valueOf(100), 3, RoundingMode.HALF_UP)
+                                .multiply(BigDecimal.valueOf(less).divide(BigDecimal.valueOf(100), 5, RoundingMode.HALF_UP))
+                                .setScale(0, RoundingMode.HALF_UP);
+                        voucher.setLess(aResult.doubleValue());
                     }
 
                     // ---- Calculations matching generatePaymentAdvicePDF ----
@@ -614,13 +763,41 @@ public class InboundService extends BaseService {
 
                     // Weight chain: same as generatePaymentAdvicePDF
                     BigDecimal grossWeightBD = inbound.getFinalGrossWeight() != null ? inbound.getFinalGrossWeight() : BigDecimal.ZERO;
-                    BigDecimal lessBD = inbound.getLess() != null ? inbound.getLess() :
-                            grossWeightBD.multiply(BigDecimal.valueOf(1.33)).divide(BigDecimal.valueOf(100), 0, RoundingMode.HALF_UP);
+                    BigDecimal lessBD;
+                    if (inbound.getLess() != null) {
+                        lessBD = inbound.getLess().setScale(0, RoundingMode.HALF_UP);
+                    } else if (featureSource.isEnabled("feature.less_calculation.on_weight")) {
+                        // Weight-based: grossWeight × less% from system property
+                        lessBD = grossWeightBD.multiply(BigDecimal.valueOf(less))
+                                .divide(BigDecimal.valueOf(100), 0, RoundingMode.HALF_UP);
+                    } else {
+                        // Amount-based: grossWeight × saudaPrice/100 × less/100
+                        BigDecimal saudaPriceForLess = sauda != null && sauda.getPrice() != null ? sauda.getPrice() : BigDecimal.ZERO;
+                        lessBD = grossWeightBD.multiply(saudaPriceForLess)
+                                .divide(BigDecimal.valueOf(100), 3, RoundingMode.HALF_UP)
+                                .multiply(BigDecimal.valueOf(less).divide(BigDecimal.valueOf(100), 5, RoundingMode.HALF_UP))
+                                .setScale(0, RoundingMode.HALF_UP);
+                    }
                     BigDecimal netWeightBD = grossWeightBD.subtract(lessBD);
                     BigDecimal saudaPriceBD = sauda != null && sauda.getPrice() != null ? sauda.getPrice() : BigDecimal.ZERO;
                     BigDecimal ratePerKgBD = saudaPriceBD.divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP);
-                    BigDecimal grossAmountBD = netWeightBD.multiply(ratePerKgBD).setScale(0, RoundingMode.HALF_UP);
-                    BigDecimal discountAmountBD = grossAmountBD.divide(BigDecimal.valueOf(100), 0, RoundingMode.HALF_UP);
+
+                    // Effective rate for 1st WHEAT: rateDifference (per 100g → per kg) if set, else sauda rate
+                    BigDecimal diffRatePerKg = ratePerKgBD;
+                    if (inbound.getRateDifference() != null && inbound.getRateDifference().compareTo(BigDecimal.ZERO) > 0) {
+                        diffRatePerKg = inbound.getRateDifference().divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP);
+                    }
+
+                    // grossAmount = asPerPartyWeight × effectiveRate (matches generatePaymentAdvicePDF)
+                    BigDecimal asPerPartyWeightBD = inbound.getShipment() != null && inbound.getShipment().getWeight() != null
+                            ? inbound.getShipment().getWeight() : netWeightBD;
+                    BigDecimal grossAmountBD = asPerPartyWeightBD.multiply(diffRatePerKg).setScale(0, RoundingMode.HALF_UP);
+
+                    // Discount: 1% only for SEVEN_DAYS, otherwise 0%
+                    BigDecimal discountAmountBD = isSevenDays
+                            ? grossAmountBD.divide(BigDecimal.valueOf(100), 0, RoundingMode.HALF_UP)
+                            : BigDecimal.ZERO;
+
                     BigDecimal subtotalAfterDiscountBD = grossAmountBD.subtract(discountAmountBD);
                     BigDecimal retentionPctBD = (sauda != null && sauda.getSaudaTerm() != null && sauda.getSaudaTerm().getSaudaRetention() != null)
                             ? sauda.getSaudaTerm().getSaudaRetention().divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP)
@@ -661,6 +838,8 @@ public class InboundService extends BaseService {
                     voucher.setAdvanceDeducted(inbound.getDeductedPaymentAmount() != null ? inbound.getDeductedPaymentAmount().doubleValue() : 0);
                     voucher.setTdsPercentage(tdsPercentageVal);
                     voucher.setTdsApplicable(inbound.isTdsApplicable());
+                    // Other deduction from inbound (additionalDeduction field)
+                    voucher.setOtherDedication(inbound.getAdditionalDeduction() != null ? inbound.getAdditionalDeduction().doubleValue() : 0);
                     voucher.setBrokerName(inbound.getBroker() != null ? (StringUtils.hasLength(inbound.getBroker().getTallyBrokerCode()) ? inbound.getBroker().getTallyBrokerCode() : inbound.getBroker().getName()) : null);
                     voucher.setSupplierName(
                             supplierResp != null ? StringUtils.hasLength(supplierResp.getTallyPartyLedger()) ? supplierResp.getTallyPartyLedger() : supplierResp.getName() : (inbound.getShipment() != null ? inbound.getShipment().getSupplier() : null)
@@ -676,7 +855,8 @@ public class InboundService extends BaseService {
                             : (supplierResp != null ? supplierResp.getBankAddress() : null));
                     voucher.setBankName(StringUtils.hasLength(inbound.getBankName()) ? inbound.getBankName()
                             : (supplierResp != null ? supplierResp.getBankName() : null));
-                    voucher.setSaudaId(sauda != null ? sauda.getId() : null);
+                    // saudaId: use the human-readable String saudaId from SaudaBook, not the DB PK
+                    voucher.setSaudaId(sauda != null ? sauda.getSaudaId() : null);
 
                     // asPerPartyWeight = shipment.weight
                     voucher.setAsPerPartyWeight(
@@ -735,10 +915,12 @@ public class InboundService extends BaseService {
 //        }
         if (inboundDetails.getIntermediateQualityCheckReportId() != null) {
             claimInformation.setIntermediateQualityCheckClaim(getQualityCheckClaim(inboundDetails.getIntermediateQualityCheckReportId(), inboundDetails));
+            if(featureSource.isEnabled("feature.qc.use_final_qc"))
+                claimInformation.setFinalQualityCheckClaim(getQualityCheckClaim(inboundDetails.getIntermediateQualityCheckReportId(), inboundDetails));
         } else claimInformation.setIntermediateQualityCheckClaim(new ArrayList<>());
-        if (inboundDetails.getFinalQualityCheckReportId() != null) {
-            claimInformation.setFinalQualityCheckClaim(getQualityCheckClaim(inboundDetails.getFinalQualityCheckReportId(), inboundDetails));
-        } else claimInformation.setFinalQualityCheckClaim(new ArrayList<>());
+//        if (inboundDetails.getFinalQualityCheckReportId() != null) {
+//            claimInformation.setFinalQualityCheckClaim(getQualityCheckClaim(inboundDetails.getFinalQualityCheckReportId(), inboundDetails));
+//        } else claimInformation.setFinalQualityCheckClaim(new ArrayList<>());
         if (inboundDetails.getInwardWeightId() != null) {
             claimInformation.setWeightShortageClaim(getInwardClaim(inboundDetails.getInwardWeightId(), inboundDetails.getSaudaStatus()));
         } else claimInformation.setWeightShortageClaim(new ArrayList<>());
@@ -811,175 +993,298 @@ public class InboundService extends BaseService {
     public void updateClaimInformation(ClaimInformation claimInformation, Long inboundId, ResponseStatus requestStatus) {
         AtomicBoolean updated = new AtomicBoolean(false);
 
+        // Acquire pessimistic lock to serialize concurrent requests for the same inbound record
+        inboundDetailsRepo.findByIdForUpdate(inboundId);
+
         // 1. Intermediate Quality Check Claims (QC)
-        if (claimInformation.getFinalQualityCheckClaim() != null) {
-            claimInformation.getFinalQualityCheckClaim().forEach(record -> {
-                QCClaim qcClaim = qcClaimRepo.findByQualityCheckReportId(record.parentId()).orElse(null);
-                if (qcClaim != null) {
-                    switch (record.fieldName()) {
-                        case "moisture":
-                            if (requestStatus == ResponseStatus.COMMIT) { // PATCH
-                                qcClaim.setMoistureClaimAmount(record.acceptedValue()); // Only update amount
-                                qcClaimRepo.save(qcClaim); // Save changes
+        if(featureSource.isEnabled("feature.qc.use_final_qc")){
+            if (claimInformation.getFinalQualityCheckClaim() != null) {
+                claimInformation.getFinalQualityCheckClaim().forEach(record -> {
+                    QCClaim qcClaim = qcClaimRepo.findByQualityCheckReportId(record.parentId()).orElse(null);
+                    if (qcClaim != null) {
+                        switch (record.fieldName()) {
+                            case "moisture":
+                                if (requestStatus == ResponseStatus.COMMIT) { // PATCH
+                                    qcClaim.setMoistureClaimAmount(record.acceptedValue()); // Only update amount
+                                    qcClaimRepo.save(qcClaim); // Save changes
+                                    break;
+                                }
+                                boolean moistureWasAccepted = ResponseStatus.ACCEPT.equals(qcClaim.getMoistureClaimStatus());
+                                qcClaim.setMoistureClaimAmount(record.acceptedValue());
+                                qcClaim.setMoistureClaimStatus(requestStatus);
+                                if (!Objects.requireNonNullElse(qcClaim.getMoistureClaimAmount(), BigDecimal.ZERO).equals(record.acceptedValue()))
+                                    updated.set(true);
+                                qcClaim.setMoistureClaimPercentage(record.otherValue());
+                                if (requestStatus == ResponseStatus.ACCEPT && !moistureWasAccepted) inboundDetailsRepo.claimUpdate(inboundId);
+                                qcClaimRepo.save(qcClaim); // Ensure it gets saved in both cases
                                 break;
-                            }
-                            qcClaim.setMoistureClaimAmount(record.acceptedValue());
-                            qcClaim.setMoistureClaimStatus(requestStatus);
-                            if (!Objects.requireNonNullElse(qcClaim.getMoistureClaimAmount(), BigDecimal.ZERO).equals(record.acceptedValue()))
-                                updated.set(true);
-                            qcClaim.setMoistureClaimPercentage(record.otherValue());
-                            if (requestStatus == ResponseStatus.ACCEPT) inboundDetailsRepo.claimUpdate(inboundId);
-                            qcClaimRepo.save(qcClaim); // Ensure it gets saved in both cases
-                            break;
-                        case "hectorLiter":
-                            if (requestStatus == ResponseStatus.COMMIT) {
+                            case "hectorLiter":
+                                if (requestStatus == ResponseStatus.COMMIT) {
+                                    qcClaim.setHectorLiterClaimAmount(record.acceptedValue());
+                                    qcClaimRepo.save(qcClaim);
+                                    break;
+                                }
+                                boolean hectorLiterWasAccepted = ResponseStatus.ACCEPT.equals(qcClaim.getHectorLiterClaimStatus());
                                 qcClaim.setHectorLiterClaimAmount(record.acceptedValue());
+                                qcClaim.setHectorLiterClaimStatus(requestStatus);
+                                if (!Objects.requireNonNullElse(qcClaim.getHectorLiterClaimAmount(), BigDecimal.ZERO).equals(record.acceptedValue()))
+                                    updated.set(true);
+                                qcClaim.setHectorLiterClaimPercentage(record.otherValue());
+                                if (requestStatus == ResponseStatus.ACCEPT && !hectorLiterWasAccepted) inboundDetailsRepo.claimUpdate(inboundId);
                                 qcClaimRepo.save(qcClaim);
                                 break;
-                            }
-                            qcClaim.setHectorLiterClaimAmount(record.acceptedValue());
-                            qcClaim.setHectorLiterClaimStatus(requestStatus);
-                            if (!Objects.requireNonNullElse(qcClaim.getHectorLiterClaimAmount(), BigDecimal.ZERO).equals(record.acceptedValue()))
-                                updated.set(true);
-                            qcClaim.setHectorLiterClaimPercentage(record.otherValue());
-                            if (requestStatus == ResponseStatus.ACCEPT) inboundDetailsRepo.claimUpdate(inboundId);
-                            qcClaimRepo.save(qcClaim);
-                            break;
-                        case "refraction":
-                            if (requestStatus == ResponseStatus.COMMIT) {  // PATCH
+                            case "refraction":
+                                if (requestStatus == ResponseStatus.COMMIT) {  // PATCH
+                                    qcClaim.setRefractionClaimAmount(record.acceptedValue());
+                                    qcClaimRepo.save(qcClaim);
+                                    break;
+                                }
+                                boolean refractionWasAccepted = ResponseStatus.ACCEPT.equals(qcClaim.getRefractionClaimStatus());
+                                if (!Objects.requireNonNullElse(qcClaim.getRefractionClaimAmount(), BigDecimal.ZERO).equals(record.acceptedValue()))
+                                    updated.set(true);
                                 qcClaim.setRefractionClaimAmount(record.acceptedValue());
+                                qcClaim.setRefractionClaimStatus(requestStatus);
+                                qcClaim.setRefractionClaimPercentage(record.otherValue());
+                                if (requestStatus == ResponseStatus.ACCEPT && !refractionWasAccepted) inboundDetailsRepo.claimUpdate(inboundId);
                                 qcClaimRepo.save(qcClaim);
                                 break;
-                            }
-                            if (!Objects.requireNonNullElse(qcClaim.getRefractionClaimAmount(), BigDecimal.ZERO).equals(record.acceptedValue()))
-                                updated.set(true);
-                            qcClaim.setRefractionClaimAmount(record.acceptedValue());
-                            qcClaim.setRefractionClaimStatus(requestStatus);
-                            qcClaim.setRefractionClaimPercentage(record.otherValue());
-                            if (requestStatus == ResponseStatus.ACCEPT) inboundDetailsRepo.claimUpdate(inboundId);
-                            qcClaimRepo.save(qcClaim);
-                            break;
-                        case "gluten":
-                            if (requestStatus == ResponseStatus.COMMIT) {
+                            case "gluten":
+                                if (requestStatus == ResponseStatus.COMMIT) {
+                                    qcClaim.setGlutenClaimAmount(record.acceptedValue());
+                                    qcClaimRepo.save(qcClaim);
+                                    break;
+                                }
+                                boolean glutenWasAccepted = ResponseStatus.ACCEPT.equals(qcClaim.getGlutenClaimStatus());
+                                if (!Objects.requireNonNullElse(qcClaim.getGlutenClaimAmount(), BigDecimal.ZERO).equals(record.acceptedValue()))
+                                    updated.set(true);
                                 qcClaim.setGlutenClaimAmount(record.acceptedValue());
+                                qcClaim.setGlutenClaimStatus(requestStatus);
+                                qcClaim.setGlutenClaimPercentage(record.otherValue());
+                                if (requestStatus == ResponseStatus.ACCEPT && !glutenWasAccepted) inboundDetailsRepo.claimUpdate(inboundId);
                                 qcClaimRepo.save(qcClaim);
                                 break;
-                            }
-                            if (!Objects.requireNonNullElse(qcClaim.getGlutenClaimAmount(), BigDecimal.ZERO).equals(record.acceptedValue()))
-                                updated.set(true);
-                            qcClaim.setGlutenClaimAmount(record.acceptedValue());
-                            qcClaim.setGlutenClaimStatus(requestStatus);
-                            qcClaim.setGlutenClaimPercentage(record.otherValue());
-                            if (requestStatus == ResponseStatus.ACCEPT) inboundDetailsRepo.claimUpdate(inboundId);
-                            qcClaimRepo.save(qcClaim);
-                            break;
-                        case "sedimentationValue":
-                            if (requestStatus == ResponseStatus.COMMIT) {
+                            case "sedimentationValue":
+                                if (requestStatus == ResponseStatus.COMMIT) {
+                                    qcClaim.setSedimentationValueClaimAmount(record.acceptedValue());
+                                    qcClaimRepo.save(qcClaim);
+                                    break;
+                                }
+                                boolean sedimentationWasAccepted = ResponseStatus.ACCEPT.equals(qcClaim.getSedimentationValueClaimStatus());
+                                if (!Objects.requireNonNullElse(qcClaim.getSedimentationValueClaimAmount(), BigDecimal.ZERO).equals(record.acceptedValue()))
+                                    updated.set(true);
                                 qcClaim.setSedimentationValueClaimAmount(record.acceptedValue());
+                                qcClaim.setSedimentationValueClaimStatus(requestStatus);
+                                qcClaim.setSedimentationValueClaimPercentage(record.otherValue());
+                                if (requestStatus == ResponseStatus.ACCEPT && !sedimentationWasAccepted) inboundDetailsRepo.claimUpdate(inboundId);
                                 qcClaimRepo.save(qcClaim);
                                 break;
-                            }
-                            if (!Objects.requireNonNullElse(qcClaim.getSedimentationValueClaimAmount(), BigDecimal.ZERO).equals(record.acceptedValue()))
-                                updated.set(true);
-                            qcClaim.setSedimentationValueClaimAmount(record.acceptedValue());
-                            qcClaim.setSedimentationValueClaimStatus(requestStatus);
-                            qcClaim.setSedimentationValueClaimPercentage(record.otherValue());
-                            if (requestStatus == ResponseStatus.ACCEPT) inboundDetailsRepo.claimUpdate(inboundId);
-                            qcClaimRepo.save(qcClaim);
-                            break;
-                    }
-                    // only run below notification logic for non-COMMIT
-                    if (requestStatus != ResponseStatus.COMMIT) { // PATCH
-                        if (!requestStatus.equals(ResponseStatus.ACCEPT)) {
-                            try {
-                                sendQCClaimInformationToPurchaseHead(userAuthProvider.getUser().getFirstName() + " " + userAuthProvider.getUser().getLastName(), inboundId);
-                                sendQCClaimApprovalToUnloadSupervisor(userAuthProvider.getUser().getFirstName() + " " + userAuthProvider.getUser().getLastName(), inboundId);
-                            } catch (Exception e) {
-                                log.error("Error occurred while sending notification", e);
-                            }
-                        } else {
-                            if (!updated.get()) {
-                                sendQCClaimInformationApproveToPurchaseExecutive(inboundId);
-                                sendQCClaimInfoApproveToUnloadSupervisor(inboundId);
+                        }
+                        // only run below notification logic for non-COMMIT
+                        if (requestStatus != ResponseStatus.COMMIT) { // PATCH
+                            if (!requestStatus.equals(ResponseStatus.ACCEPT)) {
+                                try {
+                                    sendQCClaimInformationToPurchaseHead(userAuthProvider.getUser().getFirstName() + " " + userAuthProvider.getUser().getLastName(), inboundId);
+                                    sendQCClaimApprovalToUnloadSupervisor(userAuthProvider.getUser().getFirstName() + " " + userAuthProvider.getUser().getLastName(), inboundId);
+                                } catch (Exception e) {
+                                    log.error("Error occurred while sending notification", e);
+                                }
                             } else {
-                                sendQCClaimInformationUpdatedToPurchaseExecutive(inboundId);
-                                sendQCClaimInformationUpdatedUnloadSupervisor(inboundId);
+                                if (!updated.get()) {
+                                    sendQCClaimInformationApproveToPurchaseExecutive(inboundId);
+                                    sendQCClaimInfoApproveToUnloadSupervisor(inboundId);
+                                } else {
+                                    sendQCClaimInformationUpdatedToPurchaseExecutive(inboundId);
+                                    sendQCClaimInformationUpdatedUnloadSupervisor(inboundId);
+                                }
                             }
                         }
                     }
-                }
-            });
+                });
+            }
+        } else {
+            if (claimInformation.getIntermediateQualityCheckClaim() != null) {
+                claimInformation.getIntermediateQualityCheckClaim().forEach(record -> {
+                    QCClaim qcClaim = qcClaimRepo.findByQualityCheckReportId(record.parentId()).orElse(null);
+                    if (qcClaim != null) {
+                        switch (record.fieldName()) {
+                            case "moisture":
+                                if (requestStatus == ResponseStatus.COMMIT) { // PATCH
+                                    qcClaim.setMoistureClaimAmount(record.acceptedValue()); // Only update amount
+                                    qcClaimRepo.save(qcClaim); // Save changes
+                                    break;
+                                }
+                                boolean moistureWasAccepted = ResponseStatus.ACCEPT.equals(qcClaim.getMoistureClaimStatus());
+                                qcClaim.setMoistureClaimAmount(record.acceptedValue());
+                                qcClaim.setMoistureClaimStatus(requestStatus);
+                                if (!Objects.requireNonNullElse(qcClaim.getMoistureClaimAmount(), BigDecimal.ZERO).equals(record.acceptedValue()))
+                                    updated.set(true);
+                                qcClaim.setMoistureClaimPercentage(record.otherValue());
+                                if (requestStatus == ResponseStatus.ACCEPT && !moistureWasAccepted) inboundDetailsRepo.claimUpdate(inboundId);
+                                qcClaimRepo.save(qcClaim); // Ensure it gets saved in both cases
+                                break;
+                            case "hectorLiter":
+                                if (requestStatus == ResponseStatus.COMMIT) {
+                                    qcClaim.setHectorLiterClaimAmount(record.acceptedValue());
+                                    qcClaimRepo.save(qcClaim);
+                                    break;
+                                }
+                                boolean hectorLiterWasAccepted = ResponseStatus.ACCEPT.equals(qcClaim.getHectorLiterClaimStatus());
+                                qcClaim.setHectorLiterClaimAmount(record.acceptedValue());
+                                qcClaim.setHectorLiterClaimStatus(requestStatus);
+                                if (!Objects.requireNonNullElse(qcClaim.getHectorLiterClaimAmount(), BigDecimal.ZERO).equals(record.acceptedValue()))
+                                    updated.set(true);
+                                qcClaim.setHectorLiterClaimPercentage(record.otherValue());
+                                if (requestStatus == ResponseStatus.ACCEPT && !hectorLiterWasAccepted) inboundDetailsRepo.claimUpdate(inboundId);
+                                qcClaimRepo.save(qcClaim);
+                                break;
+                            case "refraction":
+                                if (requestStatus == ResponseStatus.COMMIT) {  // PATCH
+                                    qcClaim.setRefractionClaimAmount(record.acceptedValue());
+                                    qcClaimRepo.save(qcClaim);
+                                    break;
+                                }
+                                boolean refractionWasAccepted = ResponseStatus.ACCEPT.equals(qcClaim.getRefractionClaimStatus());
+                                if (!Objects.requireNonNullElse(qcClaim.getRefractionClaimAmount(), BigDecimal.ZERO).equals(record.acceptedValue()))
+                                    updated.set(true);
+                                qcClaim.setRefractionClaimAmount(record.acceptedValue());
+                                qcClaim.setRefractionClaimStatus(requestStatus);
+                                qcClaim.setRefractionClaimPercentage(record.otherValue());
+                                if (requestStatus == ResponseStatus.ACCEPT && !refractionWasAccepted) inboundDetailsRepo.claimUpdate(inboundId);
+                                qcClaimRepo.save(qcClaim);
+                                break;
+                            case "gluten":
+                                if (requestStatus == ResponseStatus.COMMIT) {
+                                    qcClaim.setGlutenClaimAmount(record.acceptedValue());
+                                    qcClaimRepo.save(qcClaim);
+                                    break;
+                                }
+                                boolean glutenWasAccepted = ResponseStatus.ACCEPT.equals(qcClaim.getGlutenClaimStatus());
+                                if (!Objects.requireNonNullElse(qcClaim.getGlutenClaimAmount(), BigDecimal.ZERO).equals(record.acceptedValue()))
+                                    updated.set(true);
+                                qcClaim.setGlutenClaimAmount(record.acceptedValue());
+                                qcClaim.setGlutenClaimStatus(requestStatus);
+                                qcClaim.setGlutenClaimPercentage(record.otherValue());
+                                if (requestStatus == ResponseStatus.ACCEPT && !glutenWasAccepted) inboundDetailsRepo.claimUpdate(inboundId);
+                                qcClaimRepo.save(qcClaim);
+                                break;
+                            case "sedimentationValue":
+                                if (requestStatus == ResponseStatus.COMMIT) {
+                                    qcClaim.setSedimentationValueClaimAmount(record.acceptedValue());
+                                    qcClaimRepo.save(qcClaim);
+                                    break;
+                                }
+                                boolean sedimentationWasAccepted = ResponseStatus.ACCEPT.equals(qcClaim.getSedimentationValueClaimStatus());
+                                if (!Objects.requireNonNullElse(qcClaim.getSedimentationValueClaimAmount(), BigDecimal.ZERO).equals(record.acceptedValue()))
+                                    updated.set(true);
+                                qcClaim.setSedimentationValueClaimAmount(record.acceptedValue());
+                                qcClaim.setSedimentationValueClaimStatus(requestStatus);
+                                qcClaim.setSedimentationValueClaimPercentage(record.otherValue());
+                                if (requestStatus == ResponseStatus.ACCEPT && !sedimentationWasAccepted) inboundDetailsRepo.claimUpdate(inboundId);
+                                qcClaimRepo.save(qcClaim);
+                                break;
+                        }
+                        // only run below notification logic for non-COMMIT
+                        if (requestStatus != ResponseStatus.COMMIT) { // PATCH
+                            if (!requestStatus.equals(ResponseStatus.ACCEPT)) {
+                                try {
+                                    sendQCClaimInformationToPurchaseHead(userAuthProvider.getUser().getFirstName() + " " + userAuthProvider.getUser().getLastName(), inboundId);
+                                    sendQCClaimApprovalToUnloadSupervisor(userAuthProvider.getUser().getFirstName() + " " + userAuthProvider.getUser().getLastName(), inboundId);
+                                } catch (Exception e) {
+                                    log.error("Error occurred while sending notification", e);
+                                }
+                            } else {
+                                if (!updated.get()) {
+                                    sendQCClaimInformationApproveToPurchaseExecutive(inboundId);
+                                    sendQCClaimInfoApproveToUnloadSupervisor(inboundId);
+                                } else {
+                                    sendQCClaimInformationUpdatedToPurchaseExecutive(inboundId);
+                                    sendQCClaimInformationUpdatedUnloadSupervisor(inboundId);
+                                }
+                            }
+                        }
+                    }
+                });
+            }
         }
 
-        // 2. Unloading Report Claim Patch
+            // 2. Unloading Report Claim Patch
         if (claimInformation.getUnloadingReportClaim() != null) {
             claimInformation.getUnloadingReportClaim().forEach(record -> {
                 UnloadingReport unloadingReport = unloadingReportRepo.findById(record.parentId()).orElse(null);
                 if (unloadingReport != null) {
+                    ResponseStatus finalStatus = requestStatus;
+                    if (requestStatus == ResponseStatus.REQUEST) {
+                        finalStatus = ResponseStatus.ACCEPT;
+                    }
                     switch (record.fieldName()) {
                         case "dankiDamage":
-                            if (requestStatus == ResponseStatus.COMMIT) {
+                            if (finalStatus == ResponseStatus.COMMIT) {
                                 unloadingReport.setDankiDamageAcceptedAmount(record.acceptedValue());
                                 unloadingReportRepo.save(unloadingReport);
                                 break;
                             }
+                            boolean dankiWasAccepted = ResponseStatus.ACCEPT.equals(unloadingReport.getDankiDamageStatus());
                             if (!Objects.requireNonNullElse(unloadingReport.getDankiDamageAcceptedAmount(), BigDecimal.ZERO).equals(record.acceptedValue()))
                                 updated.set(true);
                             unloadingReport.setDankiDamageAcceptedAmount(record.acceptedValue());
-                            unloadingReport.setDankiDamageStatus(ResponseStatus.ACCEPT);
-                            inboundDetailsRepo.claimUpdate(inboundId);
+                            unloadingReport.setDankiDamageStatus(finalStatus);
+                            if (!dankiWasAccepted && finalStatus == ResponseStatus.ACCEPT) inboundDetailsRepo.claimUpdate(inboundId);
                             unloadingReportRepo.save(unloadingReport);
                             break;
                         case "reza":
-                            if (requestStatus == ResponseStatus.COMMIT) {
+                            if (finalStatus == ResponseStatus.COMMIT) {
                                 unloadingReport.setRezaAcceptedAmount(record.acceptedValue());
                                 unloadingReportRepo.save(unloadingReport);
                                 break;
                             }
+                            boolean rezaWasAccepted = ResponseStatus.ACCEPT.equals(unloadingReport.getRezaStatus());
                             if (!Objects.requireNonNullElse(unloadingReport.getRezaAcceptedAmount(), BigDecimal.ZERO).equals(record.acceptedValue()))
                                 updated.set(true);
                             unloadingReport.setRezaAcceptedAmount(record.acceptedValue());
-                            unloadingReport.setRezaStatus(ResponseStatus.ACCEPT);
-                            inboundDetailsRepo.claimUpdate(inboundId);
+                            unloadingReport.setRezaStatus(finalStatus);
+                            if (!rezaWasAccepted && finalStatus == ResponseStatus.ACCEPT) inboundDetailsRepo.claimUpdate(inboundId);
                             unloadingReportRepo.save(unloadingReport);
                             break;
                         case "mixedBags":
-                            if (requestStatus == ResponseStatus.COMMIT) {
+                            if (finalStatus == ResponseStatus.COMMIT) {
                                 unloadingReport.setMixedBagsAcceptedAmount(record.acceptedValue());
                                 unloadingReportRepo.save(unloadingReport);
                                 break;
                             }
+                            boolean mixedBagsWasAccepted = ResponseStatus.ACCEPT.equals(unloadingReport.getMixedBagsStatus());
                             if (!Objects.requireNonNullElse(unloadingReport.getMixedBagsAcceptedAmount(), BigDecimal.ZERO).equals(record.acceptedValue()))
                                 updated.set(true);
                             unloadingReport.setMixedBagsAcceptedAmount(record.acceptedValue());
-                            unloadingReport.setMixedBagsStatus(ResponseStatus.ACCEPT);
-                            inboundDetailsRepo.claimUpdate(inboundId);
+                            unloadingReport.setMixedBagsStatus(finalStatus);
+                            if (!mixedBagsWasAccepted && finalStatus == ResponseStatus.ACCEPT) inboundDetailsRepo.claimUpdate(inboundId);
                             unloadingReportRepo.save(unloadingReport);
                             break;
                         case "plasticBags":
-                            if (requestStatus == ResponseStatus.COMMIT) {
+                            if (finalStatus == ResponseStatus.COMMIT) {
                                 unloadingReport.setPlasticBagsAcceptedAmount(record.acceptedValue());
                                 unloadingReportRepo.save(unloadingReport);
                                 break;
                             }
+                            boolean plasticBagsWasAccepted = ResponseStatus.ACCEPT.equals(unloadingReport.getPlasticBagsStatus());
                             if (!Objects.requireNonNullElse(unloadingReport.getPlasticBagsAcceptedAmount(), BigDecimal.ZERO).equals(record.acceptedValue()))
                                 updated.set(true);
                             unloadingReport.setPlasticBagsAcceptedAmount(record.acceptedValue());
-                            unloadingReport.setPlasticBagsStatus(ResponseStatus.ACCEPT);
-                            inboundDetailsRepo.claimUpdate(inboundId);
+                            unloadingReport.setPlasticBagsStatus(finalStatus);
+                            if (!plasticBagsWasAccepted && finalStatus == ResponseStatus.ACCEPT) inboundDetailsRepo.claimUpdate(inboundId);
                             unloadingReportRepo.save(unloadingReport);
                             break;
                         case "wetBags":
-                            if (requestStatus == ResponseStatus.COMMIT) {
+                            if (finalStatus == ResponseStatus.COMMIT) {
                                 unloadingReport.setWetBagsAcceptedAmount(record.acceptedValue());
                                 unloadingReportRepo.save(unloadingReport);
                                 break;
                             }
+                            boolean wetBagsWasAccepted = ResponseStatus.ACCEPT.equals(unloadingReport.getWetBagsStatus());
                             if (!Objects.requireNonNullElse(unloadingReport.getWetBagsAcceptedAmount(), BigDecimal.ZERO).equals(record.acceptedValue()))
                                 updated.set(true);
                             unloadingReport.setWetBagsAcceptedAmount(record.acceptedValue());
-                            unloadingReport.setWetBagsStatus(ResponseStatus.ACCEPT);
-                            inboundDetailsRepo.claimUpdate(inboundId);
+                            unloadingReport.setWetBagsStatus(finalStatus);
+                            if (!wetBagsWasAccepted && finalStatus == ResponseStatus.ACCEPT) inboundDetailsRepo.claimUpdate(inboundId);
                             unloadingReportRepo.save(unloadingReport);
                             break;
                     }
@@ -1004,11 +1309,12 @@ public class InboundService extends BaseService {
                     }
                     if (!Objects.requireNonNullElse(inwardWeight.getAcceptedAmount(), BigDecimal.ZERO).equals(record.acceptedValue()))
                         updated.set(true);
+                    boolean weightWasAccepted = ResponseStatus.ACCEPT.equals(inwardWeight.getClaimStatus());
                     inwardWeight.setAcceptedAmount(Objects.requireNonNullElse(record.acceptedValue(), BigDecimal.ZERO));
                     inwardWeight.setClaimStatus(ResponseStatus.ACCEPT);
                     inwardWeightRepo.save(inwardWeight);
                     inwardWeight.setDriverClaimAmount(Objects.requireNonNullElse(record.otherValue(), BigDecimal.ZERO));
-                    inboundDetailsRepo.claimUpdate(inboundId);
+                    if (!weightWasAccepted) inboundDetailsRepo.claimUpdate(inboundId);
                     sendShortageClaimInformationApproveToPurchaseExecutive(inboundId);
                     sendShortageClaimInfoApproveToUnloadSupervisor(inboundId);
                 }
@@ -1328,7 +1634,10 @@ public class InboundService extends BaseService {
         List<DynamicRecord> records = new ArrayList<>();
         QualityCheckReport qualityCheckReport = qualityCheckReportRepo.findById(qualityCheckReportId).orElse(null);
         QCClaim qcClaim = qcClaimRepo.findByQualityCheckReportId(qualityCheckReportId).orElse(null);
-        Optional<InwardWeight> inwardWeight = inwardWeightRepo.findById(inboundDetails.getInwardWeightId());
+        // Guard: inwardWeightId may be null for some records; skip lookup to avoid IllegalArgumentException
+        Optional<InwardWeight> inwardWeight = inboundDetails.getInwardWeightId() != null
+                ? inwardWeightRepo.findById(inboundDetails.getInwardWeightId())
+                : Optional.empty();
         boolean isTrigger = inwardWeight.map(e -> e.getNetWeight() != null).orElse(false);
         if (qualityCheckReport != null && qcClaim != null) {
             if (qcClaim.isMoistureClaim())
@@ -1459,7 +1768,12 @@ public class InboundService extends BaseService {
                     .claimDescription(String.format("shortage of %.2f kg", claim.otherValue()))
                     .build());
         });
-        claimInformation.getIntermediateQualityCheckClaim().forEach(claim -> {
+        // Use final QC claims (which hold accepted/approved amounts) first; fall back to intermediate if empty
+        List<DynamicRecord> qcClaims =
+                (claimInformation.getFinalQualityCheckClaim() != null && !claimInformation.getFinalQualityCheckClaim().isEmpty())
+                        ? claimInformation.getFinalQualityCheckClaim()
+                        : Objects.requireNonNullElse(claimInformation.getIntermediateQualityCheckClaim(), java.util.Collections.emptyList());
+        qcClaims.forEach(claim -> {
             claims.add(Claims.builder().claimType(getName(claim.fieldName())).claimAmount(Objects.requireNonNullElse(claim.acceptedValue(), BigDecimal.ZERO).doubleValue())
                     .claimDescription("on " + claim.otherValue() + "%")
                     .build());
@@ -1499,7 +1813,13 @@ public class InboundService extends BaseService {
                     .claimDescription(String.format("shortage of %.2f kg", claim.otherValue()))
                     .build());
         });
-        claimInformation.getIntermediateQualityCheckClaim().forEach(claim -> {
+        // Use final QC claims (which hold accepted/approved amounts) first; fall back to intermediate if empty
+        List<DynamicRecord> qcClaims =
+                (claimInformation.getFinalQualityCheckClaim() != null && !claimInformation.getFinalQualityCheckClaim().isEmpty())
+                        ? claimInformation.getFinalQualityCheckClaim()
+                        : Objects.requireNonNullElse(claimInformation.getIntermediateQualityCheckClaim(), java.util.Collections.emptyList());
+
+        qcClaims.forEach(claim -> {
             claims.add(Claims.builder().claimType(getName(claim.fieldName())).claimAmount(Objects.requireNonNullElse(claim.acceptedValue(), BigDecimal.ZERO).doubleValue())
                     .claimDescription("on " + claim.otherValue() + "%")
                     .build());

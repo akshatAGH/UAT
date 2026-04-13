@@ -70,7 +70,7 @@ public class SegmentationController {
      * @author SUNIT MAL
      * @since 24-06-25
      */
-    @GetMapping("/get-by-id")
+    @GetMapping("/get-by-id")// TODO: APP USE
     public ResponseEntity<Object> getSegmentationById(@RequestParam(name = "id") Long id) throws EntityNotFoundException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setData(brokerPartyAndSegmentationService.segmentGetById(id));
@@ -110,7 +110,7 @@ public class SegmentationController {
      * @author SUNIT MAL
      * @since 24-06-25
      */
-    @DeleteMapping("/deleteSegmentation")
+    @DeleteMapping("/deleteSegmentation") // TODO: APP USE
     public ResponseEntity<GlobalResponse<Object>> deleteSegmentation(@RequestParam(name = "id", required = true) Long id) throws EntityNotFoundException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setData(brokerPartyAndSegmentationService.deleteSegmentation(id));
@@ -170,7 +170,7 @@ public class SegmentationController {
      * @author SUNIT MAL
      * @since 24-06-25
      */
-    @PutMapping("/remove-broker-party")
+    @PutMapping("/remove-broker-party") // TODO: APP USE
     public ResponseEntity<GlobalResponse<Object>> removeBrokerAndParty(@RequestBody @Valid SegmentationDTO segmentationDTO) throws EntityNotFoundException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setData(brokerPartyAndSegmentationService.removeIdFromSegment(segmentationDTO));

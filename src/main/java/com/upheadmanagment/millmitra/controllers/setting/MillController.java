@@ -61,7 +61,7 @@ public class MillController {
      * @author SUNIT MAL
      * @since 21-07-25
      */
-    @GetMapping("/get-all-mill")
+    @GetMapping("/get-all-mill") // TODO : ADMIN USE
     public ResponseEntity<Object> getAllMill(@RequestParam(name = "page", defaultValue = "0", required = false) int page,
                                              @RequestParam(name = "size", defaultValue = "10", required = false) int size) {
         GlobalResponse<Object> response = new GlobalResponse<>();
@@ -84,7 +84,7 @@ public class MillController {
      * @since 21-07-25
      */
     @PostMapping("/createMill")
-    @TrackFeature("MILL_CREATE")
+    @TrackFeature("MILL_CREATE") // TODO : ADMIN USE
     public ResponseEntity<GlobalResponse<Object>> createMill(@RequestBody @Valid MillDTO millDTO) throws InvalidArgumentException, AppException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setData(millService.createMill(millDTO));
@@ -126,7 +126,7 @@ public class MillController {
      * @since 21-07-25
      */
     @PutMapping("/editMill")
-    @TrackFeature("MILL_EDIT")
+    @TrackFeature("MILL_EDIT") // TODO : ADMIN USE
     public ResponseEntity<GlobalResponse<Object>> editMillById(@RequestBody MillDTO millDTO) throws EntityNotFoundException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setData(millService.updateMill(millDTO));

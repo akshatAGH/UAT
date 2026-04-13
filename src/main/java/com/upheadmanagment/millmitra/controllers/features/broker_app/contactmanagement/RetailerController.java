@@ -37,11 +37,11 @@ public class RetailerController {
     /**
      * Retrieves all retailers.
      *
-     * @param regionId  the ID of the region (optional)
-     * @param partyId   the ID of the party/trader (optional) – when provided, only retailers associated with this party are returned
-     * @param search    optional free-text search
-     * @param fromDate  optional start date filter (inclusive) based on createdAt (format: yyyy-MM-dd)
-     * @param toDate    optional end date filter (inclusive) based on createdAt (format: yyyy-MM-dd)
+     * @param regionId the ID of the region (optional)
+     * @param partyId  the ID of the party/trader (optional) – when provided, only retailers associated with this party are returned
+     * @param search   optional free-text search
+     * @param fromDate optional start date filter (inclusive) based on createdAt (format: yyyy-MM-dd)
+     * @param toDate   optional end date filter (inclusive) based on createdAt (format: yyyy-MM-dd)
      * @return ResponseEntity containing a GlobalResponse with the retailers data
      * @implNote This endpoint fetches all retailers, optionally filtered by region ID, party ID, and/or date range.
      * @apiNote {@code GET /api/v1/mill-mitra/retailer/global/get-all}
@@ -71,7 +71,7 @@ public class RetailerController {
      * @implNote Date filtering is pushed into the SQL query so pagination totals remain accurate.
      * @apiNote {@code GET /api/v1/mill-mitra/retailer/get}
      */
-    @GetMapping("/get")
+    @GetMapping("/get") // TODO : ADMIN USE
     public ResponseEntity<Object> getRetailers(@RequestParam(name = "page", defaultValue = "0", required = false) int page,
                                                @RequestParam(name = "size", defaultValue = "10", required = false) int size,
                                                @RequestParam(name = "search", required = false) String search,
@@ -163,7 +163,7 @@ public class RetailerController {
     @RequestMapping(
             value = "/assign-trader",
             method = {RequestMethod.POST, RequestMethod.PATCH}
-    )
+    ) // TODO : ADMIN USE
     public ResponseEntity<Object> assignTraderToRetailer(
             @RequestParam("retailerId") Long retailerId,
             @RequestParam("traderId") Long traderId

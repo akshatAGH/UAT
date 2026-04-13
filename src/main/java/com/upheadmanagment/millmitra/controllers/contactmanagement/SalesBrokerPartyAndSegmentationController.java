@@ -1,5 +1,5 @@
 /*
- * Copyright (c) Uphead Management 2025.  All rights reserved.
+ * Copyright (c) Uphead Management 2026.  All rights reserved.
  * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
  * including photocopying, recording, or other electronic or mechanical methods.
  */
@@ -33,11 +33,11 @@ public class SalesBrokerPartyAndSegmentationController {
      *
      * @param state the state to filter the results (optional)
      * @return ResponseEntity containing a GlobalResponse with the list of favorite broker party and segmentation
+     * @throws InvalidArgumentException if an error occurs while fetching the data
      * @implNote This endpoint fetches all favorite broker party and segmentation information, optionally filtered by state.
      * @apiNote {@code GET /api/v1/mill-mitra/sales-broker-party/get-All-favourite?state={state}}
      * @author SUNIT MAL
      * @since 21-07-25
-     * @throws InvalidArgumentException if an error occurs while fetching the data
      */
     @GetMapping("/get-All-favourite")
     public ResponseEntity<Object> getAllFavoriteBrokerPartyAndSegmentation(@RequestParam(name = "state", required = false) String state) throws InvalidArgumentException {
@@ -53,13 +53,13 @@ public class SalesBrokerPartyAndSegmentationController {
      *
      * @param state the state to filter the results (optional)
      * @return ResponseEntity containing a GlobalResponse with the list of all broker party and segmentation
+     * @throws InvalidArgumentException if an error occurs while fetching the data
      * @implNote This endpoint fetches all broker party and segmentation information, optionally filtered by state.
      * @apiNote {@code GET /api/v1/mill-mitra/sales-broker-party/get-All?state={state}}
      * @author SUNIT MAL
      * @since 21-07-25
-     * @throws InvalidArgumentException if an error occurs while fetching the data
      */
-    @GetMapping("/get-All")
+    @GetMapping("/get-All") // TODO: APP USE
     public ResponseEntity<Object> getAllBrokerPartyAndSegmentation(@RequestParam(name = "state", required = false) String state) throws InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
@@ -76,14 +76,14 @@ public class SalesBrokerPartyAndSegmentationController {
      * @param page   zero-based page index (default: 0)
      * @param size   number of items per page (default: 10)
      * @return ResponseEntity containing a GlobalResponse with broker and customer lists under {@code data},
-     *         and separate pagination info for each under {@code pagination}
+     * and separate pagination info for each under {@code pagination}
+     * @throws InvalidArgumentException if an error occurs while fetching the data
      * @implNote This endpoint fetches all broker party and segmentation information with product sauda response.
      * @apiNote {@code GET /api/v1/mill-mitra/sales-broker-party/get-all-product-sauda-response}
      * @author SUNIT MAL
      * @since 21-07-25
-     * @throws InvalidArgumentException if an error occurs while fetching the data
      */
-    @GetMapping("/get-all-product-sauda-response")
+    @GetMapping("/get-all-product-sauda-response") // TODO: APP USE
     public ResponseEntity<Object> getAllBrokerPartyAndSegmentation(
             @RequestParam(name = "search", required = false) String search,
             @RequestParam(name = "page", defaultValue = "0") int page,

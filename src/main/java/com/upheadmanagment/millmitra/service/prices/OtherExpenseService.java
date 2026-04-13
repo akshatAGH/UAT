@@ -9,6 +9,7 @@ package com.upheadmanagment.millmitra.service.prices;
 import com.upheadmanagment.millmitra.dto.request_response.prices.OtherExpenseDTO;
 import com.upheadmanagment.millmitra.dto.request_response.prices.OtherExpenseResponse;
 import com.upheadmanagment.millmitra.entity.prices.OtherExpense;
+import com.upheadmanagment.millmitra.enums.auth.Roles;
 import com.upheadmanagment.millmitra.enums.sales.MillType;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
@@ -21,8 +22,10 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.stream.Collectors;
 
 @Service
@@ -39,6 +42,8 @@ public class OtherExpenseService extends BaseService {
 
     /**
      * Get all other expenses grouped by chakki/non-chakki.
+     * When {@code millId} is {@code null} the result is automatically scoped to the authenticated
+     * user's mills; ADMINs always see all mills.
      */
     public OtherExpenseResponse getAllGrouped(Long millId) {
         List<OtherExpense> nonChakkiExpenses;
@@ -55,10 +60,20 @@ public class OtherExpenseService extends BaseService {
             chakkiExpenses = data.getOrDefault(MillType.PESA_MILL, List.of());
             globalExpenses = data.getOrDefault(MillType.COMMON, List.of());
         } else {
-            Map<MillType, List<OtherExpense>> data = otherExpenseRepo.findAllByDeletedFalseOrderByDisplayOrderAsc().stream().collect(Collectors.groupingBy(
-                    OtherExpense::getType,
-                    Collectors.toList()
-            ));
+            boolean isAdmin = userAuthProvider.getUserDetails().getRoles().contains(Roles.ADMIN.name());
+            List<Long> userMills = Objects.requireNonNullElse(userAuthProvider.getUserDetails().getMills(), List.of());
+            Map<MillType, List<OtherExpense>> data;
+            if (isAdmin || userMills.isEmpty()) {
+                data = otherExpenseRepo.findAllByDeletedFalseOrderByDisplayOrderAsc().stream().collect(Collectors.groupingBy(
+                        OtherExpense::getType,
+                        Collectors.toList()
+                ));
+            } else {
+                data = otherExpenseRepo.findAllByMillIdInAndDeletedFalseOrderByDisplayOrderAsc(userMills).stream().collect(Collectors.groupingBy(
+                        OtherExpense::getType,
+                        Collectors.toList()
+                ));
+            }
             nonChakkiExpenses = data.getOrDefault(MillType.FLOUR_MILL, List.of());
             chakkiExpenses = data.getOrDefault(MillType.PESA_MILL, List.of());
             globalExpenses = data.getOrDefault(MillType.COMMON, List.of());
@@ -73,26 +88,50 @@ public class OtherExpenseService extends BaseService {
 
     /**
      * Get expenses by type flag.
+     * When {@code millId} is {@code null} the result is automatically scoped to the authenticated
+     * user's mills; ADMINs always see all mills.
      */
     public List<OtherExpenseDTO> getByChakki(MillType type, Long millId) {
         List<OtherExpense> expenses;
         if (millId != null) {
             expenses = otherExpenseRepo.findAllByTypeInAndMillIdAndDeletedFalseOrderByDisplayOrderAsc(List.of(type, MillType.COMMON), millId);
         } else {
-            expenses = otherExpenseRepo.findAllByTypeInAndDeletedFalseOrderByDisplayOrderAsc(List.of(type, MillType.COMMON));
+            boolean isAdmin = userAuthProvider.getUserDetails().getRoles().contains(Roles.ADMIN.name());
+            List<Long> userMills = Objects.requireNonNullElse(userAuthProvider.getUserDetails().getMills(), List.of());
+            if (isAdmin || userMills.isEmpty()) {
+                expenses = otherExpenseRepo.findAllByTypeInAndDeletedFalseOrderByDisplayOrderAsc(List.of(type, MillType.COMMON));
+            } else {
+                expenses = otherExpenseRepo.findAllByTypeInAndMillIdInAndDeletedFalseOrderByDisplayOrderAsc(List.of(type, MillType.COMMON), userMills);
+            }
         }
         return expenses.stream().map(this::mapToDTO).collect(Collectors.toList());
     }
 
     /**
      * Get all expenses for a mill.
+     * When {@code millId} is {@code null} the result is automatically scoped to the authenticated
+     * user's mills; ADMINs always see all mills.
+     * When {@code fromDate} and {@code toDate} are provided, results are filtered by {@code createdAt}.
      */
-    public List<OtherExpenseDTO> getAll(Long millId) {
+    public List<OtherExpenseDTO> getAll(Long millId, LocalDateTime fromDate, LocalDateTime toDate) {
+        boolean hasDateRange = fromDate != null && toDate != null;
         List<OtherExpense> expenses;
         if (millId != null) {
-            expenses = otherExpenseRepo.findAllByMillIdAndDeletedFalseOrderByDisplayOrderAsc(millId);
+            expenses = hasDateRange
+                    ? otherExpenseRepo.findAllByMillIdAndDeletedFalseAndCreatedAtBetweenOrderByDisplayOrderAsc(millId, fromDate, toDate)
+                    : otherExpenseRepo.findAllByMillIdAndDeletedFalseOrderByDisplayOrderAsc(millId);
         } else {
-            expenses = otherExpenseRepo.findAllByDeletedFalseOrderByDisplayOrderAsc();
+            boolean isAdmin = userAuthProvider.getUserDetails().getRoles().contains(Roles.ADMIN.name());
+            List<Long> userMills = Objects.requireNonNullElse(userAuthProvider.getUserDetails().getMills(), List.of());
+            if (isAdmin || userMills.isEmpty()) {
+                expenses = hasDateRange
+                        ? otherExpenseRepo.findAllByDeletedFalseAndCreatedAtBetweenOrderByDisplayOrderAsc(fromDate, toDate)
+                        : otherExpenseRepo.findAllByDeletedFalseOrderByDisplayOrderAsc();
+            } else {
+                expenses = hasDateRange
+                        ? otherExpenseRepo.findAllByMillIdInAndDeletedFalseAndCreatedAtBetweenOrderByDisplayOrderAsc(userMills, fromDate, toDate)
+                        : otherExpenseRepo.findAllByMillIdInAndDeletedFalseOrderByDisplayOrderAsc(userMills);
+            }
         }
         return expenses.stream().map(this::mapToDTO).collect(Collectors.toList());
     }

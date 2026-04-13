@@ -24,7 +24,6 @@ import com.upheadmanagment.millmitra.entity.auth.User;
 import com.upheadmanagment.millmitra.entity.contactmanagement.Broker;
 import com.upheadmanagment.millmitra.entity.contactmanagement.Customer;
 import com.upheadmanagment.millmitra.entity.features.broker_app.attendance.Attendance;
-import com.upheadmanagment.millmitra.entity.features.broker_app.contactmanagement.Retailer;
 import com.upheadmanagment.millmitra.entity.features.broker_app.document.Document;
 import com.upheadmanagment.millmitra.entity.features.broker_app.expense.Expense;
 import com.upheadmanagment.millmitra.entity.features.broker_app.goal_planning.DailyGoal;
@@ -153,19 +152,6 @@ public class BrokerAppBaseService extends BaseService {
             response.setUser(Objects.requireNonNullElse(super.mapFromUserEntity(user), null));
         }
         return response;
-    }
-
-    /**
-     * Maps a Retailer entity to RetailerDto
-     *
-     * @param retailer The retailer entity to map
-     * @return The mapped RetailerDto
-     */
-    protected RetailerDto mapFromRetailerEntity(Retailer retailer) {
-        if (retailer == null) {
-            return null;
-        }
-        return modelMapper.map(retailer, RetailerDto.class);
     }
 
     private RetailerDto mapFromBroker(Broker broker) {

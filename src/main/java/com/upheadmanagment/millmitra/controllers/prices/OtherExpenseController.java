@@ -17,10 +17,12 @@ import com.upheadmanagment.millmitra.telemetry.annotation.TrackFeature;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 @RestController
@@ -37,7 +39,7 @@ public class OtherExpenseController {
      * Get all expenses grouped by chakki/non-chakki.
      * Returns response matching the image format with two tables.
      */
-    @GetMapping("/get-grouped")
+    @GetMapping("/get-grouped") // TODO : ADMIN USE
     public ResponseEntity<Object> getGrouped(@RequestParam(required = false) Long millId) {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
@@ -72,13 +74,17 @@ public class OtherExpenseController {
 
     /**
      * Get all expenses.
+     * Optional query params: millId, from-date, to-date (ISO date-time, e.g. 2026-04-01T00:00:00)
      */
     @GetMapping("/get-all")
-    public ResponseEntity<Object> getAll(@RequestParam(required = false) Long millId) {
+    public ResponseEntity<Object> getAll(
+            @RequestParam(required = false) Long millId,
+            @RequestParam(name = "from-date", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime fromDate,
+            @RequestParam(name = "to-date", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime toDate) {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
-        response.setData(otherExpenseService.getAll(millId));
+        response.setData(otherExpenseService.getAll(millId, fromDate, toDate));
         return ResponseEntity.ok(response);
     }
 
@@ -136,7 +142,7 @@ public class OtherExpenseController {
     /**
      * Batch update expenses (only updates existing items, requires ID).
      */
-    @PutMapping("/batch-update")
+    @PutMapping("/batch-update") // TODO : ADMIN USE
     @TrackFeature("OTHER_EXPENSE_BATCH_UPDATE")
     public ResponseEntity<Object> batchUpdate(@RequestBody List<OtherExpenseDTO> expenses) {
         GlobalResponse<Object> response = new GlobalResponse<>();
