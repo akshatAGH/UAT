@@ -141,10 +141,10 @@ public class SecurityConfig {
         config.setAllowCredentials(true);
         config.addAllowedOrigin("http://localhost:5173");
         config.addAllowedOrigin("http://localhost:4001");
-        config.addAllowedOrigin("http://13.233.253.194:3000/");
-        config.addAllowedOrigin("http://13.233.253.194:3000");
-        config.addAllowedOrigin("http://13.233.253.194");
-        config.addAllowedOrigin("http://13.233.253.194/");
+        config.addAllowedOrigin("http://168.144.65.216:3000/");
+        config.addAllowedOrigin("http://168.144.65.216:3000");
+        config.addAllowedOrigin("http://168.144.65.216");
+        config.addAllowedOrigin("http://168.144.65.216/");
         config.addAllowedHeader("*");
         config.setAllowedMethods(Arrays.asList(
                 HttpMethod.GET.name(),
