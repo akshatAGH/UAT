@@ -7,6 +7,7 @@
 package com.upheadmanagment.millmitra.service.production;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.upheadmanagment.millmitra.core.FeatureSource;
 import com.upheadmanagment.millmitra.dto.request_response.production.*;
 import com.upheadmanagment.millmitra.dto.request_response.production.record.AdjustmentReport;
 import com.upheadmanagment.millmitra.dto.request_response.production.record.DownTimeInformation;
@@ -22,6 +23,7 @@ import com.upheadmanagment.millmitra.security.auth.UserAuthProvider;
 import com.upheadmanagment.millmitra.service.production.qc.ProductionQualityCheckService;
 import com.upheadmanagment.millmitra.utils.LanguageDetect;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
+import com.upheadmanagment.millmitra.utils.sauda.sales.ProductHelper;
 import lombok.SneakyThrows;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -34,10 +36,6 @@ import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
-import java.util.Map;
-import java.util.stream.Collectors;
-import java.util.Objects;
-import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
@@ -57,10 +55,11 @@ import java.util.stream.Collectors;
 public class ProductionReportHelper {
 
     public static final String DISPLAY_FORMAT = "hh:mm a";
-    public static final String BAG_WEIGHT_SUFFIX = "kg";
     public static final String DEFAULT_VALUE = "--";
     public static final String TYPE_KGS = "kgs";
     public static final String TYPE_PERCENTAGE = "PERCENTAGE";
+
+    private static final String FEATURE_SHIFT_WISE_REPORT = "feature.shooting.shift_wise_report.enabled";
 
     @Autowired
     private ProductionLineRepo productionLineRepo;
@@ -72,11 +71,16 @@ public class ProductionReportHelper {
     private MassagesUtil massagesUtil;
 
     @Autowired
+    private ProductHelper productHelper;
+
+    @Autowired
     private AdjustmentRepo adjustmentRepo;
     @Autowired
     private ShootingRepo shootingRepo;
     @Autowired
     private ShootingService shootingService;
+    @Autowired
+    private FeatureSource featureSource;
     @Autowired
     private ReprocessingRepo reprocessingRepo;
     @Autowired
@@ -92,14 +96,14 @@ public class ProductionReportHelper {
     private ProductionService productionService;
 
     /**
-     * Builds a product name string from ProductBagMapping
+     * Builds a product name string from ProductBagMapping.
+     * Pattern: {@code "[SubCat ]ProductName BagWeight"}
      *
      * @param productBagMapping The product bag mapping entity
-     * @return Formatted product name string (e.g., "Product Name 25kg")
+     * @return Formatted product name string
      */
     public String buildProductName(ProductBagMapping productBagMapping) {
-        return LanguageDetect.getFieldValue(productBagMapping.getProduct(), "productName")
-                + " " + productBagMapping.getBagWeight() + BAG_WEIGHT_SUFFIX;
+        return productHelper.buildSkuLanguageAware(productBagMapping);
     }
 
     /**
@@ -109,9 +113,7 @@ public class ProductionReportHelper {
      * @return Formatted product name string with localized weight
      */
     public String buildProductNameWithLocalizedWeight(ProductBagMapping productBagMapping) {
-        return LanguageDetect.getFieldValue(productBagMapping.getProduct(), "productName")
-                + " " + productBagMapping.getBagWeight()
-                + massagesUtil.languageProcess("global.weight.name", null);
+        return productHelper.buildSkuLanguageAware(productBagMapping);
     }
 
     /**
@@ -441,10 +443,23 @@ public class ProductionReportHelper {
 
     /**
      * Gets global shooting report for a shift ID with mill IDs.
+     * <p>
+     * When {@code feature.shooting.shift_wise_report.enabled} is {@code true} there may be up to
+     * 2 shooting records in the DB for the same {@code shiftId} (one per sub-shift: DAY_SHIFT /
+     * NIGHT_SHIFT). All matching records are fetched and returned as a {@code List<ShootingDTO>}
+     * so that the {@code shootingReport} JSON key always carries an array on the client side.
+     * When the feature is {@code false} the value is a single {@code ShootingDTO} or {@code null},
+     * preserving the existing whole-day-report behaviour.
      */
     @SneakyThrows
-    public ShootingDTO getGlobalShootingReportWithMills(String shiftId, List<Long> millIds) {
+    public Object getGlobalShootingReportWithMills(String shiftId, List<Long> millIds) {
         String millJson = objectMapper.writeValueAsString(Objects.requireNonNullElse(millIds, List.of()));
+        if (featureSource.isEnabled(FEATURE_SHIFT_WISE_REPORT)) {
+            return shootingRepo.findAllByShiftIdAndAssociatedMillIds(shiftId, millJson)
+                    .stream()
+                    .map(shootingService::mapFromShootingReport)
+                    .collect(Collectors.toList());
+        }
         return shootingRepo.findByShiftIdAndAssociatedMillIds(shiftId, millJson)
                 .map(shootingService::mapFromShootingReport)
                 .orElse(null);

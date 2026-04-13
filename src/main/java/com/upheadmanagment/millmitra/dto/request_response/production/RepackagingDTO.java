@@ -28,7 +28,9 @@ import java.math.BigDecimal;
 public class RepackagingDTO extends BaseDTO {
 
     private OutsourceMainProductDTO outsourceMainProduct;
-    
+
+    private ProductBagMappingDTO fromProductBagMapping;
+
     private ProductBagMappingDTO toProductBagMapping;
     
     private BigDecimal quantity;

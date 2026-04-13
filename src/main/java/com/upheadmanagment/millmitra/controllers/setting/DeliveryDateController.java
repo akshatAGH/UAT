@@ -43,7 +43,7 @@ public class DeliveryDateController {
      * @author SUNIT MAL
      * @since 24-10-23
      */
-    @GetMapping("/getAll")
+    @GetMapping("/getAll") // TODO : ADMIN USE
     public ResponseEntity<GlobalResponse<Object>> getAllDeliveryDate(@RequestParam(defaultValue = "0", required = false) int page,
                                                                      @RequestParam(defaultValue = "10", required = false) int size) throws InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();

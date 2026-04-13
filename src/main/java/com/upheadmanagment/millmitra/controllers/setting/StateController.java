@@ -43,7 +43,7 @@ public class StateController {
      * @author SUNIT MAL
      * @since 24-06-25
      */
-    @GetMapping("/getAll")
+    @GetMapping("/getAll") // TODO: APP USE
     public ResponseEntity<Object> getAllStates(@RequestParam(defaultValue = "0", required = false) int page,
                                                @RequestParam(defaultValue = "10", required = false) int size) throws InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();

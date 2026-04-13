@@ -459,7 +459,7 @@ public class TallyService extends BaseService {
             // Products entity does not carry a bagWeight column.
             double bagWeight = (pbm != null && pbm.getBagWeight() != null)
                     ? pbm.getBagWeight().doubleValue()
-                    : productDTO.getBagWeight();
+                    : (productDTO.getBagWeight() != null ? productDTO.getBagWeight() : 0.0);
             if (bagWeight > 0 && packets != null) {
                 productQuantity = packets
                         .multiply(BigDecimal.valueOf(bagWeight))

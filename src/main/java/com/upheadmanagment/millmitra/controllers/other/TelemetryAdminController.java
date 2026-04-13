@@ -47,11 +47,11 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class TelemetryAdminController {
 
-    private final DailySummaryRepository  dailySummaryRepository;
-    private final FeatureUsageRepository  featureUsageRepository;  // NEW — real-time query
-    private final DailySummaryScheduler   dailySummaryScheduler;
+    private final DailySummaryRepository dailySummaryRepository;
+    private final FeatureUsageRepository featureUsageRepository;  // NEW — real-time query
+    private final DailySummaryScheduler dailySummaryScheduler;
     private final UserFeatureStatsService userFeatureStatsService;
-    private final UserRepo                userRepo;                 // NEW — user name lookup
+    private final UserRepo userRepo;                 // NEW — user name lookup
 
     // ─── Summary (real-time, grouped by user) ─────────────────────────────────
 
@@ -62,14 +62,14 @@ public class TelemetryAdminController {
      *
      * <p>GET /api/v2/mill-mitra/features/summary?date=2026-03-17</p>
      */
-    @GetMapping("/summary")
+    @GetMapping("/summary") // TODO : ADMIN USE
     public ResponseEntity<GlobalResponse<List<UserSummaryDTO>>> getSummary(
             @RequestParam(required = false)
             @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) {
 
-        LocalDate     target = (date != null) ? date : LocalDate.now();
-        LocalDateTime from   = target.atStartOfDay();
-        LocalDateTime to     = target.plusDays(1).atStartOfDay();
+        LocalDate target = (date != null) ? date : LocalDate.now();
+        LocalDateTime from = target.atStartOfDay();
+        LocalDateTime to = target.plusDays(1).atStartOfDay();
 
         log.debug("[Telemetry-API] Real-time summary for date: {}", target);
 
@@ -142,7 +142,9 @@ public class TelemetryAdminController {
 
     // ─── Per-user Endpoints ────────────────────────────────────────────────────
 
-    /** All features used by a user, most-used first. */
+    /**
+     * All features used by a user, most-used first.
+     */
     @GetMapping("/user/{userId}")
     public ResponseEntity<GlobalResponse<List<UserFeatureUsageDTO>>> getUserStats(
             @PathVariable Long userId) {
@@ -153,7 +155,9 @@ public class TelemetryAdminController {
                 "Success"));
     }
 
-    /** User's recently used features, newest first. */
+    /**
+     * User's recently used features, newest first.
+     */
     @GetMapping("/user/{userId}/recent")
     public ResponseEntity<GlobalResponse<List<UserFeatureUsageDTO>>> getUserRecentActivity(
             @PathVariable Long userId) {
@@ -164,7 +168,9 @@ public class TelemetryAdminController {
                 "Success"));
     }
 
-    /** Full stats for one user + one feature. */
+    /**
+     * Full stats for one user + one feature.
+     */
     @GetMapping("/user/{userId}/feature/{featureId}")
     public ResponseEntity<GlobalResponse<?>> getSingleUserFeatureStat(
             @PathVariable Long userId,
@@ -180,7 +186,9 @@ public class TelemetryAdminController {
         return ResponseEntity.ok(GlobalResponse.of(HttpStatus.OK.value(), dto, "Success"));
     }
 
-    /** Top N users for a given feature. */
+    /**
+     * Top N users for a given feature.
+     */
     @GetMapping("/{featureId}/top-users")
     public ResponseEntity<GlobalResponse<List<UserFeatureUsageDTO>>> getTopUsersForFeature(
             @PathVariable String featureId,
@@ -200,13 +208,13 @@ public class TelemetryAdminController {
                                             Map<String, String> errorCategoryMap,
                                             LocalDate targetDate) {
         boolean isAnonymous = key == -1L;
-        User    user        = isAnonymous ? null : userMap.get(key);
+        User user = isAnonymous ? null : userMap.get(key);
 
         String userName = isAnonymous
                 ? "Anonymous"
                 : (user != null
-                    ? (user.getFirstName() + " " + user.getLastName()).trim()
-                    : "User#" + key);
+                ? (user.getFirstName() + " " + user.getLastName()).trim()
+                : "User#" + key);
         String userLogin = (user != null) ? user.getUsername() : null;
 
         String clientIp = featureRows.stream()
@@ -233,19 +241,21 @@ public class TelemetryAdminController {
                 .build();
     }
 
-    /** Maps one aggregate row to a FeatureStatsDTO with all computed fields. */
+    /**
+     * Maps one aggregate row to a FeatureStatsDTO with all computed fields.
+     */
     private FeatureStatsDTO toFeatureDTO(FeatureAggRow r,
                                          Map<String, String> errorCategoryMap,
                                          String userKey,
                                          LocalDate targetDate) {
-        long   errorCount  = r.getTotalCount() - r.getSuccessCount();
-        double errorRate   = r.getTotalCount() > 0
+        long errorCount = r.getTotalCount() - r.getSuccessCount();
+        double errorRate = r.getTotalCount() > 0
                 ? (double) errorCount / r.getTotalCount() * 100.0 : 0.0;
         double successRate = 100.0 - errorRate;
-        double avgMs       = r.getAvgDurationMs() != null ? r.getAvgDurationMs() : 0.0;
+        double avgMs = r.getAvgDurationMs() != null ? r.getAvgDurationMs() : 0.0;
 
         // Key = "<userId>_<featureId>" to support per-user error categories
-        String categoryKey      = userKey + "_" + r.getFeatureId();
+        String categoryKey = userKey + "_" + r.getFeatureId();
         String errorCategorySummary = errorCount > 0
                 ? errorCategoryMap.getOrDefault(categoryKey, "UNKNOWN:" + errorCount)
                 : null;
@@ -273,7 +283,7 @@ public class TelemetryAdminController {
      * No historical baseline required — thresholds are fixed.
      */
     private String buildLiveRecommendation(double errorRate, double avgMs,
-                                            long errorCount, long totalCount) {
+                                           long errorCount, long totalCount) {
         if (errorCount == 0) return null;
         if (errorRate >= 50.0)
             return "CRITICAL: " + errorCount + "/" + totalCount + " calls failed ("
@@ -300,14 +310,14 @@ public class TelemetryAdminController {
         Map<String, Map<String, Long>> intermediate = new LinkedHashMap<>();
 
         for (Object[] row : rows) {
-            String userId    = row[0] == null ? "null" : row[0].toString();
+            String userId = row[0] == null ? "null" : row[0].toString();
             String featureId = row[1] != null ? row[1].toString() : "UNKNOWN";
-            String category  = row[2] != null ? row[2].toString() : "UNKNOWN";
-            long   count     = row[3] != null ? ((Number) row[3]).longValue() : 0L;
+            String category = row[2] != null ? row[2].toString() : "UNKNOWN";
+            long count = row[3] != null ? ((Number) row[3]).longValue() : 0L;
 
             String key = userId + "_" + featureId;
             intermediate.computeIfAbsent(key, k -> new LinkedHashMap<>())
-                        .merge(category, count, Long::sum);
+                    .merge(category, count, Long::sum);
         }
 
         // Convert to summary strings e.g. "CODE_BUG:3, USER_INPUT:1"
@@ -322,12 +332,14 @@ public class TelemetryAdminController {
         return result;
     }
 
-    /** Maps a daily summary entity → FeatureStatsDTO (for alerts endpoint). */
+    /**
+     * Maps a daily summary entity → FeatureStatsDTO (for alerts endpoint).
+     */
     private FeatureStatsDTO toDailyDTO(DailyFeatureSummary s) {
-        long   errorCount  = s.getTotalCount() - s.getSuccessCount();
+        long errorCount = s.getTotalCount() - s.getSuccessCount();
         double successRate = s.getTotalCount() > 0
                 ? (double) s.getSuccessCount() / s.getTotalCount() * 100.0 : 0.0;
-        double errorRate   = s.getErrorRate() != null ? s.getErrorRate() * 100.0 : 0.0;
+        double errorRate = s.getErrorRate() != null ? s.getErrorRate() * 100.0 : 0.0;
         return FeatureStatsDTO.builder()
                 .date(s.getSummaryDate())
                 .featureName(s.getFeatureId())

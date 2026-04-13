@@ -1,5 +1,5 @@
 /*
- * Copyright (c) Uphead Management 2025.  All rights reserved.
+ * Copyright (c) Uphead Management 2026.  All rights reserved.
  * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
  * including photocopying, recording, or other electronic or mechanical methods.
  */
@@ -11,8 +11,8 @@ import com.upheadmanagment.millmitra.controllers.BaseController;
 import com.upheadmanagment.millmitra.dto.request_response.inward.InboundingDTO;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
-import com.upheadmanagment.millmitra.service.inward.receipt.ReceiptGenerated;
 import com.upheadmanagment.millmitra.service.inward.InboundService;
+import com.upheadmanagment.millmitra.service.inward.receipt.ReceiptGenerated;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -49,7 +49,7 @@ public class ReceiptGeneratedController {
      * @author SUNIT MAL
      * @since 22-10-25
      */
-    @GetMapping("/payment-invoice")
+    @GetMapping("/payment-invoice") // TODO : ADMIN USE
     public ResponseEntity<byte[]> generatePaymentInvoice(@RequestParam Long inboundId)
             throws EntityNotFoundException, AppException, JsonProcessingException {
         // Fetch inbound details

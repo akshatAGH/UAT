@@ -8,13 +8,11 @@ package com.upheadmanagment.millmitra.service.production;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.upheadmanagment.millmitra.dto.request_response.production.*;
-import com.upheadmanagment.millmitra.dto.request_response.production.record.AdjustmentReport;
 import com.upheadmanagment.millmitra.dto.request_response.production.record.DownTimeInformation;
 import com.upheadmanagment.millmitra.dto.request_response.setting.product.ProductDTO;
 import com.upheadmanagment.millmitra.dto.request_response.setting.product.ProductDetailsDTO;
 import com.upheadmanagment.millmitra.dto.request_response.setting.production.TimeFormatDTO;
 import com.upheadmanagment.millmitra.dto.request_response.setting.record.CollectProductionProduct;
-import com.upheadmanagment.millmitra.entity.production.Adjustment;
 import com.upheadmanagment.millmitra.entity.production.SmallPackingShiftReport;
 import com.upheadmanagment.millmitra.entity.production.SmallPackingTotalShiftReport;
 import com.upheadmanagment.millmitra.entity.settings.Mill;
@@ -48,7 +46,6 @@ import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -257,6 +254,7 @@ public class SmallPackingService extends BaseService {
         // Base List for columns
         List<ProductBagMapping> productBagMappings = productBagMappingRepo.findAllByInternalBrandTrueAndDeletedFalse();
         List<ProductionLine> productionLines = reportHelper.getProductionLines(isBackendRequest, millId, chakkiRequest);
+        List<Long> millIds = reportHelper.getMillIds(isBackendRequest, millId);
 
         ShiftProperties shiftProperties;
         List<TimeFormat> timeFormats;
@@ -297,7 +295,7 @@ public class SmallPackingService extends BaseService {
                     .footerInformation(List.of())
                     .adjustmentRequest(List.of())
                     .smallPacking(List.of())
-                    .shootingReport(null)
+                    .shootingReport(reportHelper.getGlobalShootingReportWithMills(shiftIdLog.getShiftId(), millIds))
                     .build();
         }
 
@@ -400,6 +398,8 @@ public class SmallPackingService extends BaseService {
         tableDTO.setShiftId(shiftIdLog.getShiftId());
         tableDTO.setReferenceId(shiftIdLog.getId());
         tableDTO.setQualityCheckInformation(productionQualityCheckService.getQCReportByReferenceId(shiftIdLog.getId()));
+        // Feature-aware: List<ShootingDTO> when FEATURE_SHIFT_WISE_REPORT is ON; single ShootingDTO (or null) when OFF
+        tableDTO.setShootingReport(reportHelper.getGlobalShootingReportWithMills(shiftIdLog.getShiftId(), millIds));
         return tableDTO;
     }
 
@@ -502,9 +502,6 @@ public class SmallPackingService extends BaseService {
 
         List<FooterInformation> footerInformation = buildFooterInformation(productBagMappings, productionLines, shiftId, type, totalAmount);
 
-        // Add adjustment row to body (Day Shift + Night Shift + Adjustment),
-        // matching the behavior of getTotalShiftReportTable for external products
-        bodyInformation.add(reportHelper.buildAdjustmentBodyRow(shiftId, type, productBagMappings, productionLines, false));
 
         tableDTO.setFooterInformation(footerInformation);
         tableDTO.setBodyInformation(bodyInformation);

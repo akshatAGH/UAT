@@ -49,6 +49,11 @@ public class Inventory extends BaseEntity {
     @Enumerated(EnumType.STRING)
     private InventoryEnums.QuantityType quantityType;
 
+    /** HSN (Harmonised System of Nomenclature) code. Defaults to 1000001 if not provided. */
+    @Column(length = 50, columnDefinition = "varchar(50) default '1000001'")
+    @Builder.Default
+    private String hsnCode = "1000001";
+
     @NotAudited
     @OneToMany(mappedBy = "inventory", cascade = CascadeType.ALL, fetch = FetchType.EAGER)
     @SQLRestriction("deleted = false")

@@ -88,7 +88,7 @@ public class InboundController {
      * @author SUNIT MAL
      * @since 24-07-25
      */
-    @GetMapping("/get/{id}")
+    @GetMapping("/get/{id}") // TODO: APP USE
     public ResponseEntity<Object> getInboundDetailsById(@PathVariable Long id) throws EntityNotFoundException, JsonProcessingException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
@@ -108,7 +108,7 @@ public class InboundController {
      * @author SUNIT MAL
      * @since 24-07-25
      */
-    @PutMapping("/update")
+    @PutMapping("/update") // TODO : ADMIN USE
     public ResponseEntity<Object> updateInboundDetails(@RequestBody InboundUpdateRequest requestDTO) throws EntityNotFoundException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
@@ -128,7 +128,7 @@ public class InboundController {
      * @author SUNIT MAL
      * @since 24-07-25
      */
-    @GetMapping("/getInboundDetailsByDate")
+    @GetMapping("/getInboundDetailsByDate") // TODO: APP USE
     public ResponseEntity<Object> getAllInboundDetailsByDate(@RequestParam(name = "request-date") LocalDateTime requestDate) throws JsonProcessingException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
@@ -152,7 +152,7 @@ public class InboundController {
      * @since 24-07-25
      */
     @TrackFeature("INWARD_SUMMARY_COLLECT")
-    @GetMapping("/get-inward-summary")
+    @GetMapping("/get-inward-summary") // TODO : ADMIN USE
     public ResponseEntity<Object> getInwardSummery(@RequestParam(name = "date", required = false) LocalDateTime date,
                                                    @RequestParam(name = "from-date", required = false) LocalDateTime fromDate,
                                                    @RequestParam(name = "to-date", required = false) LocalDateTime toDate) throws JsonProcessingException {
@@ -191,7 +191,7 @@ public class InboundController {
      * @author SUNIT MAL
      * @since 24-07-25
      */
-    @GetMapping("/get-inbound-details")
+    @GetMapping("/get-inbound-details") // TODO: APP USE
     public ResponseEntity<Object> getAllInboundDetails(@RequestParam(name = "request-date") LocalDateTime requestDate) throws JsonProcessingException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
@@ -211,7 +211,7 @@ public class InboundController {
      * @author SUNIT MAL
      * @since 24-07-25
      */
-    @GetMapping("/get-inbound-summery")
+    @GetMapping("/get-inbound-summery") // TODO: APP USE
     public ResponseEntity<Object> getAllInboundDetailsSummery(@RequestParam(name = "request-date") LocalDateTime requestDate) throws JsonProcessingException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
@@ -222,21 +222,35 @@ public class InboundController {
 
     /**
      * Get all inbound details without mill.
+     * Supports a single-date query via {@code requestDate}, or a date-range query via {@code from-date} + {@code to-date}.
+     * When {@code from-date} and {@code to-date} are both supplied they take precedence.
      *
-     * @param fromDate the date for which to retrieve inbound details
+     * @param requestDate single date filter (optional)
+     * @param fromDate    start of date range (optional; requires to-date)
+     * @param toDate      end of date range (optional; requires from-date)
      * @return ResponseEntity containing the status, message, and list of inbound details
      * @throws JsonProcessingException if there is an error processing JSON data
      * @implNote This endpoint retrieves all inbound details without mill based on the provided date.
-     * @apiNote {@code GET /api/v1/mill-mitra/inbounding/getInboundDetailsWithoutMill?requestDate={fromDate}}
+     * @apiNote {@code GET /api/v1/mill-mitra/inbounding/getInboundDetailsWithoutMill?requestDate={date}}
      * @author SUNIT MAL
      * @since 24-07-25
      */
     @GetMapping("/getInboundDetailsWithoutMill")
-    public ResponseEntity<Object> getAllInboundDetailsWithoutMill(@RequestParam(name = "requestDate", required = false) LocalDateTime fromDate) throws JsonProcessingException {
+    /// TODO : ADMIN USE
+    public ResponseEntity<Object> getAllInboundDetailsWithoutMill(
+            @RequestParam(name = "requestDate", required = false) LocalDateTime requestDate,
+            @RequestParam(name = "from-date", required = false) LocalDateTime fromDate,
+            @RequestParam(name = "to-date", required = false) LocalDateTime toDate
+    ) throws JsonProcessingException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
-        List<InboundResponseDTO> inboundResponseDTOs = inboundService.getInboundDetailsByDate(fromDate);
+        List<InboundResponseDTO> inboundResponseDTOs;
+        if (fromDate != null && toDate != null) {
+            inboundResponseDTOs = inboundService.getInboundDetailsByDate(fromDate, toDate, false, null);
+        } else {
+            inboundResponseDTOs = inboundService.getInboundDetailsByDate(requestDate);
+        }
         response.setData(inboundResponseDTOs);
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
@@ -253,7 +267,7 @@ public class InboundController {
      * @since 24-07-25
      */
     @TrackFeature("TRUCK_PAYMENT_MAKE")
-    @PutMapping("/payment-complete")
+    @PutMapping("/payment-complete") // TODO: APP USE
     public ResponseEntity<Object> updatePaymentStatus(@RequestBody PaymentRequest paymentRequest) throws EntityNotFoundException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
@@ -274,7 +288,7 @@ public class InboundController {
      * @author SUNIT MAL
      * @since 24-07-25
      */
-    @GetMapping("/get-claim-information")
+    @GetMapping("/get-claim-information") // TODO : ADMIN USE // TODO: APP USE
     public ResponseEntity<Object> getClaimInformation(@RequestParam(name = "inboundId") Long inboundId) throws EntityNotFoundException, JsonProcessingException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
@@ -296,7 +310,7 @@ public class InboundController {
      * @since 24-07-25
      */
     @TrackFeature("CLAIM_INFORMATION_UPDATE")
-    @PutMapping("/update-claim-information")
+    @PutMapping("/update-claim-information") // TODO : ADMIN USE // TODO: APP USE
     public ResponseEntity<Object> updateClaimInformation(@RequestBody ClaimInformation claimInformation,
                                                          @RequestParam(name = "inboundId") Long inboundId,
                                                          @RequestParam(name = "requestType") ResponseStatus requestStatus) {
@@ -337,7 +351,7 @@ public class InboundController {
     @RequestMapping(
             value = "/assign-godown",
             method = {RequestMethod.POST, RequestMethod.PATCH}
-    )
+    ) // TODO : ADMIN USE // TODO: APP USE
     public ResponseEntity<Object> updateGodown(@RequestParam Long inboundId, @RequestParam Long godownId) throws EntityNotFoundException {
         inboundService.godownAssign(inboundId, godownId);
         GlobalResponse<Object> response = new GlobalResponse<>();

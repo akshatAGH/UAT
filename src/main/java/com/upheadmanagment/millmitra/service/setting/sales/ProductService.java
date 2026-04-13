@@ -74,7 +74,13 @@ public class ProductService extends BaseService {
         }
         Products finalProducts = productsRepo.save(products);
         ProductBagMapping productBagMapping = productBagMappingRepo.findByIdAndDeletedFalse(request.getParentId()).orElse(null);
-        request.getBagWeightList().forEach(bagWeight -> findExistingOrCreateSku(finalProducts, bagWeight, productBagMapping, request.getOperation(), request.getOperationValue(), request.getGstPercentage()));
+        // Point 2 & 3: if bagWeightList is null or empty, create/update a loose product (bagWeight = null)
+        // and store subCategoriseName on it (point 3).
+        if (request.getBagWeightList() == null || request.getBagWeightList().isEmpty()) {
+            findExistingOrCreateSku(finalProducts, null, productBagMapping, request.getOperation(), request.getOperationValue(), request.getGstPercentage(), request.getSubCategoriseName(), request.getNoPerUnit());
+        } else {
+            request.getBagWeightList().forEach(bagWeight -> findExistingOrCreateSku(finalProducts, bagWeight, productBagMapping, request.getOperation(), request.getOperationValue(), request.getGstPercentage(), request.getSubCategoriseName(), request.getNoPerUnit()));
+        }
         return mapFromProductEntity(products);
     }
 
@@ -100,7 +106,9 @@ public class ProductService extends BaseService {
         PartialUpdateUtil.updateBooleanIfNotNull(request.getChakkiProduct(), products::setChakkiProduct);
         Products finalProducts = productsRepo.save(products);
         ProductBagMapping parentProductBagMapping = productBagMappingRepo.findByIdAndDeletedFalse(request.getParentId()).orElse(null);
-        request.getBagWeightList().forEach(bagWeight -> findExistingOrCreateSku(finalProducts, bagWeight, parentProductBagMapping, request.getOperation(), request.getOperationValue(), request.getGstPercentage()));
+        if (request.getBagWeightList() != null && !request.getBagWeightList().isEmpty()) {
+            request.getBagWeightList().forEach(bagWeight -> findExistingOrCreateSku(finalProducts, bagWeight, parentProductBagMapping, request.getOperation(), request.getOperationValue(), request.getGstPercentage(), request.getSubCategoriseName(), request.getNoPerUnit()));
+        }
         return mapFromProductEntity(products);
     }
 
@@ -245,29 +253,66 @@ public class ProductService extends BaseService {
      * @param bagSize The size of the bag for the SKU.
      */
     @Transactional
-    protected void findExistingOrCreateSku(Products product, double bagSize, ProductBagMapping parent, ArithmeticOperation operation, BigDecimal operationValue, BigDecimal gstPercentage) {
-        ProductBagMapping productBagMapping = productBagMappingRepo.findByProductAndBagWeight(product, bagSize).orElseGet(() -> {
-            ProductBagMapping bagMapping = new ProductBagMapping();
-            bagMapping.setProduct(product);
-            bagMapping.setChakkiProduct(product.isChakkiProduct());
-            bagMapping.setBagWeight(bagSize);
-            bagMapping.setInternalBrand(product.isInternalBrand());
-            bagMapping.setGstPercentage(gstPercentage);
-            if (parent != null && operation != null && operationValue != null) {
-                bagMapping.setOperation(operation);
-                if (operation.equals(ArithmeticOperation.NONE)) {
-                    bagMapping.setParentProductBagMapping(null);
-                    bagMapping.setOperationValue(null);
-                } else {
-                    bagMapping.setParentProductBagMapping(parent);
-                    bagMapping.setOperationValue(operationValue);
+    protected void findExistingOrCreateSku(Products product, Double bagSize, ProductBagMapping parent, ArithmeticOperation operation, BigDecimal operationValue, BigDecimal gstPercentage, String subCategoriseName, BigDecimal noPerUnit) {
+        // Point 2: handle loose product (bagWeight = null) with a dedicated finder to avoid SQL `= NULL` issue
+        ProductBagMapping productBagMapping;
+        if (bagSize == null) {
+            productBagMapping = productBagMappingRepo.findByProductAndBagWeightIsNull(product).orElseGet(() -> {
+                ProductBagMapping bagMapping = new ProductBagMapping();
+                bagMapping.setProduct(product);
+                bagMapping.setChakkiProduct(product.isChakkiProduct());
+                bagMapping.setBagWeight(null);
+                bagMapping.setInternalBrand(product.isInternalBrand());
+                bagMapping.setGstPercentage(gstPercentage);
+                bagMapping.setSubCategoriseName(subCategoriseName); // Point 3
+                bagMapping.setNoPerUnit(noPerUnit);
+                if (parent != null && operation != null && operationValue != null) {
+                    bagMapping.setOperation(operation);
+                    if (operation.equals(ArithmeticOperation.NONE)) {
+                        bagMapping.setParentProductBagMapping(null);
+                        bagMapping.setOperationValue(null);
+                    } else {
+                        bagMapping.setParentProductBagMapping(parent);
+                        bagMapping.setOperationValue(operationValue);
+                    }
                 }
+                return productBagMappingRepo.save(bagMapping);
+            });
+        } else {
+            productBagMapping = productBagMappingRepo.findByProductAndBagWeight(product, bagSize).orElseGet(() -> {
+                ProductBagMapping bagMapping = new ProductBagMapping();
+                bagMapping.setProduct(product);
+                bagMapping.setChakkiProduct(product.isChakkiProduct());
+                bagMapping.setBagWeight(bagSize);
+                bagMapping.setInternalBrand(product.isInternalBrand());
+                bagMapping.setGstPercentage(gstPercentage);
+                bagMapping.setSubCategoriseName(subCategoriseName); // Point 3
+                bagMapping.setNoPerUnit(noPerUnit);
+                if (parent != null && operation != null && operationValue != null) {
+                    bagMapping.setOperation(operation);
+                    if (operation.equals(ArithmeticOperation.NONE)) {
+                        bagMapping.setParentProductBagMapping(null);
+                        bagMapping.setOperationValue(null);
+                    } else {
+                        bagMapping.setParentProductBagMapping(parent);
+                        bagMapping.setOperationValue(operationValue);
+                    }
+                }
+                return productBagMappingRepo.save(bagMapping);
+            });
+        }
 
-            }
-            return productBagMappingRepo.save(bagMapping);
-        });
+        boolean updated = false;
         if (productBagMapping.isDeleted()) {
             productBagMapping.setDeleted(false);
+            updated = true;
+        }
+        // Point 3: also persist subCategoriseName on an already-existing mapping when provided on create
+        if (subCategoriseName != null && !subCategoriseName.equals(productBagMapping.getSubCategoriseName())) {
+            productBagMapping.setSubCategoriseName(subCategoriseName);
+            updated = true;
+        }
+        if (updated) {
             productBagMappingRepo.save(productBagMapping);
         }
     }
@@ -294,17 +339,36 @@ public class ProductService extends BaseService {
         Products finalProducts = productsRepo.save(products);
         PartialUpdateUtil.updateIfNotNull(request.getTallyItemName(), entity::setTallyItemName);
         PartialUpdateUtil.updateIfNotNull(request.getTallySalesAccountName(), entity::setTallySalesAccountName);
+        // Point 1: only update subCategoriseName when no other (different) mapping already uses the same value
+        if (request.getSubCategoriseName() != null) {
+            boolean isDuplicate = productBagMappingRepo
+                    .existsBySubCategoriseNameAndIdNotAndDeletedFalse(request.getSubCategoriseName(), entity.getId());
+            if (!isDuplicate) {
+                entity.setSubCategoriseName(request.getSubCategoriseName());
+            }
+            // else: skip – another SKU already holds this subCategoriseName
+        } else {
+            entity.setSubCategoriseName(null); // explicit null clears the value
+        }
+        PartialUpdateUtil.updateIfNotNull(request.getNoPerUnit(), entity::setNoPerUnit);
         entity.setBagWeight(request.getBagWeight());
         PartialUpdateUtil.updateBooleanIfNotNull(request.getInternalBrand(), entity::setInternalBrand);
         entity.setProduct(finalProducts);
         PartialUpdateUtil.updateBooleanIfNotNull(request.getChakkiProduct(), entity::setChakkiProduct);
         PartialUpdateUtil.updateIfNotNull(request.getGstPercentage(), entity::setGstPercentage);
         // New mapping: parent and operation fields
-        ProductBagMapping parent = productBagMappingRepo.findByIdAndDeletedFalse(request.getParentId()).orElse(null);
-        if (parent != null && request.getOperation() != null && request.getOperationValue() != null) {
-            entity.setParentProductBagMapping(parent);
-            entity.setOperation(request.getOperation());
-            entity.setOperationValue(request.getOperationValue());
+        if (request.getOperation() != null && request.getOperation().equals(ArithmeticOperation.NONE)) {
+            // operation = NONE → clear parent and operation value
+            entity.setParentProductBagMapping(null);
+            entity.setOperation(ArithmeticOperation.NONE);
+            entity.setOperationValue(null);
+        } else if (request.getOperation() != null) {
+            ProductBagMapping parent = productBagMappingRepo.findByIdAndDeletedFalse(request.getParentId()).orElse(null);
+            if (parent != null && request.getOperationValue() != null) {
+                entity.setParentProductBagMapping(parent);
+                entity.setOperation(request.getOperation());
+                entity.setOperationValue(request.getOperationValue());
+            }
         }
         return mapFromProductBagMapping(productBagMappingRepo.save(entity));
     }
