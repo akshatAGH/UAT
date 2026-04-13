@@ -17,8 +17,12 @@ import com.upheadmanagment.millmitra.dto.request_response.setting.production.Tim
 import com.upheadmanagment.millmitra.entity.production.Adjustment;
 import com.upheadmanagment.millmitra.entity.settings.ProductBagMapping;
 import com.upheadmanagment.millmitra.entity.settings.production.ProductionLine;
+import com.upheadmanagment.millmitra.entity.settings.production.ShiftIdLog;
+import com.upheadmanagment.millmitra.entity.settings.production.ShiftProperties;
 import com.upheadmanagment.millmitra.entity.settings.production.TimeFormat;
+import com.upheadmanagment.millmitra.enums.production.Shift;
 import com.upheadmanagment.millmitra.repository.production.*;
+import com.upheadmanagment.millmitra.repository.setting.ShiftPropertiesRepo;
 import com.upheadmanagment.millmitra.security.auth.UserAuthProvider;
 import com.upheadmanagment.millmitra.service.production.qc.ProductionQualityCheckService;
 import com.upheadmanagment.millmitra.utils.LanguageDetect;
@@ -34,6 +38,7 @@ import org.springframework.util.StringUtils;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
 import java.util.stream.Collectors;
@@ -83,6 +88,10 @@ public class ProductionReportHelper {
     private FeatureSource featureSource;
     @Autowired
     private ReprocessingRepo reprocessingRepo;
+    @Autowired
+    private ShiftIdLogRepo shiftIdLogRepo;
+    @Autowired
+    private ShiftPropertiesRepo shiftPropertiesRepo;
     @Autowired
     private ProductionQualityCheckService productionQualityCheckService;
     @Autowired
@@ -450,19 +459,73 @@ public class ProductionReportHelper {
      * so that the {@code shootingReport} JSON key always carries an array on the client side.
      * When the feature is {@code false} the value is a single {@code ShootingDTO} or {@code null},
      * preserving the existing whole-day-report behaviour.
+     * <p>
+     * In both cases the DTO is enriched with {@code consumptionFrom}, {@code consumptionTo},
+     * and {@code shiftName} from the corresponding {@link ShiftIdLog} / {@link ShiftProperties}.
      */
     @SneakyThrows
     public Object getGlobalShootingReportWithMills(String shiftId, List<Long> millIds) {
         String millJson = objectMapper.writeValueAsString(Objects.requireNonNullElse(millIds, List.of()));
+
+        // Fetch the ShiftIdLog once so we can enrich consumptionFrom/To and shiftName
+        ShiftIdLog shiftIdLog = shiftIdLogRepo.findByShiftIdAndDeletedFalse(shiftId).orElse(null);
+        List<ShiftProperties> configuredShifts = featureSource.isEnabled(FEATURE_SHIFT_WISE_REPORT)
+                ? shiftPropertiesRepo.findAllByDeletedFalse()
+                : List.of();
+
         if (featureSource.isEnabled(FEATURE_SHIFT_WISE_REPORT)) {
             return shootingRepo.findAllByShiftIdAndAssociatedMillIds(shiftId, millJson)
                     .stream()
-                    .map(shootingService::mapFromShootingReport)
+                    .map(shooting -> enrichShootingDTO(shootingService.mapFromShootingReport(shooting), shiftIdLog, configuredShifts))
                     .collect(Collectors.toList());
         }
         return shootingRepo.findByShiftIdAndAssociatedMillIds(shiftId, millJson)
-                .map(shootingService::mapFromShootingReport)
+                .map(shooting -> enrichShootingDTO(shootingService.mapFromShootingReport(shooting), shiftIdLog, configuredShifts))
                 .orElse(null);
+    }
+
+    /**
+     * Enriches a {@link ShootingDTO} with consumption window and shift name derived from
+     * the {@link ShiftIdLog} and configured {@link ShiftProperties}.
+     */
+    private ShootingDTO enrichShootingDTO(ShootingDTO dto, ShiftIdLog shiftIdLog,
+                                          List<ShiftProperties> configuredShifts) {
+        if (shiftIdLog == null) return dto;
+        dto.setConsumptionFrom(shiftIdLog.getStartTime());
+        dto.setConsumptionTo(shiftIdLog.getEndTime());
+        if (!configuredShifts.isEmpty()) {
+            Shift mappedShift = resolveShiftFromShiftIdLog(shiftIdLog, configuredShifts);
+            dto.setShiftName(mappedShift != null ? mappedShift.name() : null);
+        }
+        return dto;
+    }
+
+    /**
+     * Resolves the {@link Shift} for a given {@link ShiftIdLog} by matching its start time
+     * against the configured shift windows.
+     */
+    private Shift resolveShiftFromShiftIdLog(ShiftIdLog shiftIdLog, List<ShiftProperties> configuredShifts) {
+        LocalDateTime startTime = shiftIdLog.getStartTime();
+        if (startTime == null) return null;
+        return configuredShifts.stream()
+                .filter(sp -> isTimeInShiftWindow(startTime.toLocalTime(), sp.getFromHour(), sp.getToHour()))
+                .map(ShiftProperties::getShift)
+                .findFirst()
+                .orElse(null);
+    }
+
+    /**
+     * Returns {@code true} when {@code reportTime} falls within the shift window
+     * [{@code fromHour}, {@code toHour}). Handles overnight (cross-midnight) shifts.
+     */
+    private boolean isTimeInShiftWindow(LocalTime reportTime, LocalTime fromHour, LocalTime toHour) {
+        if (reportTime == null || fromHour == null || toHour == null) return false;
+        if (fromHour.equals(toHour)) return true;
+        if (fromHour.isBefore(toHour)) {
+            return !reportTime.isBefore(fromHour) && reportTime.isBefore(toHour);
+        }
+        // Overnight shift: fromHour > toHour
+        return !reportTime.isBefore(fromHour) || reportTime.isBefore(toHour);
     }
 
     /**
