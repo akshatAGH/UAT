@@ -25,16 +25,18 @@ import com.upheadmanagment.millmitra.repository.inventory.StockStatementRepo;
 import com.upheadmanagment.millmitra.repository.inventory.WheatProductionConsumptionRepo;
 import com.upheadmanagment.millmitra.repository.inventory.WheatStockRepo;
 import com.upheadmanagment.millmitra.repository.inward.UnloadingReportRepo;
-import com.upheadmanagment.millmitra.repository.production.ReprocessingRepo;
+import com.upheadmanagment.millmitra.repository.production.*;
 import com.upheadmanagment.millmitra.repository.setting.ProductBagMappingRepo;
 import com.upheadmanagment.millmitra.service.BaseService;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import com.upheadmanagment.millmitra.utils.PartialUpdateUtil;
+import com.upheadmanagment.millmitra.utils.sauda.sales.SalesSaudaHelper;
 import jakarta.persistence.EntityNotFoundException;
 import jakarta.transaction.Transactional;
 import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
@@ -42,11 +44,7 @@ import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.TextStyle;
-import java.util.List;
-import java.util.Locale;
-import java.util.Map;
-import java.util.Objects;
-import java.util.Optional;
+import java.util.*;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Collectors;
 
@@ -74,6 +72,19 @@ public class WheatStockService extends BaseService {
     private WheatProductionConsumptionRepo wheatProductionConsumptionRepo;
     @Autowired
     private MonthlyWheatMoistureRepo monthlyWheatMoistureRepo;
+    @Autowired
+    private ShiftIdLogRepo shiftIdLogRepo;
+    @Autowired
+    private TotalShiftReportRepo totalShiftReportRepo;
+    @Autowired
+    private SmallPackingTotalShiftReportRepo smallPackingTotalShiftReportRepo;
+    @Lazy
+    @Autowired
+    private SalesSaudaHelper salesSaudaHelper;
+    @Autowired
+    private ShiftReportRepo shiftReportRepo;
+    @Autowired
+    private SmallPackingShiftReportRepo smallPackingShiftReportRepo;
 
 
     public BigDecimal getOpeningStock() {
@@ -149,7 +160,7 @@ public class WheatStockService extends BaseService {
     @Transactional
     public WheatStockEntityDTO addWheatAdjustment(LocalDateTime date, BigDecimal adjustment, String remarks) throws JsonProcessingException {
         LocalDateTime dayStart = date.toLocalDate().atStartOfDay();
-        LocalDateTime dayEnd   = date.toLocalDate().atTime(23, 59, 59);
+        LocalDateTime dayEnd = date.toLocalDate().atTime(23, 59, 59);
 
         List<WheatStockEntity> entities = wheatStockRepo.findAllByCreatedAtBetweenAndDeletedFalse(dayStart, dayEnd);
         WheatStockEntity entity;
@@ -228,12 +239,8 @@ public class WheatStockService extends BaseService {
                 .map(e -> Objects.requireNonNullElse(e.getAdjustment(), BigDecimal.ZERO))
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
 
-        // Production-based consumption auto-tracked per shift
-        BigDecimal productionConsumed = wheatProductionConsumptionRepo
-                .findAllByConsumptionDateBetweenAndDeletedFalse(startDate, endDate)
-                .stream()
-                .map(c -> Objects.requireNonNullElse(c.getConsumedKg(), BigDecimal.ZERO))
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        // Production-based consumption computed directly from production tables
+        BigDecimal productionConsumed = computeProductionConsumedFromTables(startDate, endDate);
 
         BigDecimal totalConsumed = manualConsumed.add(productionConsumed);
 
@@ -344,12 +351,9 @@ public class WheatStockService extends BaseService {
                     requestDate.toLocalDate().atStartOfDay(), requestDate.withHour(23).withMinute(59).withSecond(59));
         }
 
-        // Fetch auto-calculated production consumption for the day
-        BigDecimal productionConsumed = wheatProductionConsumptionRepo
-                .findAllByConsumptionDateAndDeletedFalse(requestDate.toLocalDate())
-                .stream()
-                .map(c -> Objects.requireNonNullElse(c.getConsumedKg(), BigDecimal.ZERO))
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        // Fetch auto-calculated production consumption for the day directly from production tables
+        BigDecimal productionConsumed = computeProductionConsumedFromTables(
+                requestDate.toLocalDate(), requestDate.toLocalDate());
 
         WheatStockEntityDTO wheatStockEntityDTO;
         if (wheatStockEntity.isEmpty()) {
@@ -482,6 +486,50 @@ public class WheatStockService extends BaseService {
     // ==================== PRIVATE HELPERS ====================
 
     /**
+     * Computes the total wheat consumed (in kg) from actual production tables
+     * for all shifts whose startTime falls within [from, to] (inclusive, date-only).
+     * <p>
+     * Queries both {@link com.upheadmanagment.millmitra.entity.production.TotalShiftReport}
+     * (regular products) and {@link com.upheadmanagment.millmitra.entity.production.SmallPackingTotalShiftReport}
+     * (internal-brand / small packing products) and converts quantities to kg using
+     * {@link SalesSaudaHelper#getWeightInKg}.
+     * <p>
+     * This replaces {@link WheatProductionConsumptionRepo} reads so that the summary is
+     * always accurate even when the async {@code WheatProductionConsumption} cache is not
+     * yet populated (e.g. historical data or after a failed save).
+     *
+     * @param from start date (inclusive)
+     * @param to   end date (inclusive)
+     * @return total consumed in kg
+     */
+    private BigDecimal computeProductionConsumedFromTables(LocalDate from, LocalDate to) {
+        LocalDateTime start = from.atStartOfDay();
+        LocalDateTime end = to.atTime(23, 59, 59);
+
+//        BigDecimal regular = totalShiftReportRepo.findAllByShiftIdInAndDeletedFalse(shiftIds).stream()
+        BigDecimal regular = shiftReportRepo.findAllByCreatedAtBetweenAndDeletedFalse(start, end).stream()
+                .filter(e -> Objects.nonNull(e.getQuantity()) && e.getProduct() != null)
+                .map(e -> {
+                    BigDecimal bw = e.getProduct().getBagWeight() != null
+                            ? BigDecimal.valueOf(e.getProduct().getBagWeight()) : null;
+                    return salesSaudaHelper.getWeightInKg(e.getQuantity(), bw, e.getProduct().getNoPerUnit());
+                })
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+//        BigDecimal smallPacking = smallPackingTotalShiftReportRepo.findAllByShiftIdInAndDeletedFalse(shiftIds).stream()
+        BigDecimal smallPacking = smallPackingShiftReportRepo.findAllByCreatedAtBetweenAndDeletedFalse(start, end).stream()
+                .filter(e -> Objects.nonNull(e.getQuantity()) && e.getProduct() != null)
+                .map(e -> {
+                    BigDecimal bw = e.getProduct().getBagWeight() != null
+                            ? BigDecimal.valueOf(e.getProduct().getBagWeight()) : null;
+                    return salesSaudaHelper.getWeightInKg(e.getQuantity(), bw, e.getProduct().getNoPerUnit());
+                })
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+        return regular.add(smallPacking);
+    }
+
+    /**
      * Computes the true closing stock for a single {@link WheatStockEntity}.
      * <p>
      * Formula: {@code opening + received − manualConsumed − productionConsumed + adjustment}
@@ -496,11 +544,7 @@ public class WheatStockService extends BaseService {
      */
     private BigDecimal computeClosingForEntity(WheatStockEntity ws) {
         LocalDate wsDate = ws.getCreatedAt().toLocalDate();
-        BigDecimal productionConsumed = wheatProductionConsumptionRepo
-                .findAllByConsumptionDateAndDeletedFalse(wsDate)
-                .stream()
-                .map(c -> Objects.requireNonNullElse(c.getConsumedKg(), BigDecimal.ZERO))
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal productionConsumed = computeProductionConsumedFromTables(wsDate, wsDate);
 
         return Objects.requireNonNullElse(ws.getOpening(), BigDecimal.ZERO)
                 .add(Objects.requireNonNullElse(ws.getReceived(), BigDecimal.ZERO))
@@ -531,11 +575,7 @@ public class WheatStockService extends BaseService {
      * enriched with the auto-production consumption for that calendar day.
      */
     private WheatStockEntityDTO buildWheatStockEntityDTOWithProduction(WheatStockEntity entity, LocalDate date) {
-        BigDecimal productionConsumed = wheatProductionConsumptionRepo
-                .findAllByConsumptionDateAndDeletedFalse(date)
-                .stream()
-                .map(c -> Objects.requireNonNullElse(c.getConsumedKg(), BigDecimal.ZERO))
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal productionConsumed = computeProductionConsumedFromTables(date, date);
 
         BigDecimal total = Objects.requireNonNullElse(entity.getOpening(), BigDecimal.ZERO)
                 .add(Objects.requireNonNullElse(entity.getReceived(), BigDecimal.ZERO));
