@@ -101,6 +101,19 @@ public class ProductionQualityCheckService {
         ProductionQualityCheckReport incoming = modelMapper.map(qcFieldValuesDTO.getQualityCheckReport(), ProductionQualityCheckReport.class);
         boolean featureEnabled = featureSource.isEnabled(FEATURE_SHIFT_PRODUCT_WISE_QC);
 
+        // Edit mode (same endpoint): if report id is present, update that report and replace answers.
+        if (incoming.getId() != null) {
+            ProductionQualityCheckReport existingById = productionQualityCheckReportRepo.findByIdAndDeletedFalse(incoming.getId())
+                    .orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("QualityCheckService.report.notFound", null)));
+            if (featureEnabled) {
+                applyShiftScope(incoming);
+            }
+            ProductionQualityCheckReport report = mergeReport(existingById, incoming);
+            report = productionQualityCheckReportRepo.save(report);
+            List<UserAnswerDTO> replaced = formDataService.replaceUserAnswerForQC(qcFieldValuesDTO.getUserAnswers(), report.getId(), report.getElementId());
+            return enrichReportFromAnswers(report, replaced);
+        }
+
         if (featureEnabled) {
             applyShiftScope(incoming);
         }
@@ -116,6 +129,10 @@ public class ProductionQualityCheckService {
                 ? formDataService.replaceUserAnswerForQC(qcFieldValuesDTO.getUserAnswers(), report.getId(), report.getElementId())
                 : formDataService.saveUserAnswerForQC(qcFieldValuesDTO.getUserAnswers(), report.getId(), report.getElementId());
 
+        return enrichReportFromAnswers(report, userAnswer);
+    }
+
+    private ElementTemplateDTO enrichReportFromAnswers(ProductionQualityCheckReport report, List<UserAnswerDTO> userAnswer) throws EntityNotFoundException {
         DeclareFieldValue moisture = getClaimFieldValue("moisture", userAnswer);
         DeclareFieldValue hectorLiter = getClaimFieldValue("hectorLiter", userAnswer);
         DeclareFieldValue refraction = getClaimFieldValue("refraction", userAnswer);

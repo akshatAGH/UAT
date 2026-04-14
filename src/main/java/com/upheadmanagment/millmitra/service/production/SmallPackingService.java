@@ -155,7 +155,9 @@ public class SmallPackingService extends BaseService {
             }
 
             if (productionDetailsDTO.isDownTime()) {
-                SmallPackingShiftReport smallPackingShiftReport = new SmallPackingShiftReport();
+                SmallPackingShiftReport smallPackingShiftReport = smallPackingShiftReportRepo
+                        .findByShiftIdAndTimeFormatAndProductIsNullAndProductionLineIsNullAndDeletedFalse(productionDetailsDTO.getShiftId(), timeFormat)
+                        .orElse(new SmallPackingShiftReport());
                 smallPackingShiftReport.setShiftId(productionDetailsDTO.getShiftId());
                 smallPackingShiftReport.setShiftProperties(shiftProperties);
                 smallPackingShiftReport.setTimeFormat(timeFormat);
