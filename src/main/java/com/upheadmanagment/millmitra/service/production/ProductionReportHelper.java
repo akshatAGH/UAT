@@ -28,6 +28,7 @@ import com.upheadmanagment.millmitra.service.production.qc.ProductionQualityChec
 import com.upheadmanagment.millmitra.utils.LanguageDetect;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import com.upheadmanagment.millmitra.utils.sauda.sales.ProductHelper;
+import com.upheadmanagment.millmitra.utils.sauda.sales.SalesSaudaHelper;
 import lombok.SneakyThrows;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -77,6 +78,9 @@ public class ProductionReportHelper {
 
     @Autowired
     private ProductHelper productHelper;
+
+    @Autowired
+    private SalesSaudaHelper salesSaudaHelper;
 
     @Autowired
     private AdjustmentRepo adjustmentRepo;
@@ -246,23 +250,25 @@ public class ProductionReportHelper {
     }
 
     /**
-     * Calculates value based on type (kgs, percentage, or quantity)
+     * Calculates value based on type (kgs, percentage, or quantity).
+     * KG weight is derived via {@link SalesSaudaHelper#getWeightInKg} so that
+     * {@code noPerUnit} (packets-per-bag) is included in the calculation.
      *
-     * @param type        The type of calculation (kgs, PERCENTAGE, or other)
-     * @param quantity    The quantity value
-     * @param bagWeight   The bag weight
-     * @param totalAmount The total amount for percentage calculation
+     * @param type               The type of calculation (kgs, PERCENTAGE, or other)
+     * @param quantity           The quantity value (in bags)
+     * @param productBagMapping  The product bag mapping (supplies bagWeight + noPerUnit)
+     * @param totalAmount        The total amount (in KG) for percentage calculation
      * @return Calculated BigDecimal value
      */
-    public BigDecimal calculateValueByType(String type, BigDecimal quantity, Double bagWeight, BigDecimal totalAmount) {
-        double bw = bagWeight != null ? bagWeight : 1.0;
+    public BigDecimal calculateValueByType(String type, BigDecimal quantity, ProductBagMapping productBagMapping, BigDecimal totalAmount) {
+        BigDecimal bw = productBagMapping.getBagWeight() != null ? BigDecimal.valueOf(productBagMapping.getBagWeight()) : null;
         if (type.equalsIgnoreCase(TYPE_KGS)) {
-            return quantity.multiply(BigDecimal.valueOf(bw));
+            return salesSaudaHelper.getWeightInKg(quantity, bw, productBagMapping.getNoPerUnit());
         } else if (type.equalsIgnoreCase(TYPE_PERCENTAGE)) {
             if (totalAmount.compareTo(BigDecimal.ZERO) == 0) {
                 return BigDecimal.ZERO;
             }
-            return quantity.multiply(BigDecimal.valueOf(bw))
+            return salesSaudaHelper.getWeightInKg(quantity, bw, productBagMapping.getNoPerUnit())
                     .divide(totalAmount, 3, RoundingMode.DOWN)
                     .multiply(BigDecimal.valueOf(100));
         }
@@ -270,23 +276,25 @@ public class ProductionReportHelper {
     }
 
     /**
-     * Calculates adjustment value based on type
+     * Calculates adjustment value based on type.
+     * KG weight is derived via {@link SalesSaudaHelper#getWeightInKg} so that
+     * {@code noPerUnit} (packets-per-bag) is included in the calculation.
      *
-     * @param type            The type of calculation
-     * @param quantity        The quantity value
-     * @param bagWeight       The bag weight
-     * @param totalAdjustment The total adjustment for percentage calculation
+     * @param type             The type of calculation
+     * @param quantity         The quantity value (in bags)
+     * @param productBagMapping The product bag mapping (supplies bagWeight + noPerUnit)
+     * @param totalAdjustment  The total adjustment (in KG) for percentage calculation
      * @return Calculated BigDecimal value
      */
-    public BigDecimal calculateAdjustmentValue(String type, BigDecimal quantity, Double bagWeight, BigDecimal totalAdjustment) {
-        double bw = bagWeight != null ? bagWeight : 1.0;
+    public BigDecimal calculateAdjustmentValue(String type, BigDecimal quantity, ProductBagMapping productBagMapping, BigDecimal totalAdjustment) {
+        BigDecimal bw = productBagMapping.getBagWeight() != null ? BigDecimal.valueOf(productBagMapping.getBagWeight()) : null;
         if (type.equalsIgnoreCase(TYPE_KGS)) {
-            return quantity.multiply(BigDecimal.valueOf(bw));
+            return salesSaudaHelper.getWeightInKg(quantity, bw, productBagMapping.getNoPerUnit());
         } else if (type.equalsIgnoreCase(TYPE_PERCENTAGE)) {
             if (totalAdjustment.compareTo(BigDecimal.ZERO) == 0) {
                 return quantity;
             }
-            return quantity.multiply(BigDecimal.valueOf(bw))
+            return salesSaudaHelper.getWeightInKg(quantity, bw, productBagMapping.getNoPerUnit())
                     .divide(totalAdjustment, 3, RoundingMode.DOWN)
                     .multiply(BigDecimal.valueOf(100));
         }
@@ -307,15 +315,15 @@ public class ProductionReportHelper {
         if (quantity == null) {
             return DEFAULT_VALUE;
         }
-        double bw = productBagMapping.getBagWeight() != null ? productBagMapping.getBagWeight() : 1.0;
+        BigDecimal bw = productBagMapping.getBagWeight() != null ? BigDecimal.valueOf(productBagMapping.getBagWeight()) : null;
         if (type.equalsIgnoreCase(TYPE_KGS)) {
-            return String.valueOf(quantity.multiply(BigDecimal.valueOf(bw)));
+            return String.valueOf(salesSaudaHelper.getWeightInKg(quantity, bw, productBagMapping.getNoPerUnit()));
         } else if (type.equalsIgnoreCase(TYPE_PERCENTAGE)) {
             BigDecimal totalAmount = totalAmountSupplier.get();
             if (totalAmount.compareTo(BigDecimal.ZERO) == 0) {
                 return "0";
             }
-            return String.valueOf(quantity.multiply(BigDecimal.valueOf(bw))
+            return String.valueOf(salesSaudaHelper.getWeightInKg(quantity, bw, productBagMapping.getNoPerUnit())
                     .divide(totalAmount, 3, RoundingMode.DOWN)
                     .multiply(BigDecimal.valueOf(100)));
         }
@@ -336,17 +344,17 @@ public class ProductionReportHelper {
         if (quantity == null) {
             return DEFAULT_VALUE;
         }
-        double bw = productBagMapping.getBagWeight() != null ? productBagMapping.getBagWeight() : 1.0;
+        BigDecimal bw = productBagMapping.getBagWeight() != null ? BigDecimal.valueOf(productBagMapping.getBagWeight()) : null;
         if (type.equalsIgnoreCase(TYPE_KGS)) {
             return String.valueOf(com.upheadmanagment.millmitra.serializer.BigDecimalFormat.format(
-                    quantity.multiply(BigDecimal.valueOf(bw))));
+                    salesSaudaHelper.getWeightInKg(quantity, bw, productBagMapping.getNoPerUnit())));
         } else if (type.equalsIgnoreCase(TYPE_PERCENTAGE)) {
             BigDecimal totalAmount = totalAmountSupplier.get();
             if (totalAmount.compareTo(BigDecimal.ZERO) == 0) {
                 return String.valueOf(com.upheadmanagment.millmitra.serializer.BigDecimalFormat.format(quantity));
             }
             return String.valueOf(com.upheadmanagment.millmitra.serializer.BigDecimalFormat.format(
-                    quantity.multiply(BigDecimal.valueOf(bw))
+                    salesSaudaHelper.getWeightInKg(quantity, bw, productBagMapping.getNoPerUnit())
                             .divide(totalAmount, 3, RoundingMode.DOWN)
                             .multiply(BigDecimal.valueOf(100))));
         }
@@ -404,7 +412,7 @@ public class ProductionReportHelper {
                         .findByShiftIdAndProductAndProductionLineAndDeletedFalse(shiftId, productBagMapping, productionLine)
                         .orElse(Adjustment.builder().quantity(BigDecimal.ZERO).build());
                 total.add(calculateAdjustmentValue(type, adjustment.getQuantity(),
-                        productBagMapping.getBagWeight(), totalAdjustment));
+                        productBagMapping, totalAdjustment));
             });
 
             adjustmentInfo.add(FooterInformation.builder()
@@ -431,7 +439,10 @@ public class ProductionReportHelper {
                 .collect(Collectors.toSet());
         BigDecimal totalAdjustment = adjustmentRepo.findAllByShiftIdAndDeletedFalse(shiftId).stream()
                 .filter(a -> a.getProduct() != null && productIds.contains(a.getProduct().getId()) && a.getQuantity() != null)
-                .map(Adjustment::getQuantity)
+                .map(a -> {
+                    BigDecimal bgBD = a.getProduct().getBagWeight() != null ? BigDecimal.valueOf(a.getProduct().getBagWeight()) : null;
+                    return salesSaudaHelper.getWeightInKg(a.getQuantity(), bgBD, a.getProduct().getNoPerUnit());
+                })
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
         return buildAdjustmentInformation(productBagMappings, productionLines, shiftId, type, totalAdjustment);
     }
@@ -594,7 +605,10 @@ public class ProductionReportHelper {
         BigDecimal totalAdjustment = adjustmentRepo.findAllByShiftIdAndDeletedFalse(shiftId).stream()
                 .filter(a -> productIds.contains(a.getProduct().getId()))
                 .filter(a -> Objects.nonNull(a.getQuantity()))
-                .map(a -> a.getQuantity().multiply(BigDecimal.valueOf(a.getProduct().getBagWeight())))
+                .map(a -> {
+                    BigDecimal bgBD = a.getProduct().getBagWeight() != null ? BigDecimal.valueOf(a.getProduct().getBagWeight()) : null;
+                    return salesSaudaHelper.getWeightInKg(a.getQuantity(), bgBD, a.getProduct().getNoPerUnit());
+                })
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
 
         ShiftReportDTO adjustmentBodyRow = new ShiftReportDTO();
@@ -608,7 +622,7 @@ public class ProductionReportHelper {
                         .findByShiftIdAndProductAndProductionLineAndDeletedFalse(shiftId, productBagMapping, productionLine)
                         .orElse(Adjustment.builder().quantity(BigDecimal.ZERO).build());
                 adjustmentInfo.add(String.valueOf(calculateAdjustmentValue(
-                        type, adjustment.getQuantity(), productBagMapping.getBagWeight(), totalAdjustment)));
+                        type, adjustment.getQuantity(), productBagMapping, totalAdjustment)));
             });
             productDetails.add(ProductDetailsDTO.builder()
                     .products(useLocalizedWeight
