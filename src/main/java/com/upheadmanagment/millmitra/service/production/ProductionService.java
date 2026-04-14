@@ -718,7 +718,7 @@ public class ProductionService {
         tableDTO.setSmallPacking(List.of());
         tableDTO.setShootingReport(reportHelper.getGlobalShootingReportWithMills(shiftId, millIds));
         tableDTO.setReprocessing(reportHelper.getGlobalReprocessing(shiftId));
-        tableDTO.setQualityCheckInformation(reportHelper.getGlobalQualityCheckInformation(referenceId));
+        tableDTO.setQualityCheckInformation(reportHelper.getGlobalQualityCheckInformation(referenceId, shiftId, productBagMappings));
 
         return tableDTO;
     }
