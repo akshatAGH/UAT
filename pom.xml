@@ -253,6 +253,15 @@
         </dependency>
 
         <!-- ============================================ -->
+        <!-- SSH TUNNEL (JSch)                            -->
+        <!-- ============================================ -->
+        <dependency>
+            <groupId>com.github.mwiede</groupId>
+            <artifactId>jsch</artifactId>
+            <version>0.2.17</version>
+        </dependency>
+
+        <!-- ============================================ -->
         <!-- AWS S3 SDK DEPENDENCIES                      -->
         <!-- ============================================ -->
 
