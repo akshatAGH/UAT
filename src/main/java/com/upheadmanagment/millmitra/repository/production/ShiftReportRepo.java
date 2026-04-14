@@ -9,7 +9,6 @@ package com.upheadmanagment.millmitra.repository.production;
 import com.upheadmanagment.millmitra.entity.production.ShiftReport;
 import com.upheadmanagment.millmitra.entity.settings.ProductBagMapping;
 import com.upheadmanagment.millmitra.entity.settings.production.ProductionLine;
-import com.upheadmanagment.millmitra.entity.settings.production.ShiftProperties;
 import com.upheadmanagment.millmitra.entity.settings.production.TimeFormat;
 import com.upheadmanagment.millmitra.enums.production.Shift;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -17,12 +16,12 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
 @Repository
 public interface ShiftReportRepo extends JpaRepository<ShiftReport, Long> {
-    Optional<ShiftReport> findByShiftPropertiesAndDeletedFalse(ShiftProperties shiftProperties);
 
     Optional<ShiftReport> findByProductAndProductionLineAndTimeFormatAndShiftIdAndDeletedFalseAndChakkiTrue(ProductBagMapping product, ProductionLine productionLine, TimeFormat timeFormat, String shiftId);
 
@@ -53,6 +52,15 @@ public interface ShiftReportRepo extends JpaRepository<ShiftReport, Long> {
     );
 
     boolean existsByProductAndShiftIdAndDeletedFalse(ProductBagMapping productBagMapping, String shiftId);
+
+    @Query("""
+                SELECT sr
+                FROM ShiftReport sr
+                WHERE sr.createdAt between :createdAtAfter and :createdAtBefore
+                  AND sr.deleted = false
+            """)
+    List<ShiftReport> findAllByCreatedAtBetweenAndDeletedFalse(
+            @Param("createdAtAfter") LocalDateTime createdAtAfter, @Param("createdAtBefore") LocalDateTime createdAtBefore);
 }
 
 

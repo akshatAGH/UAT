@@ -8,10 +8,12 @@ package com.upheadmanagment.millmitra.repository.inward;
 
 import com.upheadmanagment.millmitra.entity.inward.InboundDetails;
 import com.upheadmanagment.millmitra.repository.helper.InboundInfoWithClaim;
+import jakarta.persistence.LockModeType;
 import jakarta.transaction.Transactional;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -24,12 +26,6 @@ import java.util.Optional;
 
 @Repository
 public interface InboundDetailsRepo extends JpaRepository<InboundDetails, Long> {
-
-    interface SaudaDeliveredWeightInfo {
-        Long getSaudaId();
-
-        BigDecimal getDeliveredWeight();
-    }
 
     @Query(value = """
                 SELECT new com.upheadmanagment.millmitra.repository.helper.InboundInfoWithClaim(
@@ -148,6 +144,10 @@ public interface InboundDetailsRepo extends JpaRepository<InboundDetails, Long> 
     @Query(value = "update InboundDetails set totalClaimCount = totalClaimCount - 1 where id = :id")
     void claimUpdate(Long id);
 
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT b FROM InboundDetails b WHERE b.id = :id")
+    Optional<InboundDetails> findByIdForUpdate(@Param("id") Long id);
+
     List<InboundDetails> findAllByInitialQualityCheckReportIdIsNotNullAndCreatedAtBetweenAndDeletedFalse(LocalDateTime createdAtAfter, LocalDateTime createdAtBefore);
 
     List<InboundDetails> findAllByIntermediateQualityCheckReportIdIsNotNullAndCreatedAtBetweenAndDeletedFalse(LocalDateTime createdAtAfter, LocalDateTime createdAtBefore);
@@ -182,7 +182,6 @@ public interface InboundDetailsRepo extends JpaRepository<InboundDetails, Long> 
             @Param("endDate") LocalDateTime endDate,
             @Param("millIds") String millIds
     );
-
 
     @Query(
             value = "SELECT * FROM inbound_details b " +
@@ -255,7 +254,7 @@ public interface InboundDetailsRepo extends JpaRepository<InboundDetails, Long> 
             @Param("fromDate") LocalDateTime fromDate,
             @Param("toDate") LocalDateTime toDate,
             @Param("millIds") String millIds);
-    
+
     @Query(value = """
             SELECT * FROM inbound_details b
             WHERE b.id = (
@@ -318,10 +317,10 @@ public interface InboundDetailsRepo extends JpaRepository<InboundDetails, Long> 
     /**
      * Find the InboundDetails record that holds the highest (latest) invoice number
      * within the given financial-year window.
-     *
+     * <p>
      * The invoice numbers follow the fixed-width format SAP/NW/PA{YY}/{NNNN}, so a
      * plain DESC sort on the varchar column correctly returns the highest sequence.
-     *
+     * <p>
      * Uses payment_completion_time so that payments are always attributed to the
      * correct financial year regardless of when the gate-pass was created.
      */
@@ -363,4 +362,10 @@ public interface InboundDetailsRepo extends JpaRepository<InboundDetails, Long> 
             group by b.saudaId
             """)
     List<SaudaDeliveredWeightInfo> sumDeliveredWeightBySaudaIds(@Param("saudaIds") List<Long> saudaIds);
+
+    interface SaudaDeliveredWeightInfo {
+        Long getSaudaId();
+
+        BigDecimal getDeliveredWeight();
+    }
 }
