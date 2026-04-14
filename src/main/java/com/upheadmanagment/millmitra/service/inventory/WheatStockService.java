@@ -514,7 +514,8 @@ public class WheatStockService extends BaseService {
                 .toList();
         if (shiftIds.isEmpty()) return BigDecimal.ZERO;
 
-        BigDecimal regular = totalShiftReportRepo.findAllByShiftIdInAndDeletedFalse(shiftIds).stream()
+//        BigDecimal regular = totalShiftReportRepo.findAllByShiftIdInAndDeletedFalse(shiftIds).stream()
+        BigDecimal regular = totalShiftReportRepo.findAllByCreatedAtBetweenAndDeletedFalse(from.atStartOfDay(), to.atTime(23, 59, 59)).stream()
                 .filter(e -> Objects.nonNull(e.getQuantity()) && e.getProduct() != null)
                 .map(e -> {
                     BigDecimal bw = e.getProduct().getBagWeight() != null
@@ -523,7 +524,8 @@ public class WheatStockService extends BaseService {
                 })
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
 
-        BigDecimal smallPacking = smallPackingTotalShiftReportRepo.findAllByShiftIdInAndDeletedFalse(shiftIds).stream()
+//        BigDecimal smallPacking = smallPackingTotalShiftReportRepo.findAllByShiftIdInAndDeletedFalse(shiftIds).stream()
+        BigDecimal smallPacking = smallPackingTotalShiftReportRepo.findAllByCreatedAtBetweenAndDeletedFalse(from.atStartOfDay(), to.atTime(23, 59, 59)).stream()
                 .filter(e -> Objects.nonNull(e.getQuantity()) && e.getProduct() != null)
                 .map(e -> {
                     BigDecimal bw = e.getProduct().getBagWeight() != null
