@@ -255,13 +255,14 @@ public class ProductionReportHelper {
      * @return Calculated BigDecimal value
      */
     public BigDecimal calculateValueByType(String type, BigDecimal quantity, Double bagWeight, BigDecimal totalAmount) {
+        double bw = bagWeight != null ? bagWeight : 1.0;
         if (type.equalsIgnoreCase(TYPE_KGS)) {
-            return quantity.multiply(BigDecimal.valueOf(bagWeight));
+            return quantity.multiply(BigDecimal.valueOf(bw));
         } else if (type.equalsIgnoreCase(TYPE_PERCENTAGE)) {
             if (totalAmount.compareTo(BigDecimal.ZERO) == 0) {
                 return BigDecimal.ZERO;
             }
-            return quantity.multiply(BigDecimal.valueOf(bagWeight))
+            return quantity.multiply(BigDecimal.valueOf(bw))
                     .divide(totalAmount, 3, RoundingMode.DOWN)
                     .multiply(BigDecimal.valueOf(100));
         }
@@ -278,13 +279,14 @@ public class ProductionReportHelper {
      * @return Calculated BigDecimal value
      */
     public BigDecimal calculateAdjustmentValue(String type, BigDecimal quantity, Double bagWeight, BigDecimal totalAdjustment) {
+        double bw = bagWeight != null ? bagWeight : 1.0;
         if (type.equalsIgnoreCase(TYPE_KGS)) {
-            return quantity.multiply(BigDecimal.valueOf(bagWeight));
+            return quantity.multiply(BigDecimal.valueOf(bw));
         } else if (type.equalsIgnoreCase(TYPE_PERCENTAGE)) {
             if (totalAdjustment.compareTo(BigDecimal.ZERO) == 0) {
                 return quantity;
             }
-            return quantity.multiply(BigDecimal.valueOf(bagWeight))
+            return quantity.multiply(BigDecimal.valueOf(bw))
                     .divide(totalAdjustment, 3, RoundingMode.DOWN)
                     .multiply(BigDecimal.valueOf(100));
         }
@@ -305,14 +307,15 @@ public class ProductionReportHelper {
         if (quantity == null) {
             return DEFAULT_VALUE;
         }
+        double bw = productBagMapping.getBagWeight() != null ? productBagMapping.getBagWeight() : 1.0;
         if (type.equalsIgnoreCase(TYPE_KGS)) {
-            return String.valueOf(quantity.multiply(BigDecimal.valueOf(productBagMapping.getBagWeight())));
+            return String.valueOf(quantity.multiply(BigDecimal.valueOf(bw)));
         } else if (type.equalsIgnoreCase(TYPE_PERCENTAGE)) {
             BigDecimal totalAmount = totalAmountSupplier.get();
             if (totalAmount.compareTo(BigDecimal.ZERO) == 0) {
                 return "0";
             }
-            return String.valueOf(quantity.multiply(BigDecimal.valueOf(productBagMapping.getBagWeight()))
+            return String.valueOf(quantity.multiply(BigDecimal.valueOf(bw))
                     .divide(totalAmount, 3, RoundingMode.DOWN)
                     .multiply(BigDecimal.valueOf(100)));
         }
@@ -333,16 +336,17 @@ public class ProductionReportHelper {
         if (quantity == null) {
             return DEFAULT_VALUE;
         }
+        double bw = productBagMapping.getBagWeight() != null ? productBagMapping.getBagWeight() : 1.0;
         if (type.equalsIgnoreCase(TYPE_KGS)) {
             return String.valueOf(com.upheadmanagment.millmitra.serializer.BigDecimalFormat.format(
-                    quantity.multiply(BigDecimal.valueOf(productBagMapping.getBagWeight()))));
+                    quantity.multiply(BigDecimal.valueOf(bw))));
         } else if (type.equalsIgnoreCase(TYPE_PERCENTAGE)) {
             BigDecimal totalAmount = totalAmountSupplier.get();
             if (totalAmount.compareTo(BigDecimal.ZERO) == 0) {
                 return String.valueOf(com.upheadmanagment.millmitra.serializer.BigDecimalFormat.format(quantity));
             }
             return String.valueOf(com.upheadmanagment.millmitra.serializer.BigDecimalFormat.format(
-                    quantity.multiply(BigDecimal.valueOf(productBagMapping.getBagWeight()))
+                    quantity.multiply(BigDecimal.valueOf(bw))
                             .divide(totalAmount, 3, RoundingMode.DOWN)
                             .multiply(BigDecimal.valueOf(100))));
         }
@@ -378,7 +382,7 @@ public class ProductionReportHelper {
         return DateTimeFormatter.ofPattern(DISPLAY_FORMAT);
     }
 
-    // ==================== GLOBAL METHODS FOR EXTRA FIELDS (Shift Independent) ====================
+// ==================== GLOBAL METHODS FOR EXTRA FIELDS (Shift Independent) ====================
 
     /**
      * Builds adjustment footer rows for a shift.
@@ -426,7 +430,7 @@ public class ProductionReportHelper {
                 .map(ProductBagMapping::getId)
                 .collect(Collectors.toSet());
         BigDecimal totalAdjustment = adjustmentRepo.findAllByShiftIdAndDeletedFalse(shiftId).stream()
-                .filter(a -> productIds.contains(a.getProduct().getId()))
+                .filter(a -> a.getProduct() != null && productIds.contains(a.getProduct().getId()) && a.getQuantity() != null)
                 .map(Adjustment::getQuantity)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
         return buildAdjustmentInformation(productBagMappings, productionLines, shiftId, type, totalAdjustment);

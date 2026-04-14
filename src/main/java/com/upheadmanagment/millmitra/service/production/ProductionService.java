@@ -593,7 +593,7 @@ public class ProductionService {
     private BigDecimal calculateTotalForTimeFormat(TimeFormat timeFormat, String shiftId, List<ProductionLine> productionLines) {
         return shiftReportRepo.findAllByTimeFormatAndShiftIdAndProductionLineInAndDeletedFalse(timeFormat, shiftId, productionLines).stream()
                 .filter(e -> Objects.nonNull(e.getQuantity()))
-                .map(e -> e.getQuantity().multiply(BigDecimal.valueOf(e.getProduct().getBagWeight())))
+                .map(e -> e.getQuantity().multiply(BigDecimal.valueOf(Objects.requireNonNullElse(e.getProduct().getBagWeight(), 1.0))))
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
     }
 
@@ -603,7 +603,7 @@ public class ProductionService {
     private BigDecimal calculateTotalAmountForShift(String shiftId, Shift shift, List<ProductionLine> productionLines) {
         return totalShiftReportRepo.findAllByShiftIdAndShiftAndProductionLineInAndDeletedFalse(shiftId, shift, productionLines).stream()
                 .filter(e -> Objects.nonNull(e.getQuantity()))
-                .map(e -> e.getQuantity().multiply(BigDecimal.valueOf(e.getProduct().getBagWeight())))
+                .map(e -> e.getQuantity().multiply(BigDecimal.valueOf(Objects.requireNonNullElse(e.getProduct().getBagWeight(), 1.0))))
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
     }
 
@@ -687,7 +687,7 @@ public class ProductionService {
                     reportInformation.add(reportHelper.formatReportValue(report.getQuantity(), type, productBagMapping,
                             () -> shiftReportRepo.findAllByShiftProperties_ShiftAndShiftIdAndProductionLineInAndDeletedFalse(shift, shiftId, productionLines).stream()
                                     .filter(e -> Objects.nonNull(e.getQuantity()))
-                                    .map(e -> e.getQuantity().multiply(BigDecimal.valueOf(e.getProduct().getBagWeight())))
+                                    .map(e -> e.getQuantity().multiply(BigDecimal.valueOf(Objects.requireNonNullElse(e.getProduct().getBagWeight(), 1.0))))
                                     .reduce(BigDecimal.ZERO, BigDecimal::add)));
                 });
                 productDetails.add(ProductDetailsDTO.builder()
@@ -705,7 +705,7 @@ public class ProductionService {
         // Footer
         BigDecimal totalAmount = totalShiftReportRepo.findAllByShiftIdAndDeletedFalse(shiftId).stream()
                 .filter(e -> Objects.nonNull(e.getQuantity()))
-                .map(e -> e.getQuantity().multiply(BigDecimal.valueOf(e.getProduct().getBagWeight())))
+                .map(e -> e.getQuantity().multiply(BigDecimal.valueOf(Objects.requireNonNullElse(e.getProduct().getBagWeight(), 1.0))))
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
         tableDTO.setFooterInformation(buildTotalFooterInformation(productBagMappings, productionLines, shiftId, type, totalAmount));
 
