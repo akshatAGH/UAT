@@ -6,6 +6,11 @@ target/
 *.log
 var/
 
+# ─── SSH Tunnel sensitive config ────────────────────────────────────────────
+# Keep *.example files; ignore the real credentials file
+src/main/resources/application-ssh.properties
+src/main/resources/ssh/
+
 ### STS ###
 .apt_generated
 .classpath
