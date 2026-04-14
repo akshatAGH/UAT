@@ -333,17 +333,18 @@ public class SmallPackingService extends BaseService {
                     productLineIds.add(productionLine.getId());
                     SmallPackingShiftReport report = smallPackingShiftReportRepo.findByProductAndProductionLineAndTimeFormatAndShiftIdAndDeletedFalse(productBagMapping, productionLine, timeFrame, shiftIdLog.getShiftId()).orElse(SmallPackingShiftReport.builder().build());
                     if (report.getQuantity() != null) {
+                        double bw = productBagMapping.getBagWeight() != null ? productBagMapping.getBagWeight() : 1.0;
                         if (reportHelper.isTypeKgs(type)) {
-                            reportInformation.add(String.valueOf(BigDecimalFormat.format(report.getQuantity().multiply(BigDecimal.valueOf(productBagMapping.getBagWeight())))));
+                            reportInformation.add(String.valueOf(BigDecimalFormat.format(report.getQuantity().multiply(BigDecimal.valueOf(bw)))));
                         } else if (reportHelper.isTypePercentage(type)) {
                             BigDecimal totalAmount = smallPackingShiftReportRepo.findAllByTimeFormatAndShiftIdAndProductionLineInAndDeletedFalse(timeFrame, shiftIdLog.getShiftId(), productionLines).stream()
-                                    .filter(e -> Objects.nonNull(e.getQuantity()))
-                                    .map(e -> e.getQuantity().multiply(BigDecimal.valueOf(e.getProduct().getBagWeight())))
+                                    .filter(e -> Objects.nonNull(e.getQuantity()) && e.getProduct() != null && e.getProduct().getBagWeight() != null)
+                                    .map(e -> e.getQuantity().multiply(BigDecimal.valueOf(Objects.requireNonNullElse(e.getProduct().getBagWeight(), 1.0))))
                                     .reduce(BigDecimal.ZERO, BigDecimal::add);
                             if (totalAmount.compareTo(BigDecimal.ZERO) == 0) {
                                 reportInformation.add(String.valueOf(0));
                             } else {
-                                reportInformation.add(String.valueOf(BigDecimalFormat.format(report.getQuantity().multiply(BigDecimal.valueOf(productBagMapping.getBagWeight()))
+                                reportInformation.add(String.valueOf(BigDecimalFormat.format(report.getQuantity().multiply(BigDecimal.valueOf(bw))
                                         .divide(totalAmount, 3, RoundingMode.DOWN).multiply(BigDecimal.valueOf(100)))));
                             }
                         } else {
@@ -492,7 +493,7 @@ public class SmallPackingService extends BaseService {
         Set<Long> headerProductIds = productBagMappings.stream().map(ProductBagMapping::getId).collect(Collectors.toSet());
         BigDecimal productionTotal = smallPackingTotalShiftReportRepo.findAllByShiftIdAndDeletedFalse(shiftId).stream()
                 .filter(e -> Objects.nonNull(e.getQuantity()) && headerProductIds.contains(e.getProduct().getId()))
-                .map(e -> e.getQuantity().multiply(BigDecimal.valueOf(e.getProduct().getBagWeight())))
+                .map(e -> e.getQuantity().multiply(BigDecimal.valueOf(Objects.requireNonNullElse(e.getProduct().getBagWeight(), 1.0))))
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
         BigDecimal adjustmentTotal = adjustmentRepo.findAllByShiftIdAndDeletedFalse(shiftId).stream()
                 .filter(a -> headerProductIds.contains(a.getProduct().getId()) && Objects.nonNull(a.getQuantity()))
@@ -619,8 +620,8 @@ public class SmallPackingService extends BaseService {
      */
     private BigDecimal calculateTotalAmountForShift(String shiftId, Shift shift, List<ProductionLine> productionLines) {
         return smallPackingTotalShiftReportRepo.findAllByShiftIdAndShiftAndProductionLineInAndDeletedFalse(shiftId, shift, productionLines).stream()
-                .filter(e -> Objects.nonNull(e.getQuantity()))
-                .map(e -> e.getQuantity().multiply(BigDecimal.valueOf(e.getProduct().getBagWeight())))
+                .filter(e -> Objects.nonNull(e.getQuantity()) && e.getProduct() != null)
+                .map(e -> e.getQuantity().multiply(BigDecimal.valueOf(Objects.requireNonNullElse(e.getProduct().getBagWeight(), 1.0))))
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
     }
 
@@ -629,8 +630,8 @@ public class SmallPackingService extends BaseService {
      */
     private BigDecimal calculateTotalAmountForShiftByShift(Shift shift, String shiftId, List<ProductionLine> productionLines) {
         return smallPackingShiftReportRepo.findAllByShiftProperties_ShiftAndShiftIdAndProductionLineInAndDeletedFalse(shift, shiftId, productionLines).stream()
-                .filter(e -> Objects.nonNull(e.getQuantity()))
-                .map(e -> e.getQuantity().multiply(BigDecimal.valueOf(e.getProduct().getBagWeight())))
+                .filter(e -> Objects.nonNull(e.getQuantity()) && e.getProduct() != null)
+                .map(e -> e.getQuantity().multiply(BigDecimal.valueOf(Objects.requireNonNullElse(e.getProduct().getBagWeight(), 1.0))))
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
     }
 
