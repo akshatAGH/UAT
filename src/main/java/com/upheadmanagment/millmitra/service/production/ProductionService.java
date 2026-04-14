@@ -1057,7 +1057,8 @@ public class ProductionService {
         this.stockUpdate(productBagMapping, totalShiftReport.getQuantity(), shiftIdLog);
 
         // Feature: Auto-deduct wheat consumed from wheat stock inventory
-        BigDecimal deltaKg = salesSaudaHelper.getWeightInKg(quantity, BigDecimal.valueOf(productBagMapping.getBagWeight()), productBagMapping.getNoPerUnit());
+        BigDecimal bwUpdate = productBagMapping.getBagWeight() != null ? BigDecimal.valueOf(productBagMapping.getBagWeight()) : null;
+        BigDecimal deltaKg = salesSaudaHelper.getWeightInKg(quantity, bwUpdate, productBagMapping.getNoPerUnit());
         wheatStockService.updateWheatConsumption(shiftId, shiftIdLog.getStartTime().toLocalDate(), deltaKg);
     }
 
@@ -1085,7 +1086,8 @@ public class ProductionService {
             totalShiftReportRepo.save(totalShiftReport.get());
 
             // Feature: Restore wheat consumption on production correction
-            BigDecimal deltaKg = salesSaudaHelper.getWeightInKg(quantity, BigDecimal.valueOf(productBagMapping.getBagWeight()), productBagMapping.getNoPerUnit());
+            BigDecimal bwReduce = productBagMapping.getBagWeight() != null ? BigDecimal.valueOf(productBagMapping.getBagWeight()) : null;
+            BigDecimal deltaKg = salesSaudaHelper.getWeightInKg(quantity, bwReduce, productBagMapping.getNoPerUnit());
             wheatStockService.reduceWheatConsumption(shiftId, deltaKg);
         }
     }
