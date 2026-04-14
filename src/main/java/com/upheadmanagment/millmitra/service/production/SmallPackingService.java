@@ -55,7 +55,6 @@ public class SmallPackingService extends BaseService {
 
     @Autowired
     private ProductionReportHelper reportHelper;
-
     @Autowired
     private ProductBagMappingRepo productBagMappingRepo;
     @Autowired
@@ -66,8 +65,6 @@ public class SmallPackingService extends BaseService {
     private ShiftPropertiesRepo shiftPropertiesRepo;
     @Autowired
     private ModelMapper modelMapper;
-    @Autowired
-    private UserAuthProvider userAuthProvider;
     @Autowired
     private SmallPackingShiftReportRepo smallPackingShiftReportRepo;
     @Autowired
@@ -83,13 +80,7 @@ public class SmallPackingService extends BaseService {
     @Autowired
     private MassagesUtil massagesUtil;
     @Autowired
-    private ReprocessingRepo reprocessingRepo;
-    @Autowired
     private AdjustmentRepo adjustmentRepo;
-    @Autowired
-    private ShootingRepo shootingRepo;
-    @Autowired
-    private ShootingService shootingService;
     @Autowired
     private ShiftIdLogRepo shiftIdLogRepo;
     @Autowired
