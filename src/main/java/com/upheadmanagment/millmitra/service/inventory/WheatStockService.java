@@ -26,10 +26,7 @@ import com.upheadmanagment.millmitra.repository.inventory.StockStatementRepo;
 import com.upheadmanagment.millmitra.repository.inventory.WheatProductionConsumptionRepo;
 import com.upheadmanagment.millmitra.repository.inventory.WheatStockRepo;
 import com.upheadmanagment.millmitra.repository.inward.UnloadingReportRepo;
-import com.upheadmanagment.millmitra.repository.production.ReprocessingRepo;
-import com.upheadmanagment.millmitra.repository.production.ShiftIdLogRepo;
-import com.upheadmanagment.millmitra.repository.production.SmallPackingTotalShiftReportRepo;
-import com.upheadmanagment.millmitra.repository.production.TotalShiftReportRepo;
+import com.upheadmanagment.millmitra.repository.production.*;
 import com.upheadmanagment.millmitra.repository.setting.ProductBagMappingRepo;
 import com.upheadmanagment.millmitra.service.BaseService;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
@@ -89,6 +86,8 @@ public class WheatStockService extends BaseService {
     @Lazy
     @Autowired
     private SalesSaudaHelper salesSaudaHelper;
+    @Autowired
+    private ShiftReportRepo shiftReportRepo;
 
 
     public BigDecimal getOpeningStock() {
@@ -515,7 +514,7 @@ public class WheatStockService extends BaseService {
         if (shiftIds.isEmpty()) return BigDecimal.ZERO;
 
 //        BigDecimal regular = totalShiftReportRepo.findAllByShiftIdInAndDeletedFalse(shiftIds).stream()
-        BigDecimal regular = totalShiftReportRepo.findAllByCreatedAtBetweenAndDeletedFalse(from.atStartOfDay(), to.atTime(23, 59, 59)).stream()
+        BigDecimal regular = shiftReportRepo.findAllByCreatedAtBetweenAndDeletedFalse(from.atStartOfDay(), to.atTime(23, 59, 59)).stream()
                 .filter(e -> Objects.nonNull(e.getQuantity()) && e.getProduct() != null)
                 .map(e -> {
                     BigDecimal bw = e.getProduct().getBagWeight() != null
