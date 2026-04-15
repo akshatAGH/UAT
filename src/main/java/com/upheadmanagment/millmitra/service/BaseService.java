@@ -2064,6 +2064,10 @@ public class BaseService {
      */
     protected RepackagingDTO mapToDTO(Repackaging entity) {
         RepackagingDTO dto = modelMapper.map(entity, RepackagingDTO.class);
+        dto.setMainProductQuantity(Objects.requireNonNullElse(entity.getMainProductQuantity(), entity.getQuantity()));
+        dto.setRepackagedQuantity(Objects.requireNonNullElse(entity.getRepackagedQuantity(), entity.getQuantity()));
+        dto.setInventoryAdjustment(Objects.requireNonNullElse(entity.getInventoryAdjustment(), BigDecimal.ZERO));
+        dto.setQuantity(Objects.requireNonNullElse(dto.getRepackagedQuantity(), entity.getQuantity()));
 
         if (entity.getOutsourceMainProduct() != null) {
             OutsourceMainProductDTO outsourceProductDTO = modelMapper.map(entity.getOutsourceMainProduct(), OutsourceMainProductDTO.class);

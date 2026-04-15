@@ -6,6 +6,7 @@
 
 package com.upheadmanagment.millmitra.service.challan;
 
+import com.upheadmanagment.millmitra.core.FeatureSource;
 import com.upheadmanagment.millmitra.dto.request_response.challan.ChallanItemDTO;
 import com.upheadmanagment.millmitra.dto.request_response.challan.DeliveryChallanDTO;
 import com.upheadmanagment.millmitra.dto.request_response.sauda.sales.PurchaseOrderInformationDTO;
@@ -21,8 +22,10 @@ import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.repository.challan.ChallanItemRepo;
 import com.upheadmanagment.millmitra.repository.challan.DeliveryChallanRepo;
 import com.upheadmanagment.millmitra.repository.sauda.sales.OpenSalesSaudaRepo;
+import com.upheadmanagment.millmitra.repository.setting.OutsourceMainProductRepo;
 import com.upheadmanagment.millmitra.serializer.BigDecimalFormat;
 import com.upheadmanagment.millmitra.service.BaseService;
+import com.upheadmanagment.millmitra.service.inventory.OutsourceProductStockService;
 import com.upheadmanagment.millmitra.utils.sauda.sales.SalesSaudaHelper;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
@@ -48,11 +51,15 @@ import java.util.stream.Collectors;
 @Service
 @RequiredArgsConstructor
 public class DeliveryChallanService extends BaseService {
+    private static final String FEATURE_OUTSOURCE_STOCK_LIFECYCLE = "feature.outsource_stock.lifecycle.enabled";
 
     private final DeliveryChallanRepo deliveryChallanRepo;
     private final ChallanItemRepo challanItemRepo;
     private final OpenSalesSaudaRepo openSalesSaudaRepo;
     private final SalesSaudaHelper salesSaudaHelper;
+    private final OutsourceProductStockService outsourceProductStockService;
+    private final OutsourceMainProductRepo outsourceMainProductRepo;
+    private final FeatureSource featureSource;
 
     @Transactional
     public DeliveryChallanDTO createChallan(DeliveryChallanDTO dto) {
@@ -142,6 +149,32 @@ public class DeliveryChallanService extends BaseService {
 
             challanItemRepo.saveAll(items);
 
+            if (featureSource.isEnabled(FEATURE_OUTSOURCE_STOCK_LIFECYCLE)) {
+                for (ChallanItem challanItem : items) {
+                    DirectSaudaProduct saudaProduct = existingProducts.get(challanItem.getSaudaItemId());
+                    if (saudaProduct == null) {
+                        saudaProduct = directSaudaProductRepo.findById(challanItem.getSaudaItemId()).orElse(null);
+                    }
+                    if (saudaProduct == null || saudaProduct.getOutsourceMainProductId() == null) {
+                        continue;
+                    }
+                    BigDecimal inwardQuantityInBags = Objects.requireNonNullElse(challanItem.getQuantityToDispatchInBags(), BigDecimal.ZERO);
+                    if (BigDecimal.ZERO.compareTo(inwardQuantityInBags) == 0) {
+                        continue;
+                    }
+                    try {
+                        outsourceProductStockService.updatePurchaseInward(
+                                saudaProduct.getOutsourceMainProductId(),
+                                inwardQuantityInBags,
+                                Objects.requireNonNullElse(savedChallan.getChallanDate(), LocalDateTime.now())
+                        );
+                    } catch (EntityNotFoundException e) {
+                        log.warn("Skipping outsource stock inward for saudaItemId={} due to missing outsource product: {}",
+                                challanItem.getSaudaItemId(), e.getMessage());
+                    }
+                }
+            }
+
             // ── Auto-mark DISPATCHED when total challan qty >= open sauda order qty ─
             if (isOpenSauda && poi != null) {
                 openSalesSaudaOpt.ifPresent(openSalesSauda -> {
@@ -195,6 +228,7 @@ public class DeliveryChallanService extends BaseService {
         DirectSaudaProduct dsp = DirectSaudaProduct.builder()
                 .purchaseOrderInformationId(poi)
                 .productId(itemDto.getProductId())
+                .outsourceMainProductId(itemDto.getOutsourceMainProductId())
                 .unitPricePerQuintal(itemDto.getUnitPrice())
                 .type(isBag ? "BAG" : "QUINTAL")
                 .productQuantityPerBag(qtyInBags)
@@ -256,6 +290,15 @@ public class DeliveryChallanService extends BaseService {
                 itemDTO.setUnitPrice(saudaProduct.getUnitPricePerQuintal());
                 itemDTO.setType(saudaProduct.getType());
                 itemDTO.setProductId(saudaProduct.getProductId());
+                itemDTO.setOutsourceMainProductId(saudaProduct.getOutsourceMainProductId());
+                if (saudaProduct.getOutsourceMainProductId() != null) {
+                    outsourceMainProductRepo.findByIdAndDeletedFalse(saudaProduct.getOutsourceMainProductId())
+                            .ifPresent(product -> {
+                                if (product.getProduct() != null) {
+                                    itemDTO.setOutsourceProductName(product.getProduct().getProductName() + " " + product.getBagWeight() + " KG");
+                                }
+                            });
+                }
                 // Try to find product bag mapping (including deleted ones as fallback)
                 productBagMappingRepo.findByIdAndDeletedFalse(saudaProduct.getProductId())
                         .or(() -> productBagMappingRepo.findById(saudaProduct.getProductId()))
@@ -361,7 +404,7 @@ public class DeliveryChallanService extends BaseService {
                 String mobileNumber = poi != null ? Objects.requireNonNullElse(poi.getMobileNumber(), "") : "";
                 String address = poi != null ? Objects.requireNonNullElse(poi.getAddress(), "") : "";
                 String deliveryType = poi != null && poi.getDeliveryType() != null ? poi.getDeliveryType().name() : "";
-                String poNumber = poi != null && poi.getPurchaseOrderNumber() != null ? String.valueOf(poi.getPurchaseOrderNumber()) : "";
+                String poNumber = poi != null && poi.getPurchaseOrderNumber() != null ? poi.getPurchaseOrderNumber() : "";
                 String challanDate = challan.getChallanDate() != null ? challan.getChallanDate().format(dateFmt) : "";
                 String saudaNumber = Objects.requireNonNullElse(challan.getSaudaNumber(), "");
                 String status = challan.getStatus() != null ? challan.getStatus().name() : "";

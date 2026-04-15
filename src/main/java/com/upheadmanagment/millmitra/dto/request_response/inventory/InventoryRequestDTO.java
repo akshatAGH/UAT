@@ -37,6 +37,12 @@ public class InventoryRequestDTO extends BaseDTO {
     @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
     private BigDecimal deliveryQuantity;
 
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
+    private BigDecimal usedQuantity;
+
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
+    private Long millId;
+
     @JsonInclude(JsonInclude.Include.NON_NULL)
     private BigDecimal partialDeliveryQuantity;
 

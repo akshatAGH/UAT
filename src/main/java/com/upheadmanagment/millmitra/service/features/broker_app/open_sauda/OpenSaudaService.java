@@ -152,6 +152,7 @@ public class OpenSaudaService extends BrokerAppBaseService {
 
                     DirectSaudaProduct directSaudaProduct = DirectSaudaProduct.builder()
                             .productId(product.id())
+                            .outsourceMainProductId(product.outsourceMainProductId())
                             .productQuantityPerQuintal(valuePerQuintal)
                             .productQuantityPerBag(valuePerBag)
                             .unitPricePerQuintal(Objects.requireNonNullElseGet(product.productUnitPrice(), () -> {
