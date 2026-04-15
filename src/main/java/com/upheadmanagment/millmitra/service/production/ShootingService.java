@@ -61,7 +61,7 @@ public class ShootingService extends BaseService {
     @Autowired
     private FeatureSource featureSource;
 
-    private static final String FEATURE_SHIFT_WISE_REPORT = "feature.shooting.shift_wise_report.enabled";
+    private static final String FEATURE_SHIFT_WISE_REPORT = "feature.shooting.shift_wise_shooting_report.enabled";
 
     /**
      * getShootingReport - Fetches shooting reports within a specified date range.

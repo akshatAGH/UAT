@@ -7,13 +7,17 @@
 package com.upheadmanagment.millmitra.entity.inward.qc;
 
 import com.upheadmanagment.millmitra.entity.BaseEntity;
+import com.upheadmanagment.millmitra.entity.helper.QCClaimDynamicInformation;
 import com.upheadmanagment.millmitra.enums.global.ResponseStatus;
+import com.upheadmanagment.millmitra.serializer.MapSerializerStringWithQCClaimDynamicInformation;
+import com.upheadmanagment.millmitra.serializer.MapSerializerStringWithQCDynamicField;
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.DynamicUpdate;
 import org.hibernate.envers.Audited;
 
 import java.math.BigDecimal;
+import java.util.Map;
 
 @EqualsAndHashCode(callSuper = true)
 @Entity
@@ -59,4 +63,8 @@ public class QCClaim extends BaseEntity {
     private ResponseStatus glutenClaimStatus;
     @Enumerated(EnumType.STRING)
     private ResponseStatus sedimentationValueClaimStatus;
+
+    @Column(columnDefinition = "LONGTEXT")
+    @Convert(converter = MapSerializerStringWithQCClaimDynamicInformation.class)
+    Map<String, QCClaimDynamicInformation> qcDynamicFields;
 }
