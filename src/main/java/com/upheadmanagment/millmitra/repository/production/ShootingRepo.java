@@ -1,5 +1,5 @@
 /*
- * Copyright (c) Uphead Management 2025.  All rights reserved.
+ * Copyright (c) Uphead Management 2026.  All rights reserved.
  * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
  * including photocopying, recording, or other electronic or mechanical methods.
  */
@@ -22,7 +22,8 @@ public interface ShootingRepo extends JpaRepository<Shooting, Long> {
 
 
     @Query(value = """
-            SELECT * FROM shooting s WHERE JSON_OVERLAPS( s.associated_mill_ids, cast(:millIds as JSON) )
+            SELECT * FROM shooting s WHERE (JSON_OVERLAPS( s.associated_mill_ids, cast(:millIds as JSON) )
+            OR s.associated_mill_ids IS NULL)
             AND s.deleted = 'false' AND s.shift_id = :shiftId
             """,
             nativeQuery = true
@@ -31,7 +32,8 @@ public interface ShootingRepo extends JpaRepository<Shooting, Long> {
                                                          @Param("millIds") String millIds);
 
     @Query(value = """
-            SELECT * FROM shooting s WHERE JSON_OVERLAPS( s.associated_mill_ids, cast(:millIds as JSON) )
+            SELECT * FROM shooting s WHERE (JSON_OVERLAPS( s.associated_mill_ids, cast(:millIds as JSON) )
+            OR s.associated_mill_ids IS NULL)
             AND s.deleted = 'false' AND s.shift_id = :shiftId
             """,
             nativeQuery = true
@@ -52,7 +54,8 @@ public interface ShootingRepo extends JpaRepository<Shooting, Long> {
     @Query(value = """
             SELECT COUNT(*)
             FROM shooting s
-            WHERE JSON_OVERLAPS(s.associated_mill_ids, CAST(:millIds AS JSON))
+            WHERE (JSON_OVERLAPS(s.associated_mill_ids, CAST(:millIds AS JSON))
+            OR s.associated_mill_ids IS NULL)
             AND s.deleted = 'false'
             AND s.shift_id = :shiftId
             """,

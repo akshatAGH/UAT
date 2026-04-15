@@ -22,11 +22,7 @@ import com.upheadmanagment.millmitra.dto.request_response.prices.record.Addition
 import com.upheadmanagment.millmitra.dto.request_response.prices.record.FreightRecord;
 import com.upheadmanagment.millmitra.dto.request_response.sauda.record.DirectProductRequest;
 import com.upheadmanagment.millmitra.dto.request_response.sauda.record.DirectSalesParams;
-import com.upheadmanagment.millmitra.dto.request_response.sauda.sales.ProductBhaavBookDTO;
-import com.upheadmanagment.millmitra.dto.request_response.sauda.sales.ProductSaudaResponseDTO;
-import com.upheadmanagment.millmitra.dto.request_response.sauda.sales.ProductSaudaTermDTO;
-import com.upheadmanagment.millmitra.dto.request_response.sauda.sales.PurchaseOrderInformationDTO;
-import com.upheadmanagment.millmitra.dto.request_response.sauda.sales.UpdateBillingInformationRequest;
+import com.upheadmanagment.millmitra.dto.request_response.sauda.sales.*;
 import com.upheadmanagment.millmitra.dto.request_response.setting.product.ProductBagMappingDTO;
 import com.upheadmanagment.millmitra.dto.request_response.setting.product.ProductDTO;
 import com.upheadmanagment.millmitra.entity.auth.User;
@@ -370,7 +366,7 @@ public class ProductSaudaService extends BaseService {
 
             if (e.quantity() != null) {
                 ProductBagMapping pbm = productBagMappingRepo.findById(productSaudaResponse.getProductId()).orElse(null);
-                BigDecimal bw  = (pbm != null && pbm.getBagWeight()  != null) ? BigDecimal.valueOf(pbm.getBagWeight())  : BigDecimal.ONE;
+                BigDecimal bw = (pbm != null && pbm.getBagWeight() != null) ? BigDecimal.valueOf(pbm.getBagWeight()) : BigDecimal.ONE;
                 BigDecimal npu = (pbm != null && pbm.getNoPerUnit() != null) ? pbm.getNoPerUnit() : BigDecimal.ONE;
                 productSaudaResponse.setType("QUINTAL");
                 productSaudaResponse.setQuantityPerBag(salesSaudaHelper.getBagValueFromQuintal(e.quantity(), bw, npu));
@@ -664,7 +660,10 @@ public class ProductSaudaService extends BaseService {
         }
         PurchaseOrderInformation purchaseOrderInformation = modelMapper.map(purchaseOrderInformationDTO, PurchaseOrderInformation.class);
         purchaseOrderInformation.setExpectedDeliveryDate(purchaseOrderInformationDTO.getExpectedDeliveryDate().toLocalDate().atTime(23, 59, 59));
-        purchaseOrderInformation.setSaudaExpiry(purchaseOrderInformationDTO.getSaudaExpiry().toLocalDate().atTime(23, 59, 59));
+        if (purchaseOrderInformationDTO.getSaudaExpiry() != null)
+            purchaseOrderInformation.setSaudaExpiry(purchaseOrderInformationDTO.getSaudaExpiry().toLocalDate().atTime(23, 59, 59));
+        else
+            purchaseOrderInformation.setSaudaExpiry(LocalDate.now().atTime(23, 59, 59));
 
         // Auto-generate PO number if not provided by the user
         if (!StringUtils.hasText(purchaseOrderInformation.getPurchaseOrderNumber())) {
@@ -681,7 +680,7 @@ public class ProductSaudaService extends BaseService {
                     BigDecimal valuePerBag;
                     String type;
                     ProductBagMapping pbm = productBagMappingRepo.findById(product.id()).orElse(null);
-                    BigDecimal bw  = (pbm != null && pbm.getBagWeight()  != null) ? BigDecimal.valueOf(pbm.getBagWeight())  : BigDecimal.ONE;
+                    BigDecimal bw = (pbm != null && pbm.getBagWeight() != null) ? BigDecimal.valueOf(pbm.getBagWeight()) : BigDecimal.ONE;
                     BigDecimal npu = (pbm != null && pbm.getNoPerUnit() != null) ? pbm.getNoPerUnit() : BigDecimal.ONE;
 
                     if (product.quantityPerBag() != null) {
@@ -1367,10 +1366,10 @@ public class ProductSaudaService extends BaseService {
 
         // ── Auto-complete missing bag/quintal quantity using SalesSaudaHelper ─────────────
         BigDecimal quintal = productSaudaResponse.getQuantityPerQuintal();
-        BigDecimal bag     = productSaudaResponse.getQuantityPerBag();
+        BigDecimal bag = productSaudaResponse.getQuantityPerBag();
         if (quintal != null || bag != null) {
             ProductBagMapping pbmFill = productBagMappingRepo.findById(productSaudaResponse.getProductId()).orElse(null);
-            BigDecimal bw  = (pbmFill != null && pbmFill.getBagWeight()  != null) ? BigDecimal.valueOf(pbmFill.getBagWeight())  : BigDecimal.ONE;
+            BigDecimal bw = (pbmFill != null && pbmFill.getBagWeight() != null) ? BigDecimal.valueOf(pbmFill.getBagWeight()) : BigDecimal.ONE;
             BigDecimal npu = (pbmFill != null && pbmFill.getNoPerUnit() != null) ? pbmFill.getNoPerUnit() : BigDecimal.ONE;
             if (quintal != null && bag == null) {
                 bag = salesSaudaHelper.getBagValueFromQuintal(quintal, bw, npu);

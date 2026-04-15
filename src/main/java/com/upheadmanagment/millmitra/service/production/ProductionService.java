@@ -66,7 +66,6 @@ public class ProductionService {
 
     @Autowired
     private ProductionReportHelper reportHelper;
-
     @Autowired
     private ShiftPropertiesRepo shiftPropertiesRepo;
     @Autowired
@@ -597,7 +596,10 @@ public class ProductionService {
     private BigDecimal calculateTotalForTimeFormat(TimeFormat timeFormat, String shiftId, List<ProductionLine> productionLines) {
         return shiftReportRepo.findAllByTimeFormatAndShiftIdAndProductionLineInAndDeletedFalse(timeFormat, shiftId, productionLines).stream()
                 .filter(e -> Objects.nonNull(e.getQuantity()))
-                .map(e -> e.getQuantity().multiply(BigDecimal.valueOf(e.getProduct().getBagWeight())))
+                .map(e -> {
+                    BigDecimal bw = e.getProduct().getBagWeight() != null ? BigDecimal.valueOf(e.getProduct().getBagWeight()) : null;
+                    return salesSaudaHelper.getWeightInKg(e.getQuantity(), bw, e.getProduct().getNoPerUnit());
+                })
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
     }
 
@@ -607,7 +609,10 @@ public class ProductionService {
     private BigDecimal calculateTotalAmountForShift(String shiftId, Shift shift, List<ProductionLine> productionLines) {
         return totalShiftReportRepo.findAllByShiftIdAndShiftAndProductionLineInAndDeletedFalse(shiftId, shift, productionLines).stream()
                 .filter(e -> Objects.nonNull(e.getQuantity()))
-                .map(e -> e.getQuantity().multiply(BigDecimal.valueOf(e.getProduct().getBagWeight())))
+                .map(e -> {
+                    BigDecimal bw = e.getProduct().getBagWeight() != null ? BigDecimal.valueOf(e.getProduct().getBagWeight()) : null;
+                    return salesSaudaHelper.getWeightInKg(e.getQuantity(), bw, e.getProduct().getNoPerUnit());
+                })
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
     }
 
@@ -629,7 +634,7 @@ public class ProductionService {
                 TotalShiftReport totalShiftReport = totalShiftReportRepo
                         .findByShiftAndShiftIdAndProductAndProductionLineAndDeletedFalse(shift, shiftIdLog.getShiftId(), productBagMapping, productionLine)
                         .orElse(TotalShiftReport.builder().quantity(BigDecimal.ZERO).build());
-                total.add(reportHelper.calculateValueByType(type, totalShiftReport.getQuantity(), productBagMapping.getBagWeight(), totalAmount));
+                total.add(reportHelper.calculateValueByType(type, totalShiftReport.getQuantity(), productBagMapping, totalAmount));
             });
 
             footerInformation.add(FooterInformation.builder()
@@ -691,7 +696,10 @@ public class ProductionService {
                     reportInformation.add(reportHelper.formatReportValue(report.getQuantity(), type, productBagMapping,
                             () -> shiftReportRepo.findAllByShiftProperties_ShiftAndShiftIdAndProductionLineInAndDeletedFalse(shift, shiftId, productionLines).stream()
                                     .filter(e -> Objects.nonNull(e.getQuantity()))
-                                    .map(e -> e.getQuantity().multiply(BigDecimal.valueOf(e.getProduct().getBagWeight())))
+                                    .map(e -> {
+                                        BigDecimal bw = e.getProduct().getBagWeight() != null ? BigDecimal.valueOf(e.getProduct().getBagWeight()) : null;
+                                        return salesSaudaHelper.getWeightInKg(e.getQuantity(), bw, e.getProduct().getNoPerUnit());
+                                    })
                                     .reduce(BigDecimal.ZERO, BigDecimal::add)));
                 });
                 productDetails.add(ProductDetailsDTO.builder()
@@ -709,7 +717,10 @@ public class ProductionService {
         // Footer
         BigDecimal totalAmount = totalShiftReportRepo.findAllByShiftIdAndDeletedFalse(shiftId).stream()
                 .filter(e -> Objects.nonNull(e.getQuantity()))
-                .map(e -> e.getQuantity().multiply(BigDecimal.valueOf(e.getProduct().getBagWeight())))
+                .map(e -> {
+                    BigDecimal bw = e.getProduct().getBagWeight() != null ? BigDecimal.valueOf(e.getProduct().getBagWeight()) : null;
+                    return salesSaudaHelper.getWeightInKg(e.getQuantity(), bw, e.getProduct().getNoPerUnit());
+                })
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
         tableDTO.setFooterInformation(buildTotalFooterInformation(productBagMappings, productionLines, shiftId, type, totalAmount));
 
@@ -744,7 +755,7 @@ public class ProductionService {
                         .stream()
                         .map(TotalShiftReport::getQuantity)
                         .reduce(BigDecimal.ZERO, BigDecimal::add);
-                total.add(reportHelper.calculateValueByType(type, totalQuantity, productBagMapping.getBagWeight(), totalAmount));
+                total.add(reportHelper.calculateValueByType(type, totalQuantity, productBagMapping, totalAmount));
             });
             footerInformation.add(FooterInformation.builder()
                     .footerName(reportHelper.buildProductNameWithLocalizedWeight(productBagMapping))
@@ -899,7 +910,8 @@ public class ProductionService {
                     ShiftReport report = shiftReportRepo.findByProductAndProductionLineAndTimeFormatAndShiftIdAndDeletedFalseAndChakkiTrue(productBagMapping, productionLine, timeFrame, shiftIdLog.getShiftId()).orElse(ShiftReport.builder().build());
                     if (report.getQuantity() != null) {
                         if (type.equalsIgnoreCase("kgs")) {
-                            reportInformation.add(String.valueOf(report.getQuantity().multiply(BigDecimal.valueOf(productBagMapping.getBagWeight()))));
+                            BigDecimal bw = productBagMapping.getBagWeight() != null ? BigDecimal.valueOf(productBagMapping.getBagWeight()) : null;
+                            reportInformation.add(String.valueOf(salesSaudaHelper.getWeightInKg(report.getQuantity(), bw, productBagMapping.getNoPerUnit())));
                         } else if (type.equalsIgnoreCase("PERCENTAGE")) {
                             TotalShiftReport totalShiftReport = totalShiftReportRepo.findByShiftAndShiftIdAndProductAndProductionLineAndDeletedFalseAndChakkiTrue(shiftProperties.getShift(), shiftIdLog.getShiftId(), productBagMapping, productionLine)
                                     .orElse(TotalShiftReport.builder().quantity(BigDecimal.ONE).build());
@@ -946,7 +958,8 @@ public class ProductionService {
                 TotalShiftReport totalShiftReport = totalShiftReportRepo.findByShiftAndShiftIdAndProductAndProductionLineAndDeletedFalseAndChakkiTrue(shiftProperties.getShift(), shiftIdLog.getShiftId(), productBagMapping, mill)
                         .orElse(TotalShiftReport.builder().quantity(BigDecimal.ZERO).build());
                 if (type.equalsIgnoreCase("kgs")) {
-                    total.add(totalShiftReport.getQuantity().multiply(BigDecimal.valueOf(productBagMapping.getBagWeight())));
+                    BigDecimal bw = productBagMapping.getBagWeight() != null ? BigDecimal.valueOf(productBagMapping.getBagWeight()) : null;
+                    total.add(salesSaudaHelper.getWeightInKg(totalShiftReport.getQuantity(), bw, productBagMapping.getNoPerUnit()));
                 } else if (type.equalsIgnoreCase("PERCENTAGE")) {
                     if (totalAmount.compareTo(BigDecimal.ZERO) == 0) {
                         total.add(totalShiftReport.getQuantity());
@@ -1052,7 +1065,8 @@ public class ProductionService {
         this.stockUpdate(productBagMapping, totalShiftReport.getQuantity(), shiftIdLog);
 
         // Feature: Auto-deduct wheat consumed from wheat stock inventory
-        BigDecimal deltaKg = salesSaudaHelper.getWeightInKg(quantity, BigDecimal.valueOf(productBagMapping.getBagWeight()), productBagMapping.getNoPerUnit());
+        BigDecimal bwUpdate = productBagMapping.getBagWeight() != null ? BigDecimal.valueOf(productBagMapping.getBagWeight()) : null;
+        BigDecimal deltaKg = salesSaudaHelper.getWeightInKg(quantity, bwUpdate, productBagMapping.getNoPerUnit());
         wheatStockService.updateWheatConsumption(shiftId, shiftIdLog.getStartTime().toLocalDate(), deltaKg);
     }
 
@@ -1080,7 +1094,8 @@ public class ProductionService {
             totalShiftReportRepo.save(totalShiftReport.get());
 
             // Feature: Restore wheat consumption on production correction
-            BigDecimal deltaKg = salesSaudaHelper.getWeightInKg(quantity, BigDecimal.valueOf(productBagMapping.getBagWeight()), productBagMapping.getNoPerUnit());
+            BigDecimal bwReduce = productBagMapping.getBagWeight() != null ? BigDecimal.valueOf(productBagMapping.getBagWeight()) : null;
+            BigDecimal deltaKg = salesSaudaHelper.getWeightInKg(quantity, bwReduce, productBagMapping.getNoPerUnit());
             wheatStockService.reduceWheatConsumption(shiftId, deltaKg);
         }
     }
@@ -1122,7 +1137,8 @@ public class ProductionService {
         this.stockUpdate(productBagMapping, smallPackingTotalShiftReport.getQuantity(), shiftIdLog);
 
         // Feature: Auto-deduct wheat consumed from wheat stock inventory (small packing)
-        BigDecimal deltaKg = salesSaudaHelper.getWeightInKg(quantity, BigDecimal.valueOf(productBagMapping.getBagWeight()), productBagMapping.getNoPerUnit());
+        BigDecimal bw = productBagMapping.getBagWeight() != null ? BigDecimal.valueOf(productBagMapping.getBagWeight()) : null;
+        BigDecimal deltaKg = salesSaudaHelper.getWeightInKg(quantity, bw, productBagMapping.getNoPerUnit());
         wheatStockService.updateWheatConsumption(shiftId, shiftIdLog.getStartTime().toLocalDate(), deltaKg);
     }
 
@@ -1154,7 +1170,8 @@ public class ProductionService {
             smallPackingTotalShiftReportRepo.save(smallPackingTotalShiftReport.get());
 
             // Feature: Restore wheat consumption on small packing production correction
-            BigDecimal deltaKg = salesSaudaHelper.getWeightInKg(quantity, BigDecimal.valueOf(productBagMapping.getBagWeight()), productBagMapping.getNoPerUnit());
+            BigDecimal bwReduce = productBagMapping.getBagWeight() != null ? BigDecimal.valueOf(productBagMapping.getBagWeight()) : null;
+            BigDecimal deltaKg = salesSaudaHelper.getWeightInKg(quantity, bwReduce, productBagMapping.getNoPerUnit());
             wheatStockService.reduceWheatConsumption(shiftId, deltaKg);
         }
     }
