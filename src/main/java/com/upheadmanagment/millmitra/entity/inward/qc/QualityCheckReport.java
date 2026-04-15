@@ -7,15 +7,19 @@
 package com.upheadmanagment.millmitra.entity.inward.qc;
 
 import com.upheadmanagment.millmitra.entity.BaseEntity;
+import com.upheadmanagment.millmitra.entity.helper.QCDynamicField;
 import com.upheadmanagment.millmitra.enums.purchase.QualityCheckType;
 import com.upheadmanagment.millmitra.enums.purchase.form.FormSuffix;
+import com.upheadmanagment.millmitra.serializer.MapSerializerStringWithQCDynamicField;
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.DynamicUpdate;
 import org.hibernate.envers.Audited;
+import org.springframework.data.jpa.convert.threeten.Jsr310JpaConverters;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.Map;
 
 @EqualsAndHashCode(callSuper = true)
 @Entity
@@ -58,6 +62,10 @@ public class QualityCheckReport extends BaseEntity {
     private BigDecimal sedimentationValue;
     @Enumerated(EnumType.STRING)
     private FormSuffix sedimentationValueSuffix;
+
+    @Column(columnDefinition = "LONGTEXT")
+    @Convert(converter = MapSerializerStringWithQCDynamicField.class)
+    Map<String, QCDynamicField> qcDynamicFields;
 
     private LocalDateTime stateAt;
 }

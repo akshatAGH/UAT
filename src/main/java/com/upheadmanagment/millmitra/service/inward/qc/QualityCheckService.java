@@ -18,6 +18,7 @@ import com.upheadmanagment.millmitra.dto.request_response.setting.form.ElementTe
 import com.upheadmanagment.millmitra.dto.request_response.setting.form.UserAnswerDTO;
 import com.upheadmanagment.millmitra.entity.contactmanagement.Broker;
 import com.upheadmanagment.millmitra.entity.contactmanagement.Party;
+import com.upheadmanagment.millmitra.entity.helper.QCDynamicField;
 import com.upheadmanagment.millmitra.entity.inventory.Godown;
 import com.upheadmanagment.millmitra.entity.inward.InboundDetails;
 import com.upheadmanagment.millmitra.entity.inward.Shipment;
@@ -26,6 +27,7 @@ import com.upheadmanagment.millmitra.entity.inward.qc.QualityCheckMarginValues;
 import com.upheadmanagment.millmitra.entity.inward.qc.QualityCheckReport;
 import com.upheadmanagment.millmitra.entity.settings.Mill;
 import com.upheadmanagment.millmitra.entity.settings.dynamic_form.Questions;
+import com.upheadmanagment.millmitra.entity.settings.purchase.QualityCardView;
 import com.upheadmanagment.millmitra.enums.auth.Roles;
 import com.upheadmanagment.millmitra.enums.purchase.QualityCheckType;
 import com.upheadmanagment.millmitra.enums.purchase.SaudaStatus;
@@ -41,6 +43,7 @@ import com.upheadmanagment.millmitra.repository.inward.*;
 import com.upheadmanagment.millmitra.repository.sauda.purchase.SaudaBookRepo;
 import com.upheadmanagment.millmitra.repository.setting.MillRepo;
 import com.upheadmanagment.millmitra.repository.setting.QuestionsRepo;
+import com.upheadmanagment.millmitra.repository.setting.purchase.QualityCardViewRepo;
 import com.upheadmanagment.millmitra.security.auth.UserAuthProvider;
 import com.upheadmanagment.millmitra.service.BaseService;
 import com.upheadmanagment.millmitra.service.notification.FirebaseService;
@@ -65,12 +68,14 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 @Slf4j
 @Service
 public class QualityCheckService extends BaseService {
+    private List<String> DEFAULT_CLAIM_FIELDS = List.of("moisture", "hectorLiter", "refraction", "gluten", "sedimentationValue");
     @Autowired
     private ModelMapper modelMapper;
     @Autowired
@@ -109,6 +114,8 @@ public class QualityCheckService extends BaseService {
     private ObjectMapper objectMapper;
     @Autowired
     private FeatureSource featureSource;
+    @Autowired
+    private QualityCardViewRepo qualityCardViewRepo;
 
     /**
      * calculateTimeInterval - Calculates the time interval between two dates.
@@ -328,6 +335,10 @@ public class QualityCheckService extends BaseService {
     private ElementTemplateDTO saveQualityReportAnswerWithFinalQC(QCFieldValuesDTO qcFieldValuesDTO) throws EntityNotFoundException, AppException, InvalidArgumentException {
         QualityCheckReport qualityCheckReport = qualityCheckReportRepo.save(modelMapper.map(qcFieldValuesDTO.getQualityCheckReport(), QualityCheckReport.class));
         List<UserAnswerDTO> userAnswer = formDataService.saveUserAnswerForQC(qcFieldValuesDTO.getUserAnswers(), qualityCheckReport.getId(), qualityCheckReport.getElementId());
+        Set<String> viewKeys = qualityCardViewRepo.findAllByDeletedFalse().stream()
+                .map(QualityCardView::getViewElement)
+                .filter(key -> !DEFAULT_CLAIM_FIELDS.contains(key))
+                .collect(Collectors.toSet());
 
         DeclareFieldValue moisture = getClaimFieldValue("moisture", userAnswer);
         DeclareFieldValue hectorLiter = getClaimFieldValue("hectorLiter", userAnswer);
@@ -342,6 +353,19 @@ public class QualityCheckService extends BaseService {
         boolean isGluten = isExceedingLimit("gluten", gluten.value());
         boolean isSedimentationValue = isExceedingLimit("sedimentationValue", sedimentationValue.value());
 
+        Map<String, QCDynamicField> qcDynamicFields =
+                viewKeys.stream()
+                        .filter(key -> key != null && !key.trim().isEmpty()) // skip empty key
+                        .map(key -> {
+                            DeclareFieldValue fieldValue = getClaimFieldValue(key, userAnswer);
+                            return Map.entry(key, QCDynamicField.builder().suffix(fieldValue.suffix()).value(fieldValue.value()).build());
+                        })
+                        .filter(entry -> entry.getValue() != null) // skip null value
+                        .collect(Collectors.toMap(
+                                Map.Entry::getKey,
+                                Map.Entry::getValue
+                        ));
+
         qualityCheckReport.setMoisture(moisture.value());
         qualityCheckReport.setMoistureSuffix(moisture.suffix());
         qualityCheckReport.setHectorLiter(hectorLiter.value());
@@ -355,7 +379,8 @@ public class QualityCheckService extends BaseService {
         qualityCheckReport.setSedimentationValueSuffix(sedimentationValue.suffix());
         qualityCheckReport.setClaim(isMoistureClaim || isHectorLiterClaim || isRefractionClaim || isGluten || isSedimentationValue);
 
-        InboundDetails inboundDetails = inboundDetailsRepo.findByShipmentIdAndSaudaId(qcFieldValuesDTO.getQualityCheckReport().getShipmentId(), qcFieldValuesDTO.getQualityCheckReport().getSaudaId()).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("QualityCheckService.inboundDetails.notFound", null)));
+        InboundDetails inboundDetails = inboundDetailsRepo.findByShipmentIdAndSaudaId(qcFieldValuesDTO.getQualityCheckReport().getShipmentId(),
+                qcFieldValuesDTO.getQualityCheckReport().getSaudaId()).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("QualityCheckService.inboundDetails.notFound", null)));
         if (inboundDetails.getInitialQualityCheckReportId() == null) {
             initialQualityInformationUpdate(qualityCheckReport, inboundDetails);
         } else if (inboundDetails.getIntermediateQualityCheckReportId() == null) {

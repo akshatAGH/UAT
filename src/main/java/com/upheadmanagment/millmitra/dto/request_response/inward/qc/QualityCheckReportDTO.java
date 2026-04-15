@@ -29,8 +29,6 @@ public class QualityCheckReportDTO extends BaseDTO {
     private Long batchNumber;
     private Long elementId;
     private boolean claim;
-    //    @JsonInclude(value = JsonInclude.Include.NON_NULL)
-//    private List<QCAmount> suggestedAmounts;
     @JsonSerialize(using = BigDecimalToIntegerSerializer.class)
     private BigDecimal claimAmount;
 
