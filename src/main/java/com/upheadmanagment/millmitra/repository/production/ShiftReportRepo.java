@@ -31,6 +31,8 @@ public interface ShiftReportRepo extends JpaRepository<ShiftReport, Long> {
 
     List<ShiftReport> findAllByShiftProperties_ShiftAndShiftIdAndProductionLineInAndDeletedFalse(Shift shift, String shiftId, List<ProductionLine> productionLines);
 
+    Optional<ShiftReport> findByShiftIdAndTimeFormatAndProductIsNullAndProductionLineIsNullAndDeletedFalse(String shiftId, TimeFormat timeFormat);
+
     @Query(value = "SELECT * FROM shift_report s WHERE JSON_OVERLAPS(s.associated_mill_ids, CAST(:millIds AS JSON)) AND s.time_format_id IN (" +
             " SELECT tf.id FROM time_format tf WHERE tf.id IN :timeFormatIds) AND s.shift_id = :shiftId AND s.deleted = false ORDER BY s.created_at DESC ", nativeQuery = true)
     List<ShiftReport> findAllByTimeFormatInAndShiftIdAndMillIdAndDeletedFalse(

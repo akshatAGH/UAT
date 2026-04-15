@@ -33,7 +33,7 @@ public class ProductionQCController {
 
     @PostMapping("/Quality_Check/submit") // TODO: APP USE
     @TrackFeature("PRODUCTION_QC_SUBMIT")
-    public ResponseEntity<Object> saveQualityReportAnswer(@RequestBody QCFieldValuesDTO qcFieldValuesDTO) throws EntityNotFoundException {
+    public ResponseEntity<Object> saveQualityReportAnswer(@RequestBody QCFieldValuesDTO qcFieldValuesDTO) throws EntityNotFoundException, InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.CREATED.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
@@ -77,11 +77,13 @@ public class ProductionQCController {
     }
 
     @GetMapping("/Quality_Check/get-by-reference-id")
-    public ResponseEntity<Object> getQCReportByReferenceId(@RequestParam Long referenceId) {
+    public ResponseEntity<Object> getQCReportByReferenceId(@RequestParam Long referenceId,
+                                                           @RequestParam(required = false) String shiftId,
+                                                           @RequestParam(required = false) java.util.List<Long> productBagMappingIds) {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
-        response.setData(productionQualityCheckService.getQCReportByReferenceId(referenceId));
+        response.setData(productionQualityCheckService.getQCReportByReferenceId(referenceId, shiftId, productBagMappingIds));
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 }

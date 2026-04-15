@@ -7,12 +7,16 @@
 package com.upheadmanagment.millmitra.dto.request_response.production.qc;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
+import com.upheadmanagment.millmitra.enums.production.Shift;
 
 import java.time.LocalDateTime;
 
 public record ProductionQCRecord(
         Long id,
         Long referenceId,
+        String shiftId,
+        Shift shift,
+        Long productBagMappingId,
         @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd HH:mm:ss.SSS")
         LocalDateTime createdAt,
         QCValues qcValues
