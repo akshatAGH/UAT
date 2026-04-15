@@ -27,6 +27,8 @@ import com.upheadmanagment.millmitra.entity.inventory.Godown;
 import com.upheadmanagment.millmitra.entity.inward.*;
 import com.upheadmanagment.millmitra.entity.inward.qc.QCClaim;
 import com.upheadmanagment.millmitra.entity.inward.qc.QualityCheckReport;
+import com.upheadmanagment.millmitra.entity.helper.QCClaimDynamicInformation;
+import com.upheadmanagment.millmitra.entity.helper.QCDynamicField;
 import com.upheadmanagment.millmitra.entity.sauda.purchase.SaudaBook;
 import com.upheadmanagment.millmitra.entity.settings.Mill;
 import com.upheadmanagment.millmitra.enums.auth.Roles;
@@ -1078,6 +1080,30 @@ public class InboundService extends BaseService {
                                 if (requestStatus == ResponseStatus.ACCEPT && !sedimentationWasAccepted) inboundDetailsRepo.claimUpdate(inboundId);
                                 qcClaimRepo.save(qcClaim);
                                 break;
+                            default:
+                                // Dynamic field — update the corresponding entry in qcDynamicFields
+                                Map<String, QCClaimDynamicInformation> dynFieldsFinal =
+                                        new HashMap<>(Objects.requireNonNullElse(qcClaim.getQcDynamicFields(), new HashMap<>()));
+                                QCClaimDynamicInformation dynInfoFinal = dynFieldsFinal.getOrDefault(
+                                        record.fieldName(), QCClaimDynamicInformation.builder().claim(true).build());
+                                if (requestStatus == ResponseStatus.COMMIT) {
+                                    dynInfoFinal.setClaimAmount(record.acceptedValue());
+                                    dynFieldsFinal.put(record.fieldName(), dynInfoFinal);
+                                    qcClaim.setQcDynamicFields(dynFieldsFinal);
+                                    qcClaimRepo.save(qcClaim);
+                                    break;
+                                }
+                                boolean dynFinalWasAccepted = ResponseStatus.ACCEPT.equals(dynInfoFinal.getClaimStatus());
+                                if (!Objects.requireNonNullElse(dynInfoFinal.getClaimAmount(), BigDecimal.ZERO).equals(record.acceptedValue()))
+                                    updated.set(true);
+                                dynInfoFinal.setClaimAmount(record.acceptedValue());
+                                dynInfoFinal.setClaimStatus(requestStatus);
+                                dynInfoFinal.setClaimPercentage(record.otherValue());
+                                if (requestStatus == ResponseStatus.ACCEPT && !dynFinalWasAccepted) inboundDetailsRepo.claimUpdate(inboundId);
+                                dynFieldsFinal.put(record.fieldName(), dynInfoFinal);
+                                qcClaim.setQcDynamicFields(dynFieldsFinal);
+                                qcClaimRepo.save(qcClaim);
+                                break;
                         }
                         // only run below notification logic for non-COMMIT
                         if (requestStatus != ResponseStatus.COMMIT) { // PATCH
@@ -1180,6 +1206,30 @@ public class InboundService extends BaseService {
                                 qcClaim.setSedimentationValueClaimStatus(requestStatus);
                                 qcClaim.setSedimentationValueClaimPercentage(record.otherValue());
                                 if (requestStatus == ResponseStatus.ACCEPT && !sedimentationWasAccepted) inboundDetailsRepo.claimUpdate(inboundId);
+                                qcClaimRepo.save(qcClaim);
+                                break;
+                            default:
+                                // Dynamic field — update the corresponding entry in qcDynamicFields
+                                Map<String, QCClaimDynamicInformation> dynFieldsInter =
+                                        new HashMap<>(Objects.requireNonNullElse(qcClaim.getQcDynamicFields(), new HashMap<>()));
+                                QCClaimDynamicInformation dynInfoInter = dynFieldsInter.getOrDefault(
+                                        record.fieldName(), QCClaimDynamicInformation.builder().claim(true).build());
+                                if (requestStatus == ResponseStatus.COMMIT) {
+                                    dynInfoInter.setClaimAmount(record.acceptedValue());
+                                    dynFieldsInter.put(record.fieldName(), dynInfoInter);
+                                    qcClaim.setQcDynamicFields(dynFieldsInter);
+                                    qcClaimRepo.save(qcClaim);
+                                    break;
+                                }
+                                boolean dynInterWasAccepted = ResponseStatus.ACCEPT.equals(dynInfoInter.getClaimStatus());
+                                if (!Objects.requireNonNullElse(dynInfoInter.getClaimAmount(), BigDecimal.ZERO).equals(record.acceptedValue()))
+                                    updated.set(true);
+                                dynInfoInter.setClaimAmount(record.acceptedValue());
+                                dynInfoInter.setClaimStatus(requestStatus);
+                                dynInfoInter.setClaimPercentage(record.otherValue());
+                                if (requestStatus == ResponseStatus.ACCEPT && !dynInterWasAccepted) inboundDetailsRepo.claimUpdate(inboundId);
+                                dynFieldsInter.put(record.fieldName(), dynInfoInter);
+                                qcClaim.setQcDynamicFields(dynFieldsInter);
                                 qcClaimRepo.save(qcClaim);
                                 break;
                         }
