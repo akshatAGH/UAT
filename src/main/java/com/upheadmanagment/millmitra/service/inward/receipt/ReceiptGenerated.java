@@ -37,8 +37,11 @@ import java.time.LocalTime;
 import java.time.Month;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
+import java.util.stream.Collectors;
 
 @Slf4j
 @Service
@@ -505,8 +508,28 @@ public class ReceiptGenerated extends BaseService {
 
         y = taxWordsBottom;
 
+        // Resolve best available QC report (final > intermediate > initial) for dynamic values
+        com.upheadmanagment.millmitra.dto.request_response.inward.qc.QualityCheckReportDTO bestQcReport =
+                dto.getFinalQualityCheckReport() != null ? dto.getFinalQualityCheckReport()
+                : dto.getIntermediateQualityCheckReport() != null ? dto.getIntermediateQualityCheckReport()
+                : dto.getInitialQualityCheckReport();
+
+        Map<String, String> dynamicQcValues = null;
+        if (featureSource.isEnabled("feature.purchase_qc.dynamic_value.enabled")
+                && bestQcReport != null
+                && bestQcReport.getDynamicValues() != null
+                && !bestQcReport.getDynamicValues().isEmpty()) {
+            dynamicQcValues = bestQcReport.getDynamicValues().entrySet().stream()
+                    .filter(e -> e.getValue() != null)
+                    .collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue,
+                            (a, b) -> a, LinkedHashMap::new));
+        }
+
+        int extraDynamicLines = (dynamicQcValues != null) ? dynamicQcValues.size() : 0;
+        float remarksHeight = 64 + (extraDynamicLines * 12f);
+
         float remarksTop = y;
-        float remarksBottom = remarksTop - 64;
+        float remarksBottom = remarksTop - remarksHeight;
         contentStream.addRect(left, remarksBottom, right - left, remarksTop - remarksBottom);
         contentStream.stroke();
         drawText(contentStream, font, NORMAL_FONT_SIZE, left + 3, remarksTop - 12, "Remarks:", false, right - left - 8);
@@ -516,6 +539,15 @@ public class ReceiptGenerated extends BaseService {
                 "Company's GSTIN/UIN : " + safe(receiptInformation.getGstinUin()), false, right - left - 8);
         drawText(contentStream, font, NORMAL_FONT_SIZE, left + 3, remarksTop - 48,
                 "Buyer's PAN       : " + safe(getPan(dto)) + "   (TDS " + formatNumber(BigDecimal.valueOf(tdsPercentage)) + "%)", false, right - left - 8);
+
+        if (dynamicQcValues != null) {
+            float lineY = remarksTop - 60;
+            for (Map.Entry<String, String> entry : dynamicQcValues.entrySet()) {
+                drawText(contentStream, font, NORMAL_FONT_SIZE, left + 3, lineY,
+                        entry.getKey() + " : " + entry.getValue(), false, right - left - 8);
+                lineY -= 12;
+            }
+        }
 
         y = remarksBottom;
 

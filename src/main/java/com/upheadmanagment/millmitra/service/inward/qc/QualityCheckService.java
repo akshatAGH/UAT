@@ -18,6 +18,7 @@ import com.upheadmanagment.millmitra.dto.request_response.setting.form.ElementTe
 import com.upheadmanagment.millmitra.dto.request_response.setting.form.UserAnswerDTO;
 import com.upheadmanagment.millmitra.entity.contactmanagement.Broker;
 import com.upheadmanagment.millmitra.entity.contactmanagement.Party;
+import com.upheadmanagment.millmitra.entity.helper.QCClaimDynamicInformation;
 import com.upheadmanagment.millmitra.entity.helper.QCDynamicField;
 import com.upheadmanagment.millmitra.entity.inventory.Godown;
 import com.upheadmanagment.millmitra.entity.inward.InboundDetails;
@@ -65,6 +66,7 @@ import java.math.RoundingMode;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -279,6 +281,24 @@ public class QualityCheckService extends BaseService {
         boolean isGlutenClaim = isExceedingLimit("gluten", gluten.value());
         boolean isSedimentationClaim = isExceedingLimit("sedimentationValue", sedimentationValue.value());
 
+        Set<String> viewKeys = qualityCardViewRepo.findAllByDeletedFalse().stream()
+                .map(QualityCardView::getViewElement)
+                .filter(key -> !DEFAULT_CLAIM_FIELDS.contains(key))
+                .collect(Collectors.toSet());
+
+        Map<String, QCDynamicField> qcDynamicFields =
+                viewKeys.stream()
+                        .filter(key -> key != null && !key.trim().isEmpty())
+                        .map(key -> {
+                            DeclareFieldValue fieldValue = getClaimFieldValue(key, userAnswer);
+                            return Map.entry(key, QCDynamicField.builder().suffix(fieldValue.suffix()).value(fieldValue.value()).build());
+                        })
+                        .filter(entry -> entry.getValue() != null)
+                        .collect(Collectors.toMap(
+                                Map.Entry::getKey,
+                                Map.Entry::getValue
+                        ));
+
         existingReport.setMoisture(moisture.value());
         existingReport.setMoistureSuffix(moisture.suffix());
         existingReport.setHectorLiter(hectorLiter.value());
@@ -291,7 +311,14 @@ public class QualityCheckService extends BaseService {
         existingReport.setSedimentationValue(sedimentationValue.value());
         existingReport.setSedimentationValueSuffix(sedimentationValue.suffix());
         existingReport.setClaim(isMoistureClaim || isHectorLiterClaim || isRefractionClaim || isGlutenClaim || isSedimentationClaim);
+        existingReport.setQcDynamicFields(qcDynamicFields);
         qualityCheckReportRepo.save(existingReport);
+
+        Map<String, QCClaimDynamicInformation> updatedDynamicClaimFields = new HashMap<>();
+        qcDynamicFields.forEach((key, field) ->
+                updatedDynamicClaimFields.put(key, QCClaimDynamicInformation.builder()
+                        .claim(isExceedingLimit(key, Objects.requireNonNullElse(field.getValue(), BigDecimal.ZERO)))
+                        .build()));
 
         qcClaimRepo.findByQualityCheckReportId(existingReport.getId()).ifPresent(qcClaim -> {
             qcClaim.setMoistureClaim(isMoistureClaim);
@@ -299,6 +326,18 @@ public class QualityCheckService extends BaseService {
             qcClaim.setRefractionClaim(isRefractionClaim);
             qcClaim.setGlutenClaim(isGlutenClaim);
             qcClaim.setSedimentationValueClaim(isSedimentationClaim);
+            // Preserve existing claimAmount/claimPercentage/claimStatus for each key; only refresh the claim flag
+            if (qcClaim.getQcDynamicFields() != null) {
+                qcClaim.getQcDynamicFields().forEach((key, existing) -> {
+                    QCClaimDynamicInformation refreshed = updatedDynamicClaimFields.getOrDefault(key,
+                            QCClaimDynamicInformation.builder().claim(false).build());
+                    refreshed.setClaimAmount(existing.getClaimAmount());
+                    refreshed.setClaimPercentage(existing.getClaimPercentage());
+                    refreshed.setClaimStatus(existing.getClaimStatus());
+                    updatedDynamicClaimFields.put(key, refreshed);
+                });
+            }
+            qcClaim.setQcDynamicFields(updatedDynamicClaimFields);
             qcClaimRepo.save(qcClaim);
         });
 
@@ -318,11 +357,15 @@ public class QualityCheckService extends BaseService {
     }
 
     private boolean hasClaimAmountEntered(QCClaim qcClaim) {
-        return qcClaim.getMoistureClaimAmount() != null
+        boolean staticHasClaim = qcClaim.getMoistureClaimAmount() != null
                 || qcClaim.getHectorLiterClaimAmount() != null
                 || qcClaim.getRefractionClaimAmount() != null
                 || qcClaim.getGlutenClaimAmount() != null
                 || qcClaim.getSedimentationValueClaimAmount() != null;
+        if (staticHasClaim) return true;
+        Map<String, QCClaimDynamicInformation> dynamicFields = qcClaim.getQcDynamicFields();
+        if (dynamicFields == null || dynamicFields.isEmpty()) return false;
+        return dynamicFields.values().stream().anyMatch(info -> info.getClaimAmount() != null);
     }
 
     /**
@@ -378,6 +421,7 @@ public class QualityCheckService extends BaseService {
         qualityCheckReport.setSedimentationValue(sedimentationValue.value());
         qualityCheckReport.setSedimentationValueSuffix(sedimentationValue.suffix());
         qualityCheckReport.setClaim(isMoistureClaim || isHectorLiterClaim || isRefractionClaim || isGluten || isSedimentationValue);
+        qualityCheckReport.setQcDynamicFields(qcDynamicFields);
 
         InboundDetails inboundDetails = inboundDetailsRepo.findByShipmentIdAndSaudaId(qcFieldValuesDTO.getQualityCheckReport().getShipmentId(),
                 qcFieldValuesDTO.getQualityCheckReport().getSaudaId()).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("QualityCheckService.inboundDetails.notFound", null)));
@@ -453,6 +497,13 @@ public class QualityCheckService extends BaseService {
             }
 
             // Save QC Claim details when all 3 QC reports are completed with average-based claim flags
+            Map<String, QCClaimDynamicInformation> dynamicClaimFields = new HashMap<>();
+            if (qualityCheckReport.getQcDynamicFields() != null) {
+                qualityCheckReport.getQcDynamicFields().forEach((key, field) ->
+                        dynamicClaimFields.put(key, QCClaimDynamicInformation.builder()
+                                .claim(isExceedingLimit(key, Objects.requireNonNullElse(field.getValue(), BigDecimal.ZERO)))
+                                .build()));
+            }
             qcClaimRepo.save(QCClaim.builder()
                     .qualityCheckReportId(qualityCheckReport.getId())
                     .hectorLiterClaim(isFinalHectorLiterClaim)
@@ -460,6 +511,7 @@ public class QualityCheckService extends BaseService {
                     .refractionClaim(isFinalRefractionClaim)
                     .glutenClaim(isFinalGluten)
                     .sedimentationValueClaim(isFinalSedimentationValue)
+                    .qcDynamicFields(dynamicClaimFields)
                     .build());
         }
 
@@ -506,6 +558,10 @@ public class QualityCheckService extends BaseService {
     private ElementTemplateDTO saveQualityReportAnswerIntermediateAsFinal(QCFieldValuesDTO qcFieldValuesDTO) throws EntityNotFoundException, AppException, InvalidArgumentException {
         QualityCheckReport qualityCheckReport = qualityCheckReportRepo.save(modelMapper.map(qcFieldValuesDTO.getQualityCheckReport(), QualityCheckReport.class));
         List<UserAnswerDTO> userAnswer = formDataService.saveUserAnswerForQC(qcFieldValuesDTO.getUserAnswers(), qualityCheckReport.getId(), qualityCheckReport.getElementId());
+        Set<String> viewKeys = qualityCardViewRepo.findAllByDeletedFalse().stream()
+                .map(QualityCardView::getViewElement)
+                .filter(key -> !DEFAULT_CLAIM_FIELDS.contains(key))
+                .collect(Collectors.toSet());
 
         DeclareFieldValue moisture = getClaimFieldValue("moisture", userAnswer);
         DeclareFieldValue hectorLiter = getClaimFieldValue("hectorLiter", userAnswer);
@@ -520,6 +576,28 @@ public class QualityCheckService extends BaseService {
         boolean isGluten = isExceedingLimit("gluten", gluten.value());
         boolean isSedimentationValue = isExceedingLimit("sedimentationValue", sedimentationValue.value());
 
+        Map<String, QCDynamicField> qcDynamicFields =
+                viewKeys.stream()
+                        .filter(key -> key != null && !key.trim().isEmpty())
+                        .map(key -> {
+                            DeclareFieldValue fieldValue = getClaimFieldValue(key, userAnswer);
+                            return Map.entry(key, QCDynamicField.builder().suffix(fieldValue.suffix()).value(fieldValue.value()).build());
+                        })
+                        .filter(entry -> entry.getValue() != null)
+                        .collect(Collectors.toMap(
+                                Map.Entry::getKey,
+                                Map.Entry::getValue
+                        ));
+
+        // Build dynamic claim map before setting claim flag so dynamic claims are included
+        Map<String, QCClaimDynamicInformation> dynamicClaimFields = new HashMap<>();
+        qcDynamicFields.forEach((key, field) ->
+                dynamicClaimFields.put(key, QCClaimDynamicInformation.builder()
+                        .claim(isExceedingLimit(key, Objects.requireNonNullElse(field.getValue(), BigDecimal.ZERO)))
+                        .build()));
+
+        boolean hasDynamicClaim = dynamicClaimFields.values().stream().anyMatch(QCClaimDynamicInformation::isClaim);
+
         qualityCheckReport.setMoisture(moisture.value());
         qualityCheckReport.setMoistureSuffix(moisture.suffix());
         qualityCheckReport.setHectorLiter(hectorLiter.value());
@@ -531,7 +609,8 @@ public class QualityCheckService extends BaseService {
         qualityCheckReport.setGlutenType(glutenType);
         qualityCheckReport.setSedimentationValue(sedimentationValue.value());
         qualityCheckReport.setSedimentationValueSuffix(sedimentationValue.suffix());
-        qualityCheckReport.setClaim(isMoistureClaim || isHectorLiterClaim || isRefractionClaim || isGluten || isSedimentationValue);
+        qualityCheckReport.setClaim(isMoistureClaim || isHectorLiterClaim || isRefractionClaim || isGluten || isSedimentationValue || hasDynamicClaim);
+        qualityCheckReport.setQcDynamicFields(qcDynamicFields);
 
         InboundDetails inboundDetails = inboundDetailsRepo.findByShipmentIdAndSaudaId(qcFieldValuesDTO.getQualityCheckReport().getShipmentId(), qcFieldValuesDTO.getQualityCheckReport().getSaudaId()).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("QualityCheckService.inboundDetails.notFound", null)));
         if (inboundDetails.getInitialQualityCheckReportId() == null) {
@@ -545,11 +624,12 @@ public class QualityCheckService extends BaseService {
         inboundDetails.setQcStartedAt(null);
         inboundDetailsRepo.save(inboundDetails);
 
-        log.info("Quality Status check isMoistureClaim: {}, isHectorLiterClaim: {}, isRefractionClaim: {}, isGluten: {}, isSedimentationValue: {}", isMoistureClaim, isHectorLiterClaim, isRefractionClaim, isGluten, isSedimentationValue);
+        log.info("Quality Status check isMoistureClaim: {}, isHectorLiterClaim: {}, isRefractionClaim: {}, isGluten: {}, isSedimentationValue: {}, hasDynamicClaim: {}", isMoistureClaim, isHectorLiterClaim, isRefractionClaim, isGluten, isSedimentationValue, hasDynamicClaim);
 
         // In 2-QC mode, claim is triggered directly at Intermediate QC (Intermediate = Final)
         if (qualityCheckReport.isClaim() && inboundDetails.getIntermediateQualityCheckReportId() != null) {
-            int count = (int) Stream.of(isMoistureClaim, isHectorLiterClaim, isRefractionClaim, isGluten, isSedimentationValue).filter(Boolean::booleanValue).count();
+            long dynamicClaimCount = dynamicClaimFields.values().stream().filter(QCClaimDynamicInformation::isClaim).count();
+            int count = (int) (Stream.of(isMoistureClaim, isHectorLiterClaim, isRefractionClaim, isGluten, isSedimentationValue).filter(Boolean::booleanValue).count() + dynamicClaimCount);
             log.info("Claim count (2-QC mode, intermediate-as-final): {}", count);
             inboundDetailsRepo.findByShipmentIdAndSaudaId(qualityCheckReport.getShipmentId(), qualityCheckReport.getSaudaId()).ifPresent(
                     e -> inboundDetailsRepo.updateClaimCount(e.getId(), count)
@@ -566,6 +646,7 @@ public class QualityCheckService extends BaseService {
                 .refractionClaim(isRefractionClaim)
                 .glutenClaim(isGluten)
                 .sedimentationValueClaim(isSedimentationValue)
+                .qcDynamicFields(dynamicClaimFields)
                 .build());
 
         return formDataService.collectFormWithAnswer(qualityCheckReport.getElementId(), qualityCheckReport.getId());
