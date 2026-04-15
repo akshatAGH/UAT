@@ -20,7 +20,7 @@ import java.util.Optional;
 
 @Repository
 public interface ProductBagMappingRepo extends JpaRepository<ProductBagMapping, Long> {
-    Optional<ProductBagMapping> findByProductAndBagWeight(Products product, double bagWeight);
+    Optional<ProductBagMapping> findByProductAndBagWeight(Products product, Double bagWeight);
 
     List<ProductBagMapping> findAllByInternalBrandFalseAndDeletedFalse();
 
@@ -45,4 +45,15 @@ public interface ProductBagMappingRepo extends JpaRepository<ProductBagMapping, 
     );
 
     List<ProductBagMapping> findAllByIdIn(Collection<Long> ids);
+
+    /**
+     * Finds a ProductBagMapping for the given product where bagWeight is NULL (loose / unweighted product).
+     */
+    Optional<ProductBagMapping> findByProductAndBagWeightIsNull(Products product);
+
+    /**
+     * Checks whether another ProductBagMapping (different id) already carries the same subCategoriseName.
+     * Used to prevent duplicate SKU name collisions during update.
+     */
+    boolean existsBySubCategoriseNameAndIdNotAndDeletedFalse(String subCategoriseName, Long id);
 }

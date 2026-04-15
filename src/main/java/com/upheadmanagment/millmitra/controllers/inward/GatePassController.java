@@ -105,7 +105,7 @@ public class GatePassController {
      * @implNote This endpoint fetches all gate passes, optionally paginated.
      * @apiNote {@code GET /api/v1/mill-mitra/gate-pass/get?page={page}&size={size}}
      */
-    @GetMapping("/get")
+    @GetMapping("/get") // TODO : ADMIN USE
     public ResponseEntity<Object> getAllGatePasses(
             @RequestParam(name = "request-date", defaultValue = "0", required = false) LocalDateTime requestDate,
             @RequestParam(name = "page", defaultValue = "0", required = false) int page,
@@ -131,7 +131,7 @@ public class GatePassController {
      * @implNote This endpoint soft deletes a gate pass based on the provided ID.
      * @apiNote {@code DELETE /api/v1/mill-mitra/gate-pass/delete/{id}}
      */
-    @DeleteMapping("/delete/{id}")
+    @DeleteMapping("/delete/{id}") // TODO : ADMIN USE
     public ResponseEntity<Object> deleteGatePass(@PathVariable Long id) throws EntityNotFoundException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setData(gatePassService.deleteGatePass(id));

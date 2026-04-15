@@ -6,6 +6,7 @@
 
 package com.upheadmanagment.millmitra.service.challan;
 
+import com.upheadmanagment.millmitra.core.FeatureSource;
 import com.upheadmanagment.millmitra.dto.request_response.challan.ChallanItemDTO;
 import com.upheadmanagment.millmitra.dto.request_response.challan.DeliveryChallanDTO;
 import com.upheadmanagment.millmitra.dto.request_response.sauda.sales.PurchaseOrderInformationDTO;
@@ -21,8 +22,11 @@ import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.repository.challan.ChallanItemRepo;
 import com.upheadmanagment.millmitra.repository.challan.DeliveryChallanRepo;
 import com.upheadmanagment.millmitra.repository.sauda.sales.OpenSalesSaudaRepo;
+import com.upheadmanagment.millmitra.repository.setting.OutsourceMainProductRepo;
 import com.upheadmanagment.millmitra.serializer.BigDecimalFormat;
 import com.upheadmanagment.millmitra.service.BaseService;
+import com.upheadmanagment.millmitra.service.inventory.OutsourceProductStockService;
+import com.upheadmanagment.millmitra.utils.sauda.sales.SalesSaudaHelper;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -47,10 +51,15 @@ import java.util.stream.Collectors;
 @Service
 @RequiredArgsConstructor
 public class DeliveryChallanService extends BaseService {
+    private static final String FEATURE_OUTSOURCE_STOCK_LIFECYCLE = "feature.outsource_stock.lifecycle.enabled";
 
     private final DeliveryChallanRepo deliveryChallanRepo;
     private final ChallanItemRepo challanItemRepo;
     private final OpenSalesSaudaRepo openSalesSaudaRepo;
+    private final SalesSaudaHelper salesSaudaHelper;
+    private final OutsourceProductStockService outsourceProductStockService;
+    private final OutsourceMainProductRepo outsourceMainProductRepo;
+    private final FeatureSource featureSource;
 
     @Transactional
     public DeliveryChallanDTO createChallan(DeliveryChallanDTO dto) {
@@ -119,19 +128,52 @@ public class DeliveryChallanService extends BaseService {
                 item.setDeliveryChallan(savedChallan);
                 item.setSaudaItemId(saudaProduct.getId());
                 item.setUnitPrice(saudaProduct.getUnitPricePerQuintal());
-                // Resolve product display name from bag-mapping
+                // Resolve product bag-mapping for display name + bag qty auto-calculation
                 productBagMappingRepo.findByIdAndDeletedFalse(saudaProduct.getProductId())
                         .or(() -> productBagMappingRepo.findById(saudaProduct.getProductId()))
-                        .ifPresent(mapping -> item.setProductName(
-                                mapping.getProduct().getProductName() + " "
-                                        + BigDecimalFormat.format(BigDecimal.valueOf(mapping.getBagWeight())) + " "
-                                        + massagesUtil.languageProcess("global.weight.name", null)));
-                item.setQuantityToDispatch(itemDto.getQuantityToDispatch());
+                        .ifPresent(mapping -> {
+                            item.setProductName(productHelper.buildSku(mapping));
+                            // Auto-calculate quantityToDispatchInBags from quintal value
+                            if (itemDto.getQuantityToDispatch() != null
+                                    && mapping.getBagWeight() != null && mapping.getBagWeight() > 0) {
+                                BigDecimal bw = BigDecimal.valueOf(mapping.getBagWeight());
+                                BigDecimal npu = mapping.getNoPerUnit() != null ? mapping.getNoPerUnit() : BigDecimal.ONE;
+                                item.setQuantityToDispatch(
+                                        salesSaudaHelper.getQuintalValueFromBag(itemDto.getQuantityToDispatch(), bw, npu));
+                            }
+                        });
+                item.setQuantityToDispatchInBags(itemDto.getQuantityToDispatch());
                 item.setActualDeliveredQuantity(BigDecimal.ZERO);
                 items.add(item);
             }
 
             challanItemRepo.saveAll(items);
+
+            if (featureSource.isEnabled(FEATURE_OUTSOURCE_STOCK_LIFECYCLE)) {
+                for (ChallanItem challanItem : items) {
+                    DirectSaudaProduct saudaProduct = existingProducts.get(challanItem.getSaudaItemId());
+                    if (saudaProduct == null) {
+                        saudaProduct = directSaudaProductRepo.findById(challanItem.getSaudaItemId()).orElse(null);
+                    }
+                    if (saudaProduct == null || saudaProduct.getOutsourceMainProductId() == null) {
+                        continue;
+                    }
+                    BigDecimal inwardQuantityInBags = Objects.requireNonNullElse(challanItem.getQuantityToDispatchInBags(), BigDecimal.ZERO);
+                    if (BigDecimal.ZERO.compareTo(inwardQuantityInBags) == 0) {
+                        continue;
+                    }
+                    try {
+                        outsourceProductStockService.updatePurchaseInward(
+                                saudaProduct.getOutsourceMainProductId(),
+                                inwardQuantityInBags,
+                                Objects.requireNonNullElse(savedChallan.getChallanDate(), LocalDateTime.now())
+                        );
+                    } catch (EntityNotFoundException e) {
+                        log.warn("Skipping outsource stock inward for saudaItemId={} due to missing outsource product: {}",
+                                challanItem.getSaudaItemId(), e.getMessage());
+                    }
+                }
+            }
 
             // ── Auto-mark DISPATCHED when total challan qty >= open sauda order qty ─
             if (isOpenSauda && poi != null) {
@@ -163,34 +205,33 @@ public class DeliveryChallanService extends BaseService {
      * {@link PurchaseOrderInformation}.  The product type (BAG / QUINTAL) is resolved
      * from {@link ProductBagMapping#getBagWeight()}: a weight &gt; 0 means BAG.
      *
-     * <p><b>Important:</b> {@code itemDto.getQuantityToDispatch()} is always in <em>Quintal</em>.
-     * {@code productQuantityPerBag} must store the equivalent number of <em>bags</em>, so we
-     * convert: bags = (quintals × 100) / bagWeight.  Both fields are always populated so that
-     * {@code subTrackDeliveredQuantity} (which reads {@code quantityPerBag}) produces the
-     * correct Sauda Outstanding values.
+     * <p><b>Important:</b> {@code itemDto.getQuantityToDispatch()} is always in <em>Bags</em>.
+     * {@code productQuantityPerQuintal} is auto-calculated via {@code SalesSaudaHelper.getQuintalValueFromBag()}.
+     * Both fields are always populated so that {@code subTrackDeliveredQuantity} produces
+     * the correct Sauda Outstanding values.
      */
     private DirectSaudaProduct createNewDirectSaudaProduct(PurchaseOrderInformation poi,
                                                            ChallanItemDTO itemDto) {
-        double bagWeight = productBagMappingRepo.findById(itemDto.getProductId())
-                .map(ProductBagMapping::getBagWeight)
-                .orElse(0.0);
-        boolean isBag = bagWeight > 0;
+        ProductBagMapping pbm = productBagMappingRepo.findById(itemDto.getProductId()).orElse(null);
+        double bagWeightDouble = (pbm != null && pbm.getBagWeight() != null) ? pbm.getBagWeight() : 0.0;
+        boolean isBag = bagWeightDouble > 0;
+        BigDecimal bw = isBag ? BigDecimal.valueOf(bagWeightDouble) : BigDecimal.ONE;
+        BigDecimal npu = (pbm != null && pbm.getNoPerUnit() != null) ? pbm.getNoPerUnit() : BigDecimal.ONE;
 
-        // quantityToDispatch is always in Quintal.
-        // productQuantityPerBag must be in Bags: bags = (quintal × 100) / bagWeight
-        BigDecimal qtyInQuintal = itemDto.getQuantityToDispatch();
-        // isBag already guarantees bagWeight > 0
-        BigDecimal qtyInBags = (isBag && qtyInQuintal != null)
-                ? qtyInQuintal.multiply(BigDecimal.valueOf(100))
-                .divide(BigDecimal.valueOf(bagWeight), 3, java.math.RoundingMode.DOWN)
-                : null;
+        // itemDto.getQuantityToDispatch() is in Bags (client always sends bags).
+        // productQuantityPerQuintal = getQuintalValueFromBag(bags, bagWeight, noPerUnit)
+        BigDecimal qtyInBags = itemDto.getQuantityToDispatch();
+        BigDecimal qtyInQuintal = (isBag && qtyInBags != null)
+                ? salesSaudaHelper.getQuintalValueFromBag(qtyInBags, bw, npu)
+                : qtyInBags; // for QUINTAL-type products the input IS already quintal
 
         DirectSaudaProduct dsp = DirectSaudaProduct.builder()
                 .purchaseOrderInformationId(poi)
                 .productId(itemDto.getProductId())
+                .outsourceMainProductId(itemDto.getOutsourceMainProductId())
                 .unitPricePerQuintal(itemDto.getUnitPrice())
                 .type(isBag ? "BAG" : "QUINTAL")
-                .productQuantityPerBag(isBag ? qtyInBags : null)
+                .productQuantityPerBag(qtyInBags)
                 .productQuantityPerQuintal(qtyInQuintal)   // always store quintal value
                 .freightAmount(BigDecimal.ZERO)
                 .additionalAmount(BigDecimal.ZERO)
@@ -247,6 +288,17 @@ public class DeliveryChallanService extends BaseService {
             DirectSaudaProduct saudaProduct = directSaudaProductRepo.findById(item.getSaudaItemId()).orElse(null);
             if (saudaProduct != null) {
                 itemDTO.setUnitPrice(saudaProduct.getUnitPricePerQuintal());
+                itemDTO.setType(saudaProduct.getType());
+                itemDTO.setProductId(saudaProduct.getProductId());
+                itemDTO.setOutsourceMainProductId(saudaProduct.getOutsourceMainProductId());
+                if (saudaProduct.getOutsourceMainProductId() != null) {
+                    outsourceMainProductRepo.findByIdAndDeletedFalse(saudaProduct.getOutsourceMainProductId())
+                            .ifPresent(product -> {
+                                if (product.getProduct() != null) {
+                                    itemDTO.setOutsourceProductName(product.getProduct().getProductName() + " " + product.getBagWeight() + " KG");
+                                }
+                            });
+                }
                 // Try to find product bag mapping (including deleted ones as fallback)
                 productBagMappingRepo.findByIdAndDeletedFalse(saudaProduct.getProductId())
                         .or(() -> productBagMappingRepo.findById(saudaProduct.getProductId()))
@@ -352,7 +404,7 @@ public class DeliveryChallanService extends BaseService {
                 String mobileNumber = poi != null ? Objects.requireNonNullElse(poi.getMobileNumber(), "") : "";
                 String address = poi != null ? Objects.requireNonNullElse(poi.getAddress(), "") : "";
                 String deliveryType = poi != null && poi.getDeliveryType() != null ? poi.getDeliveryType().name() : "";
-                String poNumber = poi != null && poi.getPurchaseOrderNumber() != null ? String.valueOf(poi.getPurchaseOrderNumber()) : "";
+                String poNumber = poi != null && poi.getPurchaseOrderNumber() != null ? poi.getPurchaseOrderNumber() : "";
                 String challanDate = challan.getChallanDate() != null ? challan.getChallanDate().format(dateFmt) : "";
                 String saudaNumber = Objects.requireNonNullElse(challan.getSaudaNumber(), "");
                 String status = challan.getStatus() != null ? challan.getStatus().name() : "";

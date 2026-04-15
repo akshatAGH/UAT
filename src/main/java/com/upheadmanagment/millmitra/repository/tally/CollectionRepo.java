@@ -10,6 +10,7 @@ import com.upheadmanagment.millmitra.entity.tally.Collection;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 
@@ -19,4 +20,6 @@ public interface CollectionRepo extends JpaRepository<Collection, Long> {
     Optional<Collection> findByIdAndDeletedFalse(Long id);
 
     List<Collection> findAllByDeletedFalse();
+
+    List<Collection> findAllByCollectionDateBetweenAndDeletedFalse(LocalDate fromDate, LocalDate toDate);
 }

@@ -1,0 +1,534 @@
+{
+  "info": {
+    "_postman_id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+    "name": "Wheat Stock Endpoints",
+    "description": "Endpoints for wheat stock adjustment (create / update), monthly summary and monthly moisture input.\n\nBase URL variable: {{base_url}}\nAuth header variable: {{token}}\nProcess_language header variable: {{lang}} (e.g. en / hi)",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost:8080",
+      "type": "string"
+    },
+    {
+      "key": "token",
+      "value": "<your-jwt-token>",
+      "type": "string"
+    },
+    {
+      "key": "lang",
+      "value": "en",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "Wheat Stock Adjustment — CREATE",
+      "description": "POST /api/v1/mill-mitra/production/wheat-stock/adjustment\n\nCreates a new daily wheat stock record for the given date.\n• If no WheatStockEntity exists for the requested date, a new one is created whose opening = previous day's true closing (includes auto-production consumption so cross-midnight shifts are accounted for).\n• If a record already exists for that date, only its adjustment field is updated.\n\nRequires ADMIN role.",
+      "item": [
+        {
+          "name": "Create – new date (no existing record)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              },
+              {
+                "key": "Process_language",
+                "value": "{{lang}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/mill-mitra/production/wheat-stock/adjustment?date=2026-04-11T00:00:00&adjustment=5000&remarks=Opening+stock+correction",
+              "host": ["{{base_url}}"],
+              "path": [
+                "api", "v1", "mill-mitra", "production", "wheat-stock", "adjustment"
+              ],
+              "query": [
+                {
+                  "key": "date",
+                  "value": "2026-04-11T00:00:00",
+                  "description": "Date for the adjustment (ISO date-time). Time component is ignored; only the date part matters."
+                },
+                {
+                  "key": "adjustment",
+                  "value": "5000",
+                  "description": "Adjustment amount in kg. Positive = add to stock, negative = reduce stock."
+                },
+                {
+                  "key": "remarks",
+                  "value": "Opening stock correction",
+                  "description": "(Optional) Reason for the adjustment."
+                }
+              ]
+            },
+            "description": "Creates a new WheatStockEntity for 2026-04-11 with an adjustment of +5000 kg.\nOpening is auto-computed as the previous day's closing (opening+received-consumed-productionConsumed+adjustment)."
+          },
+          "response": [
+            {
+              "name": "200 OK – new record created",
+              "status": "OK",
+              "code": 200,
+              "originalRequest": {
+                "method": "POST",
+                "url": {
+                  "raw": "{{base_url}}/api/v1/mill-mitra/production/wheat-stock/adjustment?date=2026-04-11T00:00:00&adjustment=5000&remarks=Opening+stock+correction"
+                }
+              },
+              "body": "{\n  \"status\": 200,\n  \"data\": {\n    \"id\": 42,\n    \"opening\": 120000.00,\n    \"received\": 0.00,\n    \"consumed\": 0.00,\n    \"adjustment\": 5000.00,\n    \"productionConsumed\": 3200.00,\n    \"total\": 120000.00,\n    \"closing\": 121800.00\n  },\n  \"message\": \"Success\"\n}",
+              "_postman_previewlanguage": "json"
+            }
+          ]
+        },
+        {
+          "name": "Create – negative adjustment (stock reduction)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              },
+              {
+                "key": "Process_language",
+                "value": "{{lang}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/mill-mitra/production/wheat-stock/adjustment?date=2026-04-11T00:00:00&adjustment=-2500&remarks=Damage+loss+adjustment",
+              "host": ["{{base_url}}"],
+              "path": [
+                "api", "v1", "mill-mitra", "production", "wheat-stock", "adjustment"
+              ],
+              "query": [
+                {
+                  "key": "date",
+                  "value": "2026-04-11T00:00:00"
+                },
+                {
+                  "key": "adjustment",
+                  "value": "-2500",
+                  "description": "Negative value to reduce stock."
+                },
+                {
+                  "key": "remarks",
+                  "value": "Damage loss adjustment"
+                }
+              ]
+            },
+            "description": "Creates (or updates) the wheat stock record for 2026-04-11 with a negative adjustment of -2500 kg."
+          },
+          "response": []
+        },
+        {
+          "name": "Create – update existing record for same date",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              },
+              {
+                "key": "Process_language",
+                "value": "{{lang}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/mill-mitra/production/wheat-stock/adjustment?date=2026-04-11T00:00:00&adjustment=7500&remarks=Revised+adjustment",
+              "host": ["{{base_url}}"],
+              "path": [
+                "api", "v1", "mill-mitra", "production", "wheat-stock", "adjustment"
+              ],
+              "query": [
+                {
+                  "key": "date",
+                  "value": "2026-04-11T00:00:00"
+                },
+                {
+                  "key": "adjustment",
+                  "value": "7500",
+                  "description": "If a record already exists for this date, its adjustment field is overwritten."
+                },
+                {
+                  "key": "remarks",
+                  "value": "Revised adjustment"
+                }
+              ]
+            },
+            "description": "If a WheatStockEntity already exists for 2026-04-11, this updates only its adjustment field (opening / received / consumed stay the same)."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Wheat Stock Adjustment — UPDATE by ID",
+      "description": "PUT /api/v1/mill-mitra/production/wheat-stock/adjustment\n\nUpdates the adjustment field of a specific existing WheatStockEntity by its primary-key ID.\nOnly adjustment changes; opening, received and consumed are untouched.\n\nRequires ADMIN role.",
+      "item": [
+        {
+          "name": "Update – positive adjustment by ID",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              },
+              {
+                "key": "Process_language",
+                "value": "{{lang}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/mill-mitra/production/wheat-stock/adjustment?id=42&adjustment=8000&remarks=Admin+correction",
+              "host": ["{{base_url}}"],
+              "path": [
+                "api", "v1", "mill-mitra", "production", "wheat-stock", "adjustment"
+              ],
+              "query": [
+                {
+                  "key": "id",
+                  "value": "42",
+                  "description": "Primary key (id) of the WheatStockEntity to update."
+                },
+                {
+                  "key": "adjustment",
+                  "value": "8000",
+                  "description": "New adjustment amount in kg."
+                },
+                {
+                  "key": "remarks",
+                  "value": "Admin correction",
+                  "description": "(Optional) Reason for the change."
+                }
+              ]
+            },
+            "description": "Updates only the adjustment field of WheatStockEntity with id=42.\nAll other fields (opening, received, consumed) remain unchanged."
+          },
+          "response": [
+            {
+              "name": "200 OK – record updated",
+              "status": "OK",
+              "code": 200,
+              "originalRequest": {
+                "method": "PUT",
+                "url": {
+                  "raw": "{{base_url}}/api/v1/mill-mitra/production/wheat-stock/adjustment?id=42&adjustment=8000&remarks=Admin+correction"
+                }
+              },
+              "body": "{\n  \"status\": 200,\n  \"data\": {\n    \"id\": 42,\n    \"opening\": 120000.00,\n    \"received\": 0.00,\n    \"consumed\": 0.00,\n    \"adjustment\": 8000.00,\n    \"productionConsumed\": 3200.00,\n    \"total\": 120000.00,\n    \"closing\": 124800.00\n  },\n  \"message\": \"Success\"\n}",
+              "_postman_previewlanguage": "json"
+            }
+          ]
+        },
+        {
+          "name": "Update – negative adjustment by ID",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              },
+              {
+                "key": "Process_language",
+                "value": "{{lang}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/mill-mitra/production/wheat-stock/adjustment?id=42&adjustment=-1500&remarks=Spillage+loss",
+              "host": ["{{base_url}}"],
+              "path": [
+                "api", "v1", "mill-mitra", "production", "wheat-stock", "adjustment"
+              ],
+              "query": [
+                {
+                  "key": "id",
+                  "value": "42"
+                },
+                {
+                  "key": "adjustment",
+                  "value": "-1500"
+                },
+                {
+                  "key": "remarks",
+                  "value": "Spillage loss"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Update – record not found (404)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              },
+              {
+                "key": "Process_language",
+                "value": "{{lang}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/mill-mitra/production/wheat-stock/adjustment?id=99999&adjustment=1000",
+              "host": ["{{base_url}}"],
+              "path": [
+                "api", "v1", "mill-mitra", "production", "wheat-stock", "adjustment"
+              ],
+              "query": [
+                {
+                  "key": "id",
+                  "value": "99999",
+                  "description": "Non-existent ID — expect 404."
+                },
+                {
+                  "key": "adjustment",
+                  "value": "1000"
+                }
+              ]
+            },
+            "description": "Tests the 404 path when no WheatStockEntity exists for the given ID."
+          },
+          "response": [
+            {
+              "name": "404 Not Found",
+              "status": "Not Found",
+              "code": 404,
+              "body": "{\n  \"status\": 404,\n  \"data\": null,\n  \"message\": \"Wheat stock record not found with id: 99999\"\n}",
+              "_postman_previewlanguage": "json"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Monthly Wheat Stock Summary",
+      "description": "GET /api/v1/mill-mitra/production/wheat-stock/monthly-summary\n\nReturns aggregated wheat stock for a full calendar month:\n• opening (closing of the last day of the previous month, includes auto-production consumption)\n• received, manualConsumed, productionConsumed, totalConsumed, adjustment\n• moisturePercentage (admin-input), moistureDeductionKg, closingStock\n\nNo role restriction — available to all authenticated users.",
+      "item": [
+        {
+          "name": "Get Monthly Summary – April 2026",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              },
+              {
+                "key": "Process_language",
+                "value": "{{lang}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/mill-mitra/production/wheat-stock/monthly-summary?year=2026&month=4",
+              "host": ["{{base_url}}"],
+              "path": [
+                "api", "v1", "mill-mitra", "production", "wheat-stock", "monthly-summary"
+              ],
+              "query": [
+                {
+                  "key": "year",
+                  "value": "2026",
+                  "description": "Calendar year (e.g. 2026)."
+                },
+                {
+                  "key": "month",
+                  "value": "4",
+                  "description": "Calendar month 1–12."
+                }
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "200 OK – summary returned",
+              "status": "OK",
+              "code": 200,
+              "body": "{\n  \"status\": 200,\n  \"data\": {\n    \"year\": 2026,\n    \"month\": 4,\n    \"monthName\": \"April\",\n    \"openingStock\": 118500.00,\n    \"received\": 250000.00,\n    \"manualConsumed\": 5000.00,\n    \"productionConsumed\": 220000.00,\n    \"totalConsumed\": 225000.00,\n    \"adjustment\": 3000.00,\n    \"moisturePercentage\": 2.50,\n    \"moistureDeductionKg\": 3662.50,\n    \"closingStock\": 142837.50\n  },\n  \"message\": \"Success\"\n}",
+              "_postman_previewlanguage": "json"
+            }
+          ]
+        },
+        {
+          "name": "Get Monthly Summary – March 2026",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              },
+              {
+                "key": "Process_language",
+                "value": "{{lang}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/mill-mitra/production/wheat-stock/monthly-summary?year=2026&month=3",
+              "host": ["{{base_url}}"],
+              "path": [
+                "api", "v1", "mill-mitra", "production", "wheat-stock", "monthly-summary"
+              ],
+              "query": [
+                { "key": "year",  "value": "2026" },
+                { "key": "month", "value": "3" }
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Monthly Wheat Moisture — SAVE / UPDATE",
+      "description": "POST /api/v1/mill-mitra/production/wheat-stock/monthly-moisture\n\nAdmin: Save or update the moisture percentage for a given year/month.\nIf a record already exists for that year+month it is updated (upsert).\nThe moisture percentage is used by the monthly summary to compute moistureDeductionKg and closingStock.\n\nRequires ADMIN role.",
+      "item": [
+        {
+          "name": "Save Moisture – April 2026",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              },
+              {
+                "key": "Process_language",
+                "value": "{{lang}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/mill-mitra/production/wheat-stock/monthly-moisture?year=2026&month=4&moisturePercentage=2.50&notes=Standard+April+moisture",
+              "host": ["{{base_url}}"],
+              "path": [
+                "api", "v1", "mill-mitra", "production", "wheat-stock", "monthly-moisture"
+              ],
+              "query": [
+                {
+                  "key": "year",
+                  "value": "2026",
+                  "description": "Calendar year."
+                },
+                {
+                  "key": "month",
+                  "value": "4",
+                  "description": "Calendar month 1–12."
+                },
+                {
+                  "key": "moisturePercentage",
+                  "value": "2.50",
+                  "description": "Moisture % (e.g. 2.50 = 2.5%). Applied to closingBeforeMoisture in the monthly summary."
+                },
+                {
+                  "key": "notes",
+                  "value": "Standard April moisture",
+                  "description": "(Optional) Admin notes."
+                }
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "200 OK – moisture saved",
+              "status": "OK",
+              "code": 200,
+              "body": "{\n  \"status\": 200,\n  \"data\": {\n    \"id\": 7,\n    \"year\": 2026,\n    \"month\": 4,\n    \"moisturePercentage\": 2.50,\n    \"notes\": \"Standard April moisture\"\n  },\n  \"message\": \"Success\"\n}",
+              "_postman_previewlanguage": "json"
+            }
+          ]
+        },
+        {
+          "name": "Save Moisture – update existing (same year+month)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              },
+              {
+                "key": "Process_language",
+                "value": "{{lang}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/mill-mitra/production/wheat-stock/monthly-moisture?year=2026&month=4&moisturePercentage=3.00&notes=Revised+after+lab+report",
+              "host": ["{{base_url}}"],
+              "path": [
+                "api", "v1", "mill-mitra", "production", "wheat-stock", "monthly-moisture"
+              ],
+              "query": [
+                { "key": "year",                "value": "2026" },
+                { "key": "month",               "value": "4" },
+                { "key": "moisturePercentage",  "value": "3.00", "description": "Updated moisture after lab revision." },
+                { "key": "notes",               "value": "Revised after lab report" }
+              ]
+            },
+            "description": "Calling POST again for the same year+month upserts the existing MonthlyWheatMoisture record."
+          },
+          "response": []
+        },
+        {
+          "name": "Save Moisture – zero (disable deduction)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              },
+              {
+                "key": "Process_language",
+                "value": "{{lang}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/mill-mitra/production/wheat-stock/monthly-moisture?year=2026&month=4&moisturePercentage=0",
+              "host": ["{{base_url}}"],
+              "path": [
+                "api", "v1", "mill-mitra", "production", "wheat-stock", "monthly-moisture"
+              ],
+              "query": [
+                { "key": "year",               "value": "2026" },
+                { "key": "month",              "value": "4" },
+                { "key": "moisturePercentage", "value": "0", "description": "Setting to 0 disables the moisture deduction in the monthly summary." }
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    }
+  ]
+}
+

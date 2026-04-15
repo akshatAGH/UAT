@@ -64,11 +64,16 @@ public class InventoryActionController {
      * @since 21-07-25
      */
     @PutMapping("/update-request")
-    @TrackFeature("INVENTORY_CONSUMPTION_UPDATE")
+    @TrackFeature("INVENTORY_CONSUMPTION_UPDATE") // TODO : ADMIN USE
     public ResponseEntity<Object> inventoryConsumptionRequest(@RequestBody InventoryRequestBody requestBody) {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
-        response.setData(inventoryActionService.inventoryConsumptionRequest(requestBody.inventoryRequestDTO(), requestBody.purpose(), requestBody.employeeName(), requestBody.department()));
+        response.setData(inventoryActionService.inventoryConsumptionRequest(
+                requestBody.inventoryRequestDTO(),
+                requestBody.purpose(),
+                requestBody.employeeName(),
+                requestBody.department()
+        ));
         response.setMessage(massagesUtil.languageProcess(successMessage, null));
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
@@ -144,7 +149,7 @@ public class InventoryActionController {
      * @author SUNIT MAL
      * @since 21-07-25
      */
-    @GetMapping("/get-all-from-end-date")
+    @GetMapping("/get-all-from-end-date") // TODO : ADMIN USE
     public ResponseEntity<Object> getLogsGroupedByDateEnd(@RequestParam(name = "requestDate", required = false) LocalDateTime requestDate,
                                                           @RequestParam(name = "toDate", required = false) LocalDateTime toDate) {
         GlobalResponse<Object> response = new GlobalResponse<>();
@@ -293,7 +298,7 @@ public class InventoryActionController {
      * @since 21-07-25
      */
     @PutMapping("/edit-delivery")
-    @TrackFeature("INVENTORY_DELIVERY_UPDATE")
+    @TrackFeature("INVENTORY_DELIVERY_UPDATE") // TODO : ADMIN USE
     public ResponseEntity<Object> editDelivery(@RequestBody InventoryRequestResponseDTO inventoryRequestResponseDTO) throws InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());

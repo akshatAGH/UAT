@@ -29,11 +29,14 @@ public class ProductBagMapping extends BaseEntity {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    private String subCategoriseName;
+    private BigDecimal noPerUnit;
+
     @ManyToOne
     @JoinColumn(name = "product_id")
     private Products product;
 
-    private double bagWeight;
+    private Double bagWeight;
     private boolean internalBrand;
     private boolean chakkiProduct;
     private String tallyItemName;
@@ -49,4 +52,12 @@ public class ProductBagMapping extends BaseEntity {
     private ArithmeticOperation operation;
 
     private BigDecimal operationValue;
+
+    @PrePersist
+    @PreUpdate
+    private void defaultNoPerUnit() {
+        if (noPerUnit == null || noPerUnit.compareTo(BigDecimal.ZERO) <= 0) {
+            noPerUnit = BigDecimal.ONE;
+        }
+    }
 }

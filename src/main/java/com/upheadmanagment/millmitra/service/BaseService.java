@@ -93,7 +93,6 @@ import com.upheadmanagment.millmitra.entity.tally.StockItem;
 import com.upheadmanagment.millmitra.entity.tally.TemporaryLeader;
 import com.upheadmanagment.millmitra.enums.TallyStatus;
 import com.upheadmanagment.millmitra.enums.auth.Roles;
-import com.upheadmanagment.millmitra.enums.global.Language;
 import com.upheadmanagment.millmitra.enums.global.ResponseStatus;
 import com.upheadmanagment.millmitra.enums.inventory.InventoryEnums;
 import com.upheadmanagment.millmitra.enums.purchase.SaudaStatus;
@@ -127,10 +126,10 @@ import com.upheadmanagment.millmitra.repository.sauda.transport.TransportSaudaRe
 import com.upheadmanagment.millmitra.repository.setting.*;
 import com.upheadmanagment.millmitra.repository.sync.WeightSyncRepo;
 import com.upheadmanagment.millmitra.security.auth.UserAuthProvider;
-import com.upheadmanagment.millmitra.serializer.BigDecimalFormat;
 import com.upheadmanagment.millmitra.utils.LanguageDetect;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import com.upheadmanagment.millmitra.utils.StateInformationFromCache;
+import com.upheadmanagment.millmitra.utils.sauda.sales.ProductHelper;
 import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
@@ -292,6 +291,9 @@ public class BaseService {
     protected StateInformationFromCache stateInformationFromCache;
     @Autowired
     protected ObjectMapper objectMapper;
+    @Autowired
+    @Lazy
+    protected ProductHelper productHelper;
     @Autowired
     private InventoryStockReportRepo inventoryStockReportRepo;
     @Autowired
@@ -496,7 +498,7 @@ public class BaseService {
             if (shipment.getWeight().compareTo(inwardWeight.getNetWeight()) > 0) {
                 response.setIsClaimed(true);
                 if (Objects.nonNull(inwardWeight.getSaudaId())) {
-                    Optional<SaudaTerm> saudaTermInfo = saudaTermRepo.getSaudaTermBySaudaId(inwardWeight.getSaudaId());
+                    Optional<SaudaTerm> saudaTermInfo = saudaTermRepo.getSaudaTermBySaudaId(inwardWeight.getSaudaId()).stream().findFirst();
                     if (saudaTermInfo.isPresent()) {
                         SaudaTerm saudaTerm = saudaTermInfo.get();
                         if (saudaTerm.getWeightment().equals(SaudaTermEnums.Weightment.GROSS)) {
@@ -630,9 +632,18 @@ public class BaseService {
             display.set(false);
         }
         if (inboundDetails.getSaudaId() != null) {
-            saudaBookRepo.findById(inboundDetails.getSaudaId()).map(this::mapToSaudaBookEntity).ifPresent(dto::setSauda);
+            saudaBookRepo.findById(inboundDetails.getSaudaId()).map(this::mapToSaudaBookEntity).ifPresent(sauda -> {
+                dto.setSauda(sauda);
+                if (sauda.getTruck() == sauda.getTruckDelivered()) {
+                    dto.getSauda().setStatus(SaudaStatus.CLOSED);
+                }
+            });
         } else {
             display.set(false);
+        }
+        // Skip this record entirely if sauda is not found (deleted/orphaned)
+        if (dto.getSauda() == null) {
+            return null;
         }
         if (inboundDetails.getSaudaStatus().equals(SaudaStatus.QC_NOT_STARTED) && inboundDetails.getQcStartedAt() != null) {
             dto.setInitialQualityCheckReport(this.mapFromQualityCheckReportEntity(null, true));
@@ -680,9 +691,6 @@ public class BaseService {
             } else {
                 weightOptional.ifPresent(inwardWeight -> {
                     shortage.set(Objects.requireNonNullElse(inwardWeight.getDriverClaimAmount(), BigDecimal.ZERO));
-                    if (inwardWeight.getNetWeight() == null) {
-                        display.set(false);
-                    }
                 });
             }
             weightOptional.map(this::mapToInwardEntity).ifPresent(dto::setInwardWeight);
@@ -704,7 +712,6 @@ public class BaseService {
         } else {
             display.set(false);
         }
-        dto.setPaymentDisplay(display.get());
         if (inboundDetails.getTotalClaimCount() > 0) {
             dto.setClaimTriggered(true);
         }
@@ -721,7 +728,7 @@ public class BaseService {
 
         if (featureSource.isEnabled("feature.less_calculation.on_weight")) {
             dto.setLess(
-                    Objects.nonNull(inboundDetails.getLess()) ? inboundDetails.getLess()
+                    Objects.nonNull(inboundDetails.getLess()) ? inboundDetails.getLess().setScale(0, RoundingMode.HALF_UP)
                             : Objects.isNull(dto.getFinalGrossWeight()) ? null
                             : dto.getFinalGrossWeight()
                             .multiply(BigDecimal.valueOf(less))
@@ -729,12 +736,13 @@ public class BaseService {
             );
         } else {
             dto.setLess(
-                    Objects.nonNull(inboundDetails.getLess()) ? inboundDetails.getLess()
+                    Objects.nonNull(inboundDetails.getLess()) ? inboundDetails.getLess().setScale(0, RoundingMode.HALF_UP)
                             : Objects.isNull(dto.getFinalGrossWeight()) ? null
                             : dto.getFinalGrossWeight()
                             .multiply(dto.getSauda().getPrice())
                             .divide(BigDecimal.valueOf(100), 3, RoundingMode.HALF_UP)
                             .multiply(BigDecimal.valueOf(less).divide(BigDecimal.valueOf(100), 5, RoundingMode.HALF_UP))
+                            .setScale(0, RoundingMode.HALF_UP)
             );
         }
 
@@ -785,20 +793,24 @@ public class BaseService {
                 dto.setBankAddress(supplierResp.getBankAddress());
             }
         }
-        if (dto.getInwardWeight().getGrossWeight() == null) {
-            weightSyncRepo.findByInwardIdAndDeletedFalse(dto.getInwardWeight().getId()).ifPresent(
-                    syncData -> {
-                        dto.getInwardWeight().setGrossWeight(syncData.getGrossWeight());
-                        dto.getInwardWeight().setTareWeight(syncData.getTareWeight());
-                        BigDecimal netWeight = Objects.requireNonNullElse(syncData.getGrossWeight(), BigDecimal.ZERO).subtract(
-                                Objects.requireNonNullElse(syncData.getTareWeight(), BigDecimal.ZERO)
-                        );
-                        if (netWeight.compareTo(BigDecimal.ZERO) > 0) {
-                            dto.getInwardWeight().setNetWeight(netWeight);
-                        }
-                    }
-            );
+        if (dto.getInwardWeight() != null
+                && (dto.getInwardWeight().getGrossWeight() == null || dto.getInwardWeight().getNetWeight() == null)) {
+            weightSyncRepo.findByInwardIdAndDeletedFalse(dto.getInwardWeight().getId()).ifPresent(syncData -> {
+                dto.getInwardWeight().setGrossWeight(syncData.getGrossWeight());
+                dto.getInwardWeight().setTareWeight(syncData.getTareWeight());
+                BigDecimal netWeight = Objects.requireNonNullElse(syncData.getGrossWeight(), BigDecimal.ZERO).subtract(
+                        Objects.requireNonNullElse(syncData.getTareWeight(), BigDecimal.ZERO)
+                );
+                if (netWeight.compareTo(BigDecimal.ZERO) > 0) {
+                    dto.getInwardWeight().setNetWeight(netWeight);
+                }
+            });
         }
+
+        if (dto.getInwardWeight() == null || dto.getInwardWeight().getNetWeight() == null) {
+            display.set(false);
+        }
+        dto.setPaymentDisplay(display.get());
 
         dto.setAvgQualityCheckReport(calculateAverageQualityCheckReport(dto.getInitialQualityCheckReport(), dto.getIntermediateQualityCheckReport(), dto.getFinalQualityCheckReport()));
         return dto;
@@ -1263,13 +1275,13 @@ public class BaseService {
         }
         ProductBagMappingDTO response = modelMapper.map(entity, ProductBagMappingDTO.class);
         response.setProduct(this.mapFromProductEntity(entity.getProduct()));
-        response.setProductSKU(response.getProduct().getProductName() + " " + BigDecimalFormat.format(BigDecimal.valueOf(entity.getBagWeight())) + " " + massagesUtil.languageProcess("global.weight.name", null));
-        response.setProductSKUHindi(Objects.requireNonNullElse(response.getProduct().getProductNameHindi(), response.getProduct().getProductName()) + " " + BigDecimalFormat.format(BigDecimal.valueOf(entity.getBagWeight())) + " " + massagesUtil.languageProcessByModel("global.weight.name", Language.HINDI));
+        response.setProductSKU(productHelper.buildSku(entity));
+        response.setProductSKUHindi(productHelper.buildSkuHindi(entity));
         response.getProduct().setProductSku(response.getProductSKU());
         ExMillPrice exMillPrice = collectExMillPrice(entity.getId());
         response.getProduct().setUnitPricePerQuintal(exMillPrice.getUnitPricePerQuintal());
         response.getProduct().setUnitPricePerBag(exMillPrice.getUnitPricePerBag());
-        response.setBagWeight(BigDecimal.valueOf(entity.getBagWeight()));
+        response.setBagWeight(entity.getBagWeight() != null ? BigDecimal.valueOf(entity.getBagWeight()) : null);
         response.getProduct().setTotalAmount(Objects.requireNonNullElse(response.getProduct().getQuantityPerUnit(), BigDecimal.ZERO.multiply(Objects.requireNonNullElse(response.getProduct().getUnitPricePerQuintal(), BigDecimal.ZERO)).add(Objects.requireNonNullElse(response.getProduct().getFreightAmount(), BigDecimal.ZERO)).add(Objects.requireNonNullElse(response.getProduct().getAdditionalAmount(), BigDecimal.ZERO))));
         response.getProduct().setTallyItemName(response.getTallyItemName());
         response.getProduct().setTallySalesAccountName(response.getTallySalesAccountName());
@@ -1277,7 +1289,7 @@ public class BaseService {
         if (entity.getParentProductBagMapping() != null) {
             response.setParentId(entity.getParentProductBagMapping().getId());
             if (entity.getParentProductBagMapping().getProduct() != null)
-                response.setParentProductSKU(entity.getParentProductBagMapping().getProduct().getProductName() + " " + BigDecimalFormat.format(BigDecimal.valueOf(entity.getParentProductBagMapping().getBagWeight())) + " " + massagesUtil.languageProcess("global.weight.name", null));
+                response.setParentProductSKU(productHelper.buildSku(entity.getParentProductBagMapping()));
         }
         response.setOperation(entity.getOperation());
         response.setOperationValue(entity.getOperationValue());
@@ -1290,17 +1302,17 @@ public class BaseService {
         }
         ProductBagMappingDTO response = modelMapper.map(entity, ProductBagMappingDTO.class);
         response.setProduct(this.mapFromProductEntity(entity.getProduct()));
-        response.setProductSKU(response.getProduct().getProductName() + " " + BigDecimalFormat.format(BigDecimal.valueOf(entity.getBagWeight())) + " " + massagesUtil.languageProcess("global.weight.name", null));
-        response.setProductSKUHindi(Objects.requireNonNullElse(response.getProduct().getProductNameHindi(), response.getProduct().getProductName()) + " " + BigDecimalFormat.format(BigDecimal.valueOf(entity.getBagWeight())) + " " + massagesUtil.languageProcessByModel("global.weight.name", Language.HINDI));
+        response.setProductSKU(productHelper.buildSku(entity));
+        response.setProductSKUHindi(productHelper.buildSkuHindi(entity));
         response.getProduct().setProductSku(response.getProductSKU());
-        response.setBagWeight(BigDecimal.valueOf(entity.getBagWeight()));
+        response.setBagWeight(entity.getBagWeight() != null ? BigDecimal.valueOf(entity.getBagWeight()) : null);
         response.getProduct().setTallyItemName(response.getTallyItemName());
         response.getProduct().setTallySalesAccountName(response.getTallySalesAccountName());
         // Map new fields
         if (entity.getParentProductBagMapping() != null) {
             response.setParentId(entity.getParentProductBagMapping().getId());
             if (entity.getParentProductBagMapping().getProduct() != null)
-                response.setParentProductSKU(entity.getParentProductBagMapping().getProduct().getProductName() + " " + BigDecimalFormat.format(BigDecimal.valueOf(entity.getParentProductBagMapping().getBagWeight())) + " " + massagesUtil.languageProcess("global.weight.name", null));
+                response.setParentProductSKU(productHelper.buildSku(entity.getParentProductBagMapping()));
         }
         response.setOperation(entity.getOperation());
         response.setOperationValue(entity.getOperationValue());
@@ -1323,12 +1335,13 @@ public class BaseService {
             ProductDTO response = modelMapper.map(products, ProductDTO.class);
             response.setId(productBagMapping.getId());
             response.setProductName(LanguageDetect.getFieldValue(response, "productName"));
-            response.setProductSku(response.getProductName() + " " + BigDecimalFormat.format(BigDecimal.valueOf(productBagMapping.getBagWeight())) + " " + massagesUtil.languageProcess("global.weight.name", null));
-            response.setProductSKUHindi(response.getProductNameHindi() + " " + BigDecimalFormat.format(BigDecimal.valueOf(productBagMapping.getBagWeight())) + " " + massagesUtil.languageProcessByModel("global.weight.name", Language.HINDI));
+            response.setProductSku(productHelper.buildSku(productBagMapping));
+            response.setProductSKUHindi(productHelper.buildSkuHindi(productBagMapping));
             List<ExMillPrice> exMillPrices = exMillPriceRepo.findAllByProductBagMappingIdAndMillIdInAndDeletedFalse(productBagMapping.getId(), mills);
             response.setUnitPricePerQuintal(exMillPrices.stream().map(ExMillPrice::getUnitPricePerQuintal).reduce(BigDecimal.ZERO, BigDecimal::add).divide(exMillPrices.isEmpty() ? BigDecimal.ONE : BigDecimal.valueOf(exMillPrices.size()), RoundingMode.HALF_UP));
             response.setUnitPricePerBag(exMillPrices.stream().map(ExMillPrice::getUnitPricePerBag).reduce(BigDecimal.ZERO, BigDecimal::add).divide(exMillPrices.isEmpty() ? BigDecimal.ONE : BigDecimal.valueOf(exMillPrices.size()), RoundingMode.HALF_UP));
             response.setBagWeight(productBagMapping.getBagWeight());
+            response.setGstPercentage(productBagMapping.getGstPercentage());
             response.setTallyItemName(productBagMapping.getTallyItemName());
             response.setTallySalesAccountName(productBagMapping.getTallySalesAccountName());
             return response;
@@ -1569,8 +1582,16 @@ public class BaseService {
             dto.setBhaav(this.mapToBhaavEntity(bhaavBookRepo.findById(saudaBook.getBhaavId()).orElse(null)));
         if (saudaBook.getState() != null)
             dto.setState(this.mapFromStateEntity(stateRepo.findById(saudaBook.getState()).orElseGet(() -> State.builder().build())));
-        if (saudaBook.getBhaavResponseId() != null)
-            dto.setSaudaTerm(modelMapper.map(saudaTermRepo.findByBhaavResponseId(saudaBook.getBhaavResponseId()).orElse(SaudaTerm.builder().build()), SaudaTermDTO.class));
+        if (saudaBook.getBhaavResponseId() != null) {
+            List<SaudaTerm> activeTerms = saudaTermRepo.findAllByBhaavResponseIdAndDeletedFalseOrderByUpdatedAtDescIdDesc(saudaBook.getBhaavResponseId());
+            if (activeTerms.size() > 1) {
+                log.warn("Multiple active sauda_term rows found for bhaavResponseId={}, using the latest row", saudaBook.getBhaavResponseId());
+            }
+            SaudaTerm resolvedSaudaTerm = activeTerms.stream().findFirst().orElseGet(() ->
+                    saudaTermRepo.findFirstByBhaavResponseIdOrderByDeletedAscUpdatedAtDescIdDesc(saudaBook.getBhaavResponseId()).orElse(SaudaTerm.builder().build())
+            );
+            dto.setSaudaTerm(modelMapper.map(resolvedSaudaTerm, SaudaTermDTO.class));
+        }
         return dto;
     }
 
@@ -2043,6 +2064,10 @@ public class BaseService {
      */
     protected RepackagingDTO mapToDTO(Repackaging entity) {
         RepackagingDTO dto = modelMapper.map(entity, RepackagingDTO.class);
+        dto.setMainProductQuantity(Objects.requireNonNullElse(entity.getMainProductQuantity(), entity.getQuantity()));
+        dto.setRepackagedQuantity(Objects.requireNonNullElse(entity.getRepackagedQuantity(), entity.getQuantity()));
+        dto.setInventoryAdjustment(Objects.requireNonNullElse(entity.getInventoryAdjustment(), BigDecimal.ZERO));
+        dto.setQuantity(Objects.requireNonNullElse(dto.getRepackagedQuantity(), entity.getQuantity()));
 
         if (entity.getOutsourceMainProduct() != null) {
             OutsourceMainProductDTO outsourceProductDTO = modelMapper.map(entity.getOutsourceMainProduct(), OutsourceMainProductDTO.class);
@@ -2052,6 +2077,18 @@ public class BaseService {
                 dto.setOutsourceProductName(
                         entity.getOutsourceMainProduct().getProduct().getProductName() + " " +
                                 entity.getOutsourceMainProduct().getBagWeight() + " KG"
+                );
+            }
+        }
+
+        if (entity.getFromProductBagMapping() != null) {
+            ProductBagMappingDTO fromProductDTO = modelMapper.map(entity.getFromProductBagMapping(), ProductBagMappingDTO.class);
+            dto.setFromProductBagMapping(fromProductDTO);
+
+            if (entity.getFromProductBagMapping().getProduct() != null) {
+                dto.setOutsourceProductName(
+                        entity.getFromProductBagMapping().getProduct().getProductName() + " " +
+                                entity.getFromProductBagMapping().getBagWeight() + " KG"
                 );
             }
         }
@@ -2090,36 +2127,61 @@ public class BaseService {
         int refractionCount = 0;
         BigDecimal totalGluten = BigDecimal.ZERO;
         int glutenCount = 0;
+        BigDecimal totalSedimentationValue = BigDecimal.ZERO;
+        int sedimentationValueCount = 0;
 
         for (QualityCheckReportDTO report : validReports) {
             if (StringUtils.hasLength(report.getMoisture())) {
                 try {
-                    totalMoisture = totalMoisture.add(new BigDecimal(report.getMoisture()));
-                    moistureCount++;
+                    String numeric = report.getMoisture().replaceAll("[^0-9.-]", "");
+                    if (StringUtils.hasLength(numeric)) {
+                        totalMoisture = totalMoisture.add(new BigDecimal(numeric));
+                        moistureCount++;
+                    }
                 } catch (NumberFormatException e) {
                     // Ignore invalid number
                 }
             }
             if (StringUtils.hasLength(report.getHectorLiter())) {
                 try {
-                    totalHectorLiter = totalHectorLiter.add(new BigDecimal(report.getHectorLiter()));
-                    hectorLiterCount++;
+                    String numeric = report.getHectorLiter().replaceAll("[^0-9.-]", "");
+                    if (StringUtils.hasLength(numeric)) {
+                        totalHectorLiter = totalHectorLiter.add(new BigDecimal(numeric));
+                        hectorLiterCount++;
+                    }
                 } catch (NumberFormatException e) {
                     // Ignore invalid number
                 }
             }
             if (StringUtils.hasLength(report.getRefraction())) {
                 try {
-                    totalRefraction = totalRefraction.add(new BigDecimal(report.getRefraction()));
-                    refractionCount++;
+                    String numeric = report.getRefraction().replaceAll("[^0-9.-]", "");
+                    if (StringUtils.hasLength(numeric)) {
+                        totalRefraction = totalRefraction.add(new BigDecimal(numeric));
+                        refractionCount++;
+                    }
                 } catch (NumberFormatException e) {
                     // Ignore invalid number
                 }
             }
             if (StringUtils.hasLength(report.getGluten())) {
                 try {
-                    totalGluten = totalGluten.add(new BigDecimal(report.getGluten()));
-                    glutenCount++;
+                    String numeric = report.getGluten().replaceAll("[^0-9.-]", "");
+                    if (StringUtils.hasLength(numeric)) {
+                        totalGluten = totalGluten.add(new BigDecimal(numeric));
+                        glutenCount++;
+                    }
+                } catch (NumberFormatException e) {
+                    // Ignore invalid number
+                }
+            }
+            if (StringUtils.hasLength(report.getSedimentationValue())) {
+                try {
+                    String numeric = report.getSedimentationValue().replaceAll("[^0-9.-]", "");
+                    if (StringUtils.hasLength(numeric)) {
+                        totalSedimentationValue = totalSedimentationValue.add(new BigDecimal(numeric));
+                        sedimentationValueCount++;
+                    }
                 } catch (NumberFormatException e) {
                     // Ignore invalid number
                 }
@@ -2138,6 +2200,9 @@ public class BaseService {
         }
         if (glutenCount > 0) {
             avgReport.setGluten(totalGluten.divide(BigDecimal.valueOf(glutenCount), 2, RoundingMode.HALF_UP).toString());
+        }
+        if (sedimentationValueCount > 0) {
+            avgReport.setSedimentationValue(totalSedimentationValue.divide(BigDecimal.valueOf(sedimentationValueCount), 2, RoundingMode.HALF_UP).toString());
         }
 
         return avgReport;

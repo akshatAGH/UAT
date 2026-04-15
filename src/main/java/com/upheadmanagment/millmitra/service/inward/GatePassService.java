@@ -14,10 +14,12 @@ import com.upheadmanagment.millmitra.dto.request_response.auth.AuthUserDetails;
 import com.upheadmanagment.millmitra.dto.request_response.contactmanagement.PartyDto;
 import com.upheadmanagment.millmitra.dto.request_response.inward.GatePassDTO;
 import com.upheadmanagment.millmitra.entity.inward.GatePass;
+import com.upheadmanagment.millmitra.entity.sync.WeightSync;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.repository.contactmanagement.PartyRepo;
 import com.upheadmanagment.millmitra.repository.inward.GatePassRepo;
+import com.upheadmanagment.millmitra.repository.sync.WeightSyncRepo;
 import com.upheadmanagment.millmitra.security.auth.UserAuthProvider;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import jakarta.transaction.Transactional;
@@ -32,6 +34,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.List;
@@ -58,6 +61,9 @@ public class GatePassService {
 
     @Autowired
     private ObjectMapper objectMapper;
+
+    @Autowired
+    private WeightSyncRepo weightSyncRepo;
 
     /**
      * Creates a new gate pass.
@@ -88,6 +94,14 @@ public class GatePassService {
             // Set arrival date if not provided
             if (Objects.isNull(gatePass.getArrivalDate())) {
                 gatePass.setArrivalDate(LocalDateTime.now());
+            }
+
+            if (Objects.isNull(gatePass.getInTime())) {
+                gatePass.setInTime(gatePass.getArrivalDate());
+            }
+
+            if (Objects.isNull(gatePass.getActualTime())) {
+                gatePass.setActualTime(LocalDateTime.now());
             }
 
             // Set default truck image if not provided
@@ -301,6 +315,15 @@ public class GatePassService {
         if (Objects.nonNull(requestDTO.getArrivalDate())) {
             existingGatePass.setArrivalDate(requestDTO.getArrivalDate());
         }
+        if (Objects.nonNull(requestDTO.getInTime())) {
+            existingGatePass.setInTime(requestDTO.getInTime());
+        }
+        if (Objects.nonNull(requestDTO.getActualTime())) {
+            existingGatePass.setActualTime(requestDTO.getActualTime());
+        }
+        if (Objects.nonNull(requestDTO.getExitDateTime())) {
+            existingGatePass.setExitDateTime(requestDTO.getExitDateTime());
+        }
         if (StringUtils.hasLength(requestDTO.getDriverName())) {
             existingGatePass.setDriverName(requestDTO.getDriverName());
         }
@@ -351,12 +374,39 @@ public class GatePassService {
     private GatePassDTO mapToDTO(GatePass gatePass) {
         GatePassDTO dto = modelMapper.map(gatePass, GatePassDTO.class);
 
+        if (Objects.isNull(dto.getInTime())) {
+            dto.setInTime(gatePass.getArrivalDate());
+        }
+        if (Objects.isNull(dto.getActualTime())) {
+            dto.setActualTime(Objects.requireNonNullElse(gatePass.getCreatedAt(), gatePass.getArrivalDate()));
+        }
+
+        dto.setExitDateTime(resolveExitDateTime(gatePass));
+
         // Map supplier entity if present
         if (Objects.nonNull(gatePass.getSupplierEntity())) {
             dto.setSupplierEntity(modelMapper.map(gatePass.getSupplierEntity(), PartyDto.class));
         }
 
         return dto;
+    }
+
+    private LocalDateTime resolveExitDateTime(GatePass gatePass) {
+        if (!StringUtils.hasLength(gatePass.getTruckNumber())) {
+            return gatePass.getExitDateTime();
+        }
+        LocalDateTime from = Objects.requireNonNullElse(
+                Objects.requireNonNullElse(gatePass.getInTime(), gatePass.getArrivalDate()),
+                Objects.requireNonNullElse(gatePass.getCreatedAt(), LocalDateTime.now().minusYears(1))
+        );
+        return weightSyncRepo
+                .findTopByTruckNumberIgnoreCaseAndTimestampGreaterThanEqualAndTareWeightGreaterThanAndDeletedFalseOrderByTimestampDesc(
+                        gatePass.getTruckNumber().trim(),
+                        from,
+                        BigDecimal.ZERO
+                )
+                .map(WeightSync::getTimestamp)
+                .orElse(gatePass.getExitDateTime());
     }
 
     // ==================== Associated Mill IDs Based Methods ====================

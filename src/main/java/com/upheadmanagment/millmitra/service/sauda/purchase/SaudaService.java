@@ -1,5 +1,5 @@
 /*
- * Copyright (c) Uphead Management 2025.  All rights reserved.
+ * Copyright (c) Uphead Management 2026.  All rights reserved.
  * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
  * including photocopying, recording, or other electronic or mechanical methods.
  */
@@ -17,9 +17,7 @@ import com.upheadmanagment.millmitra.dto.request_response.contactmanagement.reco
 import com.upheadmanagment.millmitra.dto.request_response.dispatch.DeliveryTrackingDTO;
 import com.upheadmanagment.millmitra.dto.request_response.notification.PurchaseCallBackRequest;
 import com.upheadmanagment.millmitra.dto.request_response.notification.PurchaseNegotiateInformation;
-import com.upheadmanagment.millmitra.dto.request_response.sauda.purchase.BhaavBookDTO;
-import com.upheadmanagment.millmitra.dto.request_response.sauda.purchase.BhaavResponseDTO;
-import com.upheadmanagment.millmitra.dto.request_response.sauda.purchase.SaudaTermDTO;
+import com.upheadmanagment.millmitra.dto.request_response.sauda.purchase.*;
 import com.upheadmanagment.millmitra.dto.request_response.sauda.record.AllSaudaReport;
 import com.upheadmanagment.millmitra.dto.request_response.setting.purchase.StateDTO;
 import com.upheadmanagment.millmitra.entity.auth.User;
@@ -45,6 +43,7 @@ import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.repository.auth.UserRepo;
 import com.upheadmanagment.millmitra.repository.contactmanagement.BrokerRepo;
 import com.upheadmanagment.millmitra.repository.contactmanagement.PartyRepo;
+import com.upheadmanagment.millmitra.repository.inward.InboundDetailsRepo;
 import com.upheadmanagment.millmitra.repository.prices.PriceBookRepo;
 import com.upheadmanagment.millmitra.repository.sauda.purchase.*;
 import com.upheadmanagment.millmitra.repository.setting.DeliveryDateRepo;
@@ -137,6 +136,8 @@ public class SaudaService extends BaseService {
     private FirebaseService firebaseService;
     @Autowired
     private ObjectMapper objectMapper;
+    @Autowired
+    private InboundDetailsRepo inboundDetailsRepo;
 
     private static String generateRandomString(Long length) {
         String ALPHABETIC_CHARACTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
@@ -476,7 +477,9 @@ public class SaudaService extends BaseService {
             if (bhaavResponse.getId() == null)
                 saudaTerm = saudaTermRepo.save(SaudaTerm.builder().build());
             else
-                saudaTerm = saudaTermRepo.save(saudaTermRepo.findByBhaavResponseId(bhaavResponse.getId()).orElse(SaudaTerm.builder().build()));
+                saudaTerm = saudaTermRepo.save(saudaTermRepo
+                        .findFirstByBhaavResponseIdOrderByDeletedAscUpdatedAtDescIdDesc(bhaavResponse.getId())
+                        .orElse(SaudaTerm.builder().build()));
             bhaavResponse.setSaudaTermId(saudaTerm.getId());
         }
 
@@ -594,7 +597,14 @@ public class SaudaService extends BaseService {
 
         bhaavResponse.setResponseTimeStamps(LocalDateTime.now());
 //        bhaavResponse.setResponseBy(userAuthProvider.getUser().getId());
-        bhaavResponse.setExpectedDeliveryDate(LocalDate.now().plusDays(deliveryDate.getDeliveryDate()).atStartOfDay());
+        // Use deliveryDate from the request when it is today or a future date; otherwise auto-calculate.
+        LocalDateTime requestedDelivery = bhaavResponseDTO.getDeliveryDate();
+        LocalDateTime autoCalculatedDelivery = LocalDate.now().plusDays(deliveryDate.getDeliveryDate()).atStartOfDay();
+        bhaavResponse.setExpectedDeliveryDate(
+                (requestedDelivery != null && !requestedDelivery.toLocalDate().isBefore(LocalDate.now()))
+                        ? requestedDelivery
+                        : autoCalculatedDelivery
+        );
 
         if (bhaavResponseDTO.isNegotiationCommit()) {
             PartialUpdateUtil.updateIfNotNull(bhaavResponseDTO.getPartyId(), bhaavResponse::setPartyId);
@@ -926,6 +936,136 @@ public class SaudaService extends BaseService {
                 return DeliveryTrackingDTO.builder().saudaBookDTO(this.mapToSaudaBookEntity(s)).trafficColor(TrafficColor.GREEN).build();
             }
         }).toList();
+    }
+
+    public List<PurchaseExecutiveTransactionViewDTO> getPurchaseExecutiveTransactions(LocalDateTime fromDate, LocalDateTime toDate) {
+        List<SaudaBookDTO> transactions = getAllSauda(fromDate, toDate, null).stream()
+                .map(DeliveryTrackingDTO::getSaudaBookDTO)
+                .filter(Objects::nonNull)
+                .toList();
+
+        List<Long> saudaBookIds = transactions.stream()
+                .map(SaudaBookDTO::getId)
+                .filter(Objects::nonNull)
+                .toList();
+
+        Map<Long, BigDecimal> deliveredTonnageBySauda = saudaBookIds.isEmpty()
+                ? Map.of()
+                : inboundDetailsRepo.sumDeliveredWeightBySaudaIds(saudaBookIds).stream()
+                .collect(Collectors.toMap(
+                        InboundDetailsRepo.SaudaDeliveredWeightInfo::getSaudaId,
+                        item -> Objects.requireNonNullElse(item.getDeliveredWeight(), BigDecimal.ZERO)
+                ));
+
+        return transactions.stream().map(saudaBook -> {
+            int deliveredTruck = Math.max(saudaBook.getTruckDelivered(), 0);
+            int remainingTruck = Math.max(saudaBook.getTruck() - deliveredTruck, 0);
+
+            BigDecimal totalTonnage = Objects.requireNonNullElse(saudaBook.getQuantity(), BigDecimal.ZERO);
+            BigDecimal deliveredTonnage = deliveredTonnageBySauda.getOrDefault(saudaBook.getId(), BigDecimal.ZERO);
+            BigDecimal remainingTonnage = totalTonnage.subtract(deliveredTonnage);
+            if (remainingTonnage.compareTo(BigDecimal.ZERO) < 0) {
+                remainingTonnage = BigDecimal.ZERO;
+            }
+
+            return PurchaseExecutiveTransactionViewDTO.builder()
+                    .saudaBookId(saudaBook.getId())
+                    .dealName(Objects.requireNonNullElse(saudaBook.getSaudaId(), "--"))
+                    .saudaId(saudaBook.getSaudaId())
+                    .totalTruck(saudaBook.getTruck())
+                    .deliveredTruck(deliveredTruck)
+                    .remainingTruckBalance(remainingTruck)
+                    .totalQuantityTonnage(totalTonnage)
+                    .deliveredQuantityTonnage(deliveredTonnage)
+                    .remainingQuantityTonnage(remainingTonnage)
+                    .transactionDetails(saudaBook)
+                    .build();
+        }).toList();
+    }
+
+    @Transactional
+    public SaudaBookDTO editDeal(SaudaBookDTO requestDTO) throws EntityNotFoundException, InvalidArgumentException {
+        // Accept both saudaBookId (dedicated field) and id (BaseDTO) from client
+        Long resolvedId = Objects.nonNull(requestDTO.getSaudaBookId()) ? requestDTO.getSaudaBookId() : requestDTO.getId();
+        if (Objects.isNull(resolvedId)) {
+            throw new InvalidArgumentException(massagesUtil.languageProcess("global.not.valid.request.message", null));
+        }
+
+        SaudaBook saudaBook = saudaBookRepo.findByBhaavResponseId(resolvedId)
+                .orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("SaudaService.invalid.sauda.InvalidArgumentException.message", null)));
+
+        if (SaudaStatus.CLOSED.equals(saudaBook.getStatus())) {
+            throw new InvalidArgumentException(massagesUtil.languageProcess("SaudaService.invalid.sauda.InvalidArgumentException.message", null));
+        }
+
+        if (Objects.nonNull(requestDTO.getDealPrice()) && requestDTO.getDealPrice().compareTo(BigDecimal.ZERO) <= 0) {
+            throw new InvalidArgumentException(massagesUtil.languageProcess("global.not.valid.request.message", null));
+        }
+        if (Objects.nonNull(requestDTO.getTruckCount()) && requestDTO.getTruckCount() <= 0) {
+            throw new InvalidArgumentException(massagesUtil.languageProcess("global.not.valid.request.message", null));
+        }
+        if (Objects.nonNull(requestDTO.getQuantity()) && requestDTO.getQuantity().compareTo(BigDecimal.ZERO) <= 0) {
+            throw new InvalidArgumentException(massagesUtil.languageProcess("global.not.valid.request.message", null));
+        }
+        if (Objects.nonNull(requestDTO.getNegotiatedPrice()) && requestDTO.getNegotiatedPrice().compareTo(BigDecimal.ZERO) <= 0) {
+            throw new InvalidArgumentException(massagesUtil.languageProcess("global.not.valid.request.message", null));
+        }
+        if (Objects.nonNull(requestDTO.getNegotiatedTruckCount()) && requestDTO.getNegotiatedTruckCount() <= 0) {
+            throw new InvalidArgumentException(massagesUtil.languageProcess("global.not.valid.request.message", null));
+        }
+
+        if (Objects.nonNull(requestDTO.getTruckCount()) && requestDTO.getTruckCount() < saudaBook.getTruckDelivered()) {
+            throw new InvalidArgumentException(massagesUtil.languageProcess("global.not.valid.request.message", null));
+        }
+
+        BigDecimal deliveredWeight = inboundDetailsRepo.sumDeliveredWeightBySaudaIds(List.of(saudaBook.getId())).stream()
+                .findFirst()
+                .map(InboundDetailsRepo.SaudaDeliveredWeightInfo::getDeliveredWeight)
+                .orElse(BigDecimal.ZERO);
+        if (Objects.nonNull(requestDTO.getQuantity()) && requestDTO.getQuantity().compareTo(deliveredWeight) < 0) {
+            throw new InvalidArgumentException(massagesUtil.languageProcess("global.not.valid.request.message", null));
+        }
+
+        PartialUpdateUtil.updateIfNotNull(requestDTO.getDealPrice(), saudaBook::setPrice);
+        PartialUpdateUtil.updateIfNotNull(requestDTO.getTruckCount(), saudaBook::setTruck);
+        PartialUpdateUtil.updateIfNotNull(requestDTO.getQuantity(), saudaBook::setQuantity);
+        PartialUpdateUtil.updateIfNotNull(requestDTO.getExpectedDeliveryDate(), saudaBook::setExpectedDeliveryDate);
+
+        if (Objects.nonNull(saudaBook.getTruck()) && saudaBook.getTruckDelivered() >= saudaBook.getTruck()) {
+            saudaBook.setStatus(SaudaStatus.CLOSED);
+        }
+
+        saudaBook = saudaBookRepo.save(saudaBook);
+
+        if (Objects.nonNull(saudaBook.getBhaavResponseId())) {
+            BhaavResponse bhaavResponse = bhaavResponseRepo.findById(saudaBook.getBhaavResponseId())
+                    .orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("SaudaService.global.bhaavResponse.EntityNotFoundException.message", null)));
+
+            PartialUpdateUtil.updateIfNotNull(requestDTO.getDealPrice(), bhaavResponse::setBrokerRequestPrice);
+            PartialUpdateUtil.updateIfNotNull(requestDTO.getTruckCount(), bhaavResponse::setBrokerRequestTruck);
+            PartialUpdateUtil.updateIfNotNull(requestDTO.getQuantity(), bhaavResponse::setQuantity);
+            PartialUpdateUtil.updateIfNotNull(requestDTO.getExpectedDeliveryDate(), bhaavResponse::setExpectedDeliveryDate);
+
+            PartialUpdateUtil.updateIfNotNull(requestDTO.getNegotiatedPrice(), bhaavResponse::setOfficerNegotiatedPrice);
+            PartialUpdateUtil.updateIfNotNull(requestDTO.getNegotiatedTruckCount(), bhaavResponse::setOfficerNegotiatedTruck);
+
+            if (Objects.nonNull(requestDTO.getNegotiatedPrice())) {
+                bhaavResponse.setLatestResponsePrice(requestDTO.getNegotiatedPrice());
+            } else {
+                PartialUpdateUtil.updateIfNotNull(requestDTO.getDealPrice(), bhaavResponse::setLatestResponsePrice);
+            }
+
+            if (Objects.nonNull(requestDTO.getSaudaTerm())) {
+                requestDTO.getSaudaTerm().setId(bhaavResponse.getSaudaTermId());
+                SaudaTerm updatedTerm = updateSaudaTerm(requestDTO.getSaudaTerm(), bhaavResponse.getId());
+                if (!Objects.equals(updatedTerm.getId(), bhaavResponse.getSaudaTermId())) {
+                    bhaavResponse.setSaudaTermId(updatedTerm.getId());
+                }
+            }
+            bhaavResponseRepo.save(bhaavResponse);
+        }
+
+        return mapToSaudaBookEntity(saudaBook);
     }
 
     public List<DeliveryTrackingDTO> getAllSaudaByPartyOrBroker(BhaavResponseDTO bhaavResponseDTO) throws AppException, InvalidArgumentException {
@@ -1384,7 +1524,14 @@ public class SaudaService extends BaseService {
             saudaBook.setTruck(bhaavResponse.getBrokerRequestTruck());
             saudaBook.setPrice(bhaavResponse.getBrokerRequestPrice());
             saudaBook.setValidateBy(userAuthProvider.getUser().getId());
-            saudaBook.setExpectedDeliveryDate(LocalDate.now().plusDays(deliveryDate.getDeliveryDate()).atStartOfDay());
+            // Re-use expectedDeliveryDate from BhaavResponse if it's today or later (already resolved
+            // in purchaseExecutiveProcess); only auto-calculate when it is null or a past date.
+            LocalDateTime existingDelivery = bhaavResponse.getExpectedDeliveryDate();
+            saudaBook.setExpectedDeliveryDate(
+                    (existingDelivery != null && !existingDelivery.toLocalDate().isBefore(LocalDate.now()))
+                            ? existingDelivery
+                            : LocalDate.now().plusDays(deliveryDate.getDeliveryDate()).atStartOfDay()
+            );
             saudaBook.setStatus(SaudaStatus.OPEN);
             saudaBookRepo.save(saudaBook);
             return true;
@@ -1499,10 +1646,18 @@ public class SaudaService extends BaseService {
 
     private SaudaTerm updateSaudaTerm(SaudaTermDTO saudaTermDTO, Long bhaavResponseId) {
         SaudaTerm saudaTerm;
-        if (saudaTermDTO.getId() == null)
-            saudaTerm = SaudaTerm.builder().build();
-        else
+        if (saudaTermDTO.getId() == null) {
+            saudaTerm = Objects.nonNull(bhaavResponseId)
+                    ? saudaTermRepo.findAllByBhaavResponseIdAndDeletedFalseOrderByUpdatedAtDescIdDesc(bhaavResponseId)
+                    .stream()
+                    .findFirst()
+                    .orElseGet(() -> saudaTermRepo
+                            .findFirstByBhaavResponseIdOrderByDeletedAscUpdatedAtDescIdDesc(bhaavResponseId)
+                            .orElse(SaudaTerm.builder().build()))
+                    : SaudaTerm.builder().build();
+        } else {
             saudaTerm = saudaTermRepo.findById(saudaTermDTO.getId()).orElse(SaudaTerm.builder().build());
+        }
         PartialUpdateUtil.updateIfNotNull(bhaavResponseId, saudaTerm::setBhaavResponseId);
         PartialUpdateUtil.updateIfNotNull(saudaTermDTO.getWeightment(), saudaTerm::setWeightment);
         PartialUpdateUtil.updateIfNotNull(saudaTermDTO.getFinalWeightment(), saudaTerm::setFinalWeightment);

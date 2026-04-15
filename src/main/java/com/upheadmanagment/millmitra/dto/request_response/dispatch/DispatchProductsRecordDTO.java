@@ -28,5 +28,8 @@ public class DispatchProductsRecordDTO extends BaseDTO {
     private String productName;
     @JsonSerialize(using = BigDecimalToIntegerSerializer.class)
     private BigDecimal quantity;
+    /** Auto-calculated from {@code quantity} (bags) via SalesSaudaHelper. Always populated on save. */
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    private BigDecimal quantityInQuintal;
     private boolean partialDispatch;
 }

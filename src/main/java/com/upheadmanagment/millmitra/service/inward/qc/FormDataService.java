@@ -621,6 +621,15 @@ public class FormDataService {
         return userAnswer;
     }
 
+    @Transactional
+    public List<UserAnswerDTO> replaceUserAnswerForQC(List<UserAnswerDTO> userAnswer, Long answerMappingId, Long elementId) {
+        List<UserAnswers> existingAnswers = userAnswersRepo.findAllByAnswerMappingIdAndElementId(answerMappingId, elementId);
+        if (!existingAnswers.isEmpty()) {
+            userAnswersRepo.deleteAll(existingAnswers);
+        }
+        return saveUserAnswerForQC(userAnswer, answerMappingId, elementId);
+    }
+
     /**
      * calculateAnswerSum
      * <p>

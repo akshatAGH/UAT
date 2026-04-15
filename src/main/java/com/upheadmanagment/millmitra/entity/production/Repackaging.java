@@ -41,8 +41,16 @@ public class Repackaging extends BaseEntity {
     private OutsourceMainProduct outsourceMainProduct;
 
     @ManyToOne
+    @JoinColumn(name = "from_product_bag_mapping_id")
+    private ProductBagMapping fromProductBagMapping;
+
+    @ManyToOne
     @JoinColumn(name = "to_product_bag_mapping_id")
     private ProductBagMapping toProductBagMapping;
+
+    private BigDecimal mainProductQuantity;
+    private BigDecimal repackagedQuantity;
+    private BigDecimal inventoryAdjustment;
 
     private BigDecimal quantity;
 }

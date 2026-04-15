@@ -33,7 +33,7 @@ import java.util.List;
 public class PurchaseOrderInformationDTO extends BaseDTO {
 
     private Long productSaudaResponseId;
-    private Long purchaseOrderNumber;
+    private String purchaseOrderNumber;
     @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ss.SSS", timezone = "Asia/Kolkata")
     private LocalDateTime purchaseOrderDate;
     @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)

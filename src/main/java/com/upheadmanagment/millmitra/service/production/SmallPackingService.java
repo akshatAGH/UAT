@@ -8,13 +8,11 @@ package com.upheadmanagment.millmitra.service.production;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.upheadmanagment.millmitra.dto.request_response.production.*;
-import com.upheadmanagment.millmitra.dto.request_response.production.record.AdjustmentReport;
 import com.upheadmanagment.millmitra.dto.request_response.production.record.DownTimeInformation;
 import com.upheadmanagment.millmitra.dto.request_response.setting.product.ProductDTO;
 import com.upheadmanagment.millmitra.dto.request_response.setting.product.ProductDetailsDTO;
 import com.upheadmanagment.millmitra.dto.request_response.setting.production.TimeFormatDTO;
 import com.upheadmanagment.millmitra.dto.request_response.setting.record.CollectProductionProduct;
-import com.upheadmanagment.millmitra.entity.production.Adjustment;
 import com.upheadmanagment.millmitra.entity.production.SmallPackingShiftReport;
 import com.upheadmanagment.millmitra.entity.production.SmallPackingTotalShiftReport;
 import com.upheadmanagment.millmitra.entity.settings.Mill;
@@ -28,13 +26,13 @@ import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.repository.production.*;
 import com.upheadmanagment.millmitra.repository.setting.*;
-import com.upheadmanagment.millmitra.security.auth.UserAuthProvider;
 import com.upheadmanagment.millmitra.serializer.BigDecimalFormat;
 import com.upheadmanagment.millmitra.service.BaseService;
 import com.upheadmanagment.millmitra.service.production.qc.ProductionQualityCheckService;
 import com.upheadmanagment.millmitra.service.setting.sales.ProductService;
 import com.upheadmanagment.millmitra.utils.LanguageDetect;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
+import com.upheadmanagment.millmitra.utils.sauda.sales.SalesSaudaHelper;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -48,7 +46,6 @@ import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -58,7 +55,6 @@ public class SmallPackingService extends BaseService {
 
     @Autowired
     private ProductionReportHelper reportHelper;
-
     @Autowired
     private ProductBagMappingRepo productBagMappingRepo;
     @Autowired
@@ -69,8 +65,6 @@ public class SmallPackingService extends BaseService {
     private ShiftPropertiesRepo shiftPropertiesRepo;
     @Autowired
     private ModelMapper modelMapper;
-    @Autowired
-    private UserAuthProvider userAuthProvider;
     @Autowired
     private SmallPackingShiftReportRepo smallPackingShiftReportRepo;
     @Autowired
@@ -86,13 +80,9 @@ public class SmallPackingService extends BaseService {
     @Autowired
     private MassagesUtil massagesUtil;
     @Autowired
-    private ReprocessingRepo reprocessingRepo;
+    private SalesSaudaHelper salesSaudaHelper;
     @Autowired
     private AdjustmentRepo adjustmentRepo;
-    @Autowired
-    private ShootingRepo shootingRepo;
-    @Autowired
-    private ShootingService shootingService;
     @Autowired
     private ShiftIdLogRepo shiftIdLogRepo;
     @Autowired
@@ -158,7 +148,9 @@ public class SmallPackingService extends BaseService {
             }
 
             if (productionDetailsDTO.isDownTime()) {
-                SmallPackingShiftReport smallPackingShiftReport = new SmallPackingShiftReport();
+                SmallPackingShiftReport smallPackingShiftReport = smallPackingShiftReportRepo
+                        .findByShiftIdAndTimeFormatAndProductIsNullAndProductionLineIsNullAndDeletedFalse(productionDetailsDTO.getShiftId(), timeFormat)
+                        .orElse(new SmallPackingShiftReport());
                 smallPackingShiftReport.setShiftId(productionDetailsDTO.getShiftId());
                 smallPackingShiftReport.setShiftProperties(shiftProperties);
                 smallPackingShiftReport.setTimeFormat(timeFormat);
@@ -257,6 +249,7 @@ public class SmallPackingService extends BaseService {
         // Base List for columns
         List<ProductBagMapping> productBagMappings = productBagMappingRepo.findAllByInternalBrandTrueAndDeletedFalse();
         List<ProductionLine> productionLines = reportHelper.getProductionLines(isBackendRequest, millId, chakkiRequest);
+        List<Long> millIds = reportHelper.getMillIds(isBackendRequest, millId);
 
         ShiftProperties shiftProperties;
         List<TimeFormat> timeFormats;
@@ -297,7 +290,7 @@ public class SmallPackingService extends BaseService {
                     .footerInformation(List.of())
                     .adjustmentRequest(List.of())
                     .smallPacking(List.of())
-                    .shootingReport(null)
+                    .shootingReport(reportHelper.getGlobalShootingReportWithMills(shiftIdLog.getShiftId(), millIds))
                     .build();
         }
 
@@ -335,17 +328,21 @@ public class SmallPackingService extends BaseService {
                     productLineIds.add(productionLine.getId());
                     SmallPackingShiftReport report = smallPackingShiftReportRepo.findByProductAndProductionLineAndTimeFormatAndShiftIdAndDeletedFalse(productBagMapping, productionLine, timeFrame, shiftIdLog.getShiftId()).orElse(SmallPackingShiftReport.builder().build());
                     if (report.getQuantity() != null) {
+                        BigDecimal bw = productBagMapping.getBagWeight() != null ? BigDecimal.valueOf(productBagMapping.getBagWeight()) : null;
                         if (reportHelper.isTypeKgs(type)) {
-                            reportInformation.add(String.valueOf(BigDecimalFormat.format(report.getQuantity().multiply(BigDecimal.valueOf(productBagMapping.getBagWeight())))));
+                            reportInformation.add(String.valueOf(BigDecimalFormat.format(salesSaudaHelper.getWeightInKg(report.getQuantity(), bw, productBagMapping.getNoPerUnit()))));
                         } else if (reportHelper.isTypePercentage(type)) {
                             BigDecimal totalAmount = smallPackingShiftReportRepo.findAllByTimeFormatAndShiftIdAndProductionLineInAndDeletedFalse(timeFrame, shiftIdLog.getShiftId(), productionLines).stream()
-                                    .filter(e -> Objects.nonNull(e.getQuantity()))
-                                    .map(e -> e.getQuantity().multiply(BigDecimal.valueOf(e.getProduct().getBagWeight())))
+                                    .filter(e -> Objects.nonNull(e.getQuantity()) && e.getProduct() != null)
+                                    .map(e -> {
+                                        BigDecimal ebw = e.getProduct().getBagWeight() != null ? BigDecimal.valueOf(e.getProduct().getBagWeight()) : null;
+                                        return salesSaudaHelper.getWeightInKg(e.getQuantity(), ebw, e.getProduct().getNoPerUnit());
+                                    })
                                     .reduce(BigDecimal.ZERO, BigDecimal::add);
                             if (totalAmount.compareTo(BigDecimal.ZERO) == 0) {
                                 reportInformation.add(String.valueOf(0));
                             } else {
-                                reportInformation.add(String.valueOf(BigDecimalFormat.format(report.getQuantity().multiply(BigDecimal.valueOf(productBagMapping.getBagWeight()))
+                                reportInformation.add(String.valueOf(BigDecimalFormat.format(salesSaudaHelper.getWeightInKg(report.getQuantity(), bw, productBagMapping.getNoPerUnit())
                                         .divide(totalAmount, 3, RoundingMode.DOWN).multiply(BigDecimal.valueOf(100)))));
                             }
                         } else {
@@ -382,7 +379,7 @@ public class SmallPackingService extends BaseService {
             productionLines.forEach(productionLine -> {
                 SmallPackingTotalShiftReport totalShiftReport = smallPackingTotalShiftReportRepo.findByShiftAndShiftIdAndProductAndProductionLineAndDeletedFalse(shiftProperties.getShift(), shiftIdLog.getShiftId(), productBagMapping, productionLine)
                         .orElse(SmallPackingTotalShiftReport.builder().quantity(BigDecimal.ZERO).build());
-                total.add(reportHelper.calculateValueByType(type, totalShiftReport.getQuantity(), productBagMapping.getBagWeight(), totalAmount));
+                total.add(reportHelper.calculateValueByType(type, totalShiftReport.getQuantity(), productBagMapping, totalAmount));
             });
             footerInformation.add(FooterInformation.builder()
                     .footerName(productName)
@@ -400,6 +397,8 @@ public class SmallPackingService extends BaseService {
         tableDTO.setShiftId(shiftIdLog.getShiftId());
         tableDTO.setReferenceId(shiftIdLog.getId());
         tableDTO.setQualityCheckInformation(productionQualityCheckService.getQCReportByReferenceId(shiftIdLog.getId()));
+        // Feature-aware: List<ShootingDTO> when FEATURE_SHIFT_WISE_REPORT is ON; single ShootingDTO (or null) when OFF
+        tableDTO.setShootingReport(reportHelper.getGlobalShootingReportWithMills(shiftIdLog.getShiftId(), millIds));
         return tableDTO;
     }
 
@@ -450,8 +449,8 @@ public class SmallPackingService extends BaseService {
         List<ProductBagMapping> productBagMappings = productIdsWithData.isEmpty()
                 ? productBagMappingRepo.findAllByInternalBrandTrueAndDeletedFalse()
                 : productBagMappingRepo.findAllByInternalBrandTrueAndDeletedFalse().stream()
-                        .filter(p -> productIdsWithData.contains(p.getId()))
-                        .toList();
+                .filter(p -> productIdsWithData.contains(p.getId()))
+                .toList();
 
         if (productBagMappings.isEmpty()) {
             return reportHelper.buildEmptyProductionTable(shiftId, referenceId);
@@ -492,19 +491,22 @@ public class SmallPackingService extends BaseService {
         Set<Long> headerProductIds = productBagMappings.stream().map(ProductBagMapping::getId).collect(Collectors.toSet());
         BigDecimal productionTotal = smallPackingTotalShiftReportRepo.findAllByShiftIdAndDeletedFalse(shiftId).stream()
                 .filter(e -> Objects.nonNull(e.getQuantity()) && headerProductIds.contains(e.getProduct().getId()))
-                .map(e -> e.getQuantity().multiply(BigDecimal.valueOf(e.getProduct().getBagWeight())))
+                .map(e -> {
+                    BigDecimal bw = e.getProduct().getBagWeight() != null ? BigDecimal.valueOf(e.getProduct().getBagWeight()) : null;
+                    return salesSaudaHelper.getWeightInKg(e.getQuantity(), bw, e.getProduct().getNoPerUnit());
+                })
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
         BigDecimal adjustmentTotal = adjustmentRepo.findAllByShiftIdAndDeletedFalse(shiftId).stream()
                 .filter(a -> headerProductIds.contains(a.getProduct().getId()) && Objects.nonNull(a.getQuantity()))
-                .map(a -> a.getQuantity().multiply(BigDecimal.valueOf(a.getProduct().getBagWeight())))
+                .map(a -> {
+                    BigDecimal bw = a.getProduct().getBagWeight() != null ? BigDecimal.valueOf(a.getProduct().getBagWeight()) : null;
+                    return salesSaudaHelper.getWeightInKg(a.getQuantity(), bw, a.getProduct().getNoPerUnit());
+                })
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
         BigDecimal totalAmount = productionTotal.add(adjustmentTotal);
 
         List<FooterInformation> footerInformation = buildFooterInformation(productBagMappings, productionLines, shiftId, type, totalAmount);
 
-        // Add adjustment row to body (Day Shift + Night Shift + Adjustment),
-        // matching the behavior of getTotalShiftReportTable for external products
-        bodyInformation.add(reportHelper.buildAdjustmentBodyRow(shiftId, type, productBagMappings, productionLines, false));
 
         tableDTO.setFooterInformation(footerInformation);
         tableDTO.setBodyInformation(bodyInformation);
@@ -518,7 +520,7 @@ public class SmallPackingService extends BaseService {
 
         tableDTO.setShootingReport(reportHelper.getGlobalShootingReportWithMills(shiftId, millIds));
         tableDTO.setReprocessing(reportHelper.getGlobalReprocessing(shiftId));
-        tableDTO.setQualityCheckInformation(reportHelper.getGlobalQualityCheckInformation(referenceId));
+        tableDTO.setQualityCheckInformation(reportHelper.getGlobalQualityCheckInformation(referenceId, shiftId, productBagMappings));
 
         return tableDTO;
     }
@@ -604,7 +606,7 @@ public class SmallPackingService extends BaseService {
                         .findByShiftIdAndProductAndProductionLineAndDeletedFalse(shiftId, productBagMapping, productionLine)
                         .map(a -> Objects.requireNonNullElse(a.getQuantity(), BigDecimal.ZERO))
                         .orElse(BigDecimal.ZERO);
-                total.add(reportHelper.calculateValueByType(type, productionQty.add(adjustmentQty), productBagMapping.getBagWeight(), totalAmount));
+                total.add(reportHelper.calculateValueByType(type, productionQty.add(adjustmentQty), productBagMapping, totalAmount));
             });
             footerInformation.add(FooterInformation.builder()
                     .footerName(reportHelper.buildProductName(productBagMapping))
@@ -622,8 +624,11 @@ public class SmallPackingService extends BaseService {
      */
     private BigDecimal calculateTotalAmountForShift(String shiftId, Shift shift, List<ProductionLine> productionLines) {
         return smallPackingTotalShiftReportRepo.findAllByShiftIdAndShiftAndProductionLineInAndDeletedFalse(shiftId, shift, productionLines).stream()
-                .filter(e -> Objects.nonNull(e.getQuantity()))
-                .map(e -> e.getQuantity().multiply(BigDecimal.valueOf(e.getProduct().getBagWeight())))
+                .filter(e -> Objects.nonNull(e.getQuantity()) && e.getProduct() != null)
+                .map(e -> {
+                    BigDecimal bw = e.getProduct().getBagWeight() != null ? BigDecimal.valueOf(e.getProduct().getBagWeight()) : null;
+                    return salesSaudaHelper.getWeightInKg(e.getQuantity(), bw, e.getProduct().getNoPerUnit());
+                })
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
     }
 
@@ -632,8 +637,11 @@ public class SmallPackingService extends BaseService {
      */
     private BigDecimal calculateTotalAmountForShiftByShift(Shift shift, String shiftId, List<ProductionLine> productionLines) {
         return smallPackingShiftReportRepo.findAllByShiftProperties_ShiftAndShiftIdAndProductionLineInAndDeletedFalse(shift, shiftId, productionLines).stream()
-                .filter(e -> Objects.nonNull(e.getQuantity()))
-                .map(e -> e.getQuantity().multiply(BigDecimal.valueOf(e.getProduct().getBagWeight())))
+                .filter(e -> Objects.nonNull(e.getQuantity()) && e.getProduct() != null)
+                .map(e -> {
+                    BigDecimal bw = e.getProduct().getBagWeight() != null ? BigDecimal.valueOf(e.getProduct().getBagWeight()) : null;
+                    return salesSaudaHelper.getWeightInKg(e.getQuantity(), bw, e.getProduct().getNoPerUnit());
+                })
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
     }
 

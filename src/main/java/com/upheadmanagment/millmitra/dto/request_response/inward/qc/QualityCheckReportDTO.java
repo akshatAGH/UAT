@@ -9,6 +9,7 @@ package com.upheadmanagment.millmitra.dto.request_response.inward.qc;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.databind.annotation.JsonSerialize;
 import com.upheadmanagment.millmitra.dto.request_response.BaseDTO;
+import com.upheadmanagment.millmitra.enums.production.Shift;
 import com.upheadmanagment.millmitra.serializer.BigDecimalToIntegerSerializer;
 import lombok.*;
 
@@ -51,6 +52,9 @@ public class QualityCheckReportDTO extends BaseDTO {
 
     private Long purchaseOrderId;
     private Long referenceId;
+    private Long productBagMappingId;
+    private String shiftId;
+    private Shift shift;
 
     private String sedimentationValue;
     private String sedimentationValueLimit;

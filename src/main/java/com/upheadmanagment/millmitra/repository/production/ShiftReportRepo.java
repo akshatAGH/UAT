@@ -9,7 +9,6 @@ package com.upheadmanagment.millmitra.repository.production;
 import com.upheadmanagment.millmitra.entity.production.ShiftReport;
 import com.upheadmanagment.millmitra.entity.settings.ProductBagMapping;
 import com.upheadmanagment.millmitra.entity.settings.production.ProductionLine;
-import com.upheadmanagment.millmitra.entity.settings.production.ShiftProperties;
 import com.upheadmanagment.millmitra.entity.settings.production.TimeFormat;
 import com.upheadmanagment.millmitra.enums.production.Shift;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -17,12 +16,12 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
 @Repository
 public interface ShiftReportRepo extends JpaRepository<ShiftReport, Long> {
-    Optional<ShiftReport> findByShiftPropertiesAndDeletedFalse(ShiftProperties shiftProperties);
 
     Optional<ShiftReport> findByProductAndProductionLineAndTimeFormatAndShiftIdAndDeletedFalseAndChakkiTrue(ProductBagMapping product, ProductionLine productionLine, TimeFormat timeFormat, String shiftId);
 
@@ -31,6 +30,8 @@ public interface ShiftReportRepo extends JpaRepository<ShiftReport, Long> {
     List<ShiftReport> findAllByTimeFormatAndShiftIdAndProductionLineInAndDeletedFalse(TimeFormat timeFormat, String shiftId, List<ProductionLine> productionLines);
 
     List<ShiftReport> findAllByShiftProperties_ShiftAndShiftIdAndProductionLineInAndDeletedFalse(Shift shift, String shiftId, List<ProductionLine> productionLines);
+
+    Optional<ShiftReport> findByShiftIdAndTimeFormatAndProductIsNullAndProductionLineIsNullAndDeletedFalse(String shiftId, TimeFormat timeFormat);
 
     @Query(value = "SELECT * FROM shift_report s WHERE JSON_OVERLAPS(s.associated_mill_ids, CAST(:millIds AS JSON)) AND s.time_format_id IN (" +
             " SELECT tf.id FROM time_format tf WHERE tf.id IN :timeFormatIds) AND s.shift_id = :shiftId AND s.deleted = false ORDER BY s.created_at DESC ", nativeQuery = true)
@@ -53,6 +54,15 @@ public interface ShiftReportRepo extends JpaRepository<ShiftReport, Long> {
     );
 
     boolean existsByProductAndShiftIdAndDeletedFalse(ProductBagMapping productBagMapping, String shiftId);
+
+    @Query("""
+                SELECT sr
+                FROM ShiftReport sr
+                WHERE sr.createdAt between :createdAtAfter and :createdAtBefore
+                  AND sr.deleted = false
+            """)
+    List<ShiftReport> findAllByCreatedAtBetweenAndDeletedFalse(
+            @Param("createdAtAfter") LocalDateTime createdAtAfter, @Param("createdAtBefore") LocalDateTime createdAtBefore);
 }
 
 

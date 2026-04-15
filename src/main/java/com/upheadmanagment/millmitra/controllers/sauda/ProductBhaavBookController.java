@@ -14,6 +14,7 @@ import com.upheadmanagment.millmitra.dto.request_response.notification.SalesCall
 import com.upheadmanagment.millmitra.dto.request_response.sauda.sales.ProductBhaavBookDTO;
 import com.upheadmanagment.millmitra.dto.request_response.sauda.sales.ProductSaudaResponseDTO;
 import com.upheadmanagment.millmitra.dto.request_response.sauda.sales.PurchaseOrderInformationDTO;
+import com.upheadmanagment.millmitra.dto.request_response.sauda.sales.UpdateBillingInformationRequest;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
@@ -54,7 +55,7 @@ public class ProductBhaavBookController {
      * @author SUNIT MAL
      * @since 21-07-25
      */
-    @PostMapping("/product-bhaav/create")
+    @PostMapping("/product-bhaav/create") // TODO: APP USE
     public ResponseEntity<Object> createProductBhaav(@RequestBody ProductBhaavBookDTO productBhaavBookDTO)
             throws InvalidArgumentException, JsonProcessingException {
         GlobalResponse<Object> response = new GlobalResponse<>();
@@ -93,7 +94,7 @@ public class ProductBhaavBookController {
      * @author SUNIT MAL
      * @since 21-07-25
      */
-    @GetMapping("/product-bhaav-direct/get-params")
+    @GetMapping("/product-bhaav-direct/get-params") // TODO: APP USE
     public ResponseEntity<Object> getAllParamsForDirectDispatch() {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setData(productSaudaService.getDirectSalesParams());
@@ -113,7 +114,7 @@ public class ProductBhaavBookController {
      * @since 21-07-25
      */
     @TrackFeature("SALES_DIRECT_SAUDA_CREATE")
-    @PostMapping("/product-bhaav/direct-dispatch")
+    @PostMapping("/product-bhaav/direct-dispatch") // TODO: APP USE
     public ResponseEntity<Object> createDirectDispatch(@RequestBody PurchaseOrderInformationDTO purchaseOrderInformationDTO) {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setData(productSaudaService.standardLoanSauda(purchaseOrderInformationDTO));
@@ -133,7 +134,7 @@ public class ProductBhaavBookController {
      * @author SUNIT MAL
      * @since 21-07-25
      */
-    @GetMapping("/product-bhaav/get-po-form")
+    @GetMapping("/product-bhaav/get-po-form") // TODO: APP USE
     public ResponseEntity<Object> createDirectDispatch(@RequestParam(name = "request-id") Long requestId) throws EntityNotFoundException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setData(productSaudaService.getPurchaseOrderInformation(requestId));
@@ -153,7 +154,7 @@ public class ProductBhaavBookController {
      * @author SUNIT MAL
      * @since 21-07-25
      */
-    @GetMapping("/sauda-status/report")
+    @GetMapping("/sauda-status/report") // TODO : ADMIN USE
     public ResponseEntity<Object> getAllSaudaStatusReport(@RequestParam(name = "fromDate") LocalDateTime fromDate,
                                                           @RequestParam(name = "toDate") LocalDateTime toDate) {
         GlobalResponse<Object> response = new GlobalResponse<>();
@@ -177,7 +178,7 @@ public class ProductBhaavBookController {
      * @since 21-07-25
      */
     @TrackFeature("SALES_FOR_TO_EXMILL_SWAP")
-    @PutMapping("/product-bhaav/dispatch/for-to-exMill")
+    @PutMapping("/product-bhaav/dispatch/for-to-exMill") // TODO: APP USE
     public ResponseEntity<Object> forToExMill(@RequestParam(name = "id", required = false) Long id,
                                               @RequestParam(name = "freightAmount") BigDecimal freightAmount) throws InvalidArgumentException, EntityNotFoundException {
         GlobalResponse<Object> response = new GlobalResponse<>();
@@ -208,7 +209,7 @@ public class ProductBhaavBookController {
      * @since 21-07-25
      */
     @TrackFeature("SALES_FOR_TO_EXMILL_SWAP_UNDO")
-    @PutMapping("/product-bhaav/dispatch/undo-for-to-exMill")
+    @PutMapping("/product-bhaav/dispatch/undo-for-to-exMill") // TODO: APP USE
     public ResponseEntity<Object> undoForToExMill(@RequestParam(name = "id", required = false) Long id,
                                                   @RequestParam(name = "regionId", required = false) Long regionId) throws InvalidArgumentException, EntityNotFoundException {
         GlobalResponse<Object> response = new GlobalResponse<>();
@@ -250,7 +251,7 @@ public class ProductBhaavBookController {
      * @author SUNIT MAL
      * @since 21-07-25
      */
-    @GetMapping("/product-request/get-all")
+    @GetMapping("/product-request/get-all") // TODO: APP USE
     public ResponseEntity<Object> collectAllRequest(@RequestParam(name = "requestDate") LocalDateTime requestDate) throws JsonProcessingException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setData(productSaudaService.getAllRequest(requestDate));
@@ -270,7 +271,7 @@ public class ProductBhaavBookController {
      * @author SUNIT MAL
      * @since 21-07-25
      */
-    @PostMapping("/product-request/executive-process")
+    @PostMapping("/product-request/executive-process") // TODO: APP USE
     public ResponseEntity<Object> salesExecutiveProcess(@RequestBody ProductSaudaResponseDTO productBhaavBookDTO) throws EntityNotFoundException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setData(productSaudaService.salesExecutiveProcess(productBhaavBookDTO));
@@ -289,7 +290,7 @@ public class ProductBhaavBookController {
      * @author SUNIT MAL
      * @since 21-07-25
      */
-    @GetMapping("/product-request/sales-head/get-all")
+    @GetMapping("/product-request/sales-head/get-all") // TODO: APP USE
     public ResponseEntity<Object> collectAllRequestForSalesHead(@RequestParam(name = "requestDate") LocalDateTime requestDate) {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setData(productSaudaService.getAllRequestForSalesHead(requestDate));
@@ -308,7 +309,7 @@ public class ProductBhaavBookController {
      * @author SUNIT MAL
      * @since 21-07-25
      */
-    @GetMapping("/product-request/report-list")
+    @GetMapping("/product-request/report-list") // TODO: APP USE
     public ResponseEntity<Object> getAllRequestForSalesHeadReport(@RequestParam(name = "requestDate", required = false) LocalDateTime requestDate) {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setData(productSaudaService.getAllStatusReportList(requestDate));
@@ -328,7 +329,7 @@ public class ProductBhaavBookController {
      * @author SUNIT MAL
      * @since 21-07-25
      */
-    @PostMapping("/product-request/sales-head/process")
+    @PostMapping("/product-request/sales-head/process") // TODO: APP USE
     public ResponseEntity<Object> salesHeadProcess(@RequestBody ProductSaudaResponseDTO productBhaavBookDTO) throws EntityNotFoundException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setData(productSaudaService.salesHeadProcess(productBhaavBookDTO));
@@ -345,12 +346,12 @@ public class ProductBhaavBookController {
      * @param location   caller context hint, e.g. {@code DISPATCH_SUPERVISOR} (optional, reserved)
      * @return ResponseEntity containing a GlobalResponse with the list of committed sauda
      * @implNote This endpoint fetches all committed sauda for sales based on the provided broker and customer IDs.
-     *           Each result includes the {@code openSauda} flag and {@code totalQuantity} when the sauda is an open sauda.
+     * Each result includes the {@code openSauda} flag and {@code totalQuantity} when the sauda is an open sauda.
      * @apiNote {@code GET /api/v1/mill-mitra/dispatch/commit-sauda/get-commit-sauda}
      * @author SUNIT MAL
      * @since 21-07-25
      */
-    @GetMapping("/commit-sauda/get-commit-sauda")
+    @GetMapping("/commit-sauda/get-commit-sauda") // TODO: APP USE
     public ResponseEntity<Object> getAllCommitSauda(@RequestParam(name = "brokerId", required = false) Long brokerId,
                                                     @RequestParam(name = "customerId", required = false) Long customerId,
                                                     @RequestParam(name = "location", required = false) String location) {
@@ -379,7 +380,7 @@ public class ProductBhaavBookController {
      * @author SUNIT MAL
      * @since 21-07-25
      */
-    @GetMapping("/get-pending-sauda")
+    @GetMapping("/get-pending-sauda") // TODO : ADMIN USE
     public ResponseEntity<Object> getAllPendingSauda(@RequestParam(name = "millId", required = false) Long millIds,
                                                      @RequestParam(name = "requestDate") LocalDateTime requestDate,
                                                      @RequestParam(name = "location", required = false) String location,
@@ -443,6 +444,36 @@ public class ProductBhaavBookController {
     }
 
     /**
+     * Updates only the billing-related fields of a Purchase Order Information record.
+     * All other sauda data (party details, products, delivery type, dates, etc.) remains untouched.
+     *
+     * <p>Partial updates are supported: any field left {@code null} in the request body keeps its
+     * existing value in the database.</p>
+     *
+     * @param id      path variable – the {@code PurchaseOrderInformation} entity ID
+     * @param request JSON body containing only the billing fields to update:
+     *                {@code billingAmount}, {@code freightAmount}, {@code additionalAmount},
+     *                {@code discount}, {@code discountUnit}, {@code GST}, {@code totalAmount}
+     * @return ResponseEntity containing a {@link GlobalResponse} with the updated
+     *         {@link PurchaseOrderInformationDTO}
+     * @throws EntityNotFoundException if no active record exists for the given {@code id}
+     * @apiNote {@code PUT /api/v1/mill-mitra/dispatch/purchase-order/{id}/billing-edit}
+     * @author SUNIT MAL
+     * @since 12-04-26
+     */
+    @TrackFeature("SALES_BILLING_EDIT")
+    @PutMapping("/purchase-order/{id}/billing-edit")
+    public ResponseEntity<Object> updateBillingInformation(
+            @PathVariable("id") Long id,
+            @RequestBody UpdateBillingInformationRequest request) throws EntityNotFoundException {
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        response.setData(productSaudaService.updateBillingInformation(id, request));
+        response.setStatus(HttpStatus.OK.value());
+        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+        return new ResponseEntity<>(response, HttpStatus.OK);
+    }
+
+    /**
      * Cancels a sales sauda.
      *
      * @param product_sauda_id the ID of the product sauda to be cancelled
@@ -454,7 +485,7 @@ public class ProductBhaavBookController {
      * @since 21-07-25
      */
     @PutMapping("/sauda/close")
-    @TrackFeature("SALES_SAUDA_CANCEL")
+    @TrackFeature("SALES_SAUDA_CANCEL") // TODO: APP USE
     public ResponseEntity<Object> productSaudaCancel(@RequestParam(name = "product_sauda_id") Long product_sauda_id) throws EntityNotFoundException {
         return new ResponseEntity<>(productSaudaService.cancelSalesSauda(product_sauda_id), HttpStatus.OK);
     }

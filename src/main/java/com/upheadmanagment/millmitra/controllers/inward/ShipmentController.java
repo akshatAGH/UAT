@@ -46,7 +46,7 @@ public class ShipmentController {
      * @since 24-06-25
      */
     @TrackFeature("PERFORM_TRUCK_ENTRY")
-    @PostMapping("/create")
+    @PostMapping("/create") // TODO: APP USE
     public ResponseEntity<Object> createShipment(@RequestBody ShipmentDTO requestDTO) throws AppException, InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         ShipmentDTO shipmentResponse = shipmentService.saveShipment(requestDTO);
