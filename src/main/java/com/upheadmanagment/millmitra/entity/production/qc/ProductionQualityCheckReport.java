@@ -7,6 +7,7 @@
 package com.upheadmanagment.millmitra.entity.production.qc;
 
 import com.upheadmanagment.millmitra.entity.BaseEntity;
+import com.upheadmanagment.millmitra.enums.production.Shift;
 import com.upheadmanagment.millmitra.enums.purchase.QualityCheckType;
 import com.upheadmanagment.millmitra.enums.purchase.form.FormSuffix;
 import jakarta.persistence.*;
@@ -35,6 +36,11 @@ public class ProductionQualityCheckReport extends BaseEntity {
     private Long referenceId; // Generic reference ID (e.g. Sales ID or Production Batch ID)
     private Long processBy;
     private Long elementId;
+    private Long productBagMappingId;
+    private String shiftId;
+
+    @Enumerated(EnumType.STRING)
+    private Shift shift;
 
     // Claim fields removed as requested
 

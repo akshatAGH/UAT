@@ -553,10 +553,17 @@ public class ProductionReportHelper {
     }
 
     /**
-     * Gets global quality check information for a reference ID.
+     * Gets quality check information for a shift/reference scoped to current header products.
+     *
+     * This enables product-wise QC cards in production tables while preserving old behavior
+     * through feature gating inside ProductionQualityCheckService.
      */
-    public List<ElementTemplateDTO> getGlobalQualityCheckInformation(Long referenceId) {
-        return productionQualityCheckService.getQCReportByReferenceId(referenceId);
+    public List<ElementTemplateDTO> getGlobalQualityCheckInformation(Long referenceId, String shiftId,
+                                                                     List<ProductBagMapping> productBagMappings) {
+        List<Long> productBagMappingIds = productBagMappings.stream()
+                .map(ProductBagMapping::getId)
+                .toList();
+        return productionQualityCheckService.getQCReportByReferenceId(referenceId, shiftId, productBagMappingIds);
     }
 
     /**
@@ -571,7 +578,7 @@ public class ProductionReportHelper {
         tableDTO.setAdjustmentRequest(getGlobalAdjustmentRequest(shiftId, localDateTime, productBagMappings));
         tableDTO.setShootingReport(getGlobalShootingReportWithMills(shiftId, millIds));
         tableDTO.setReprocessing(getGlobalReprocessing(shiftId));
-        tableDTO.setQualityCheckInformation(getGlobalQualityCheckInformation(referenceId));
+        tableDTO.setQualityCheckInformation(getGlobalQualityCheckInformation(referenceId, shiftId, productBagMappings));
     }
 
     /**
