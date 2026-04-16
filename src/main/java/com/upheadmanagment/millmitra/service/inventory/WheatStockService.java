@@ -20,6 +20,10 @@ import com.upheadmanagment.millmitra.entity.inventory.WheatProductionConsumption
 import com.upheadmanagment.millmitra.entity.inventory.WheatStockEntity;
 import com.upheadmanagment.millmitra.entity.inward.UnloadingReport;
 import com.upheadmanagment.millmitra.entity.production.Reprocessing;
+import com.upheadmanagment.millmitra.entity.production.ShiftReport;
+import com.upheadmanagment.millmitra.entity.production.SmallPackingShiftReport;
+import com.upheadmanagment.millmitra.entity.production.SmallPackingTotalShiftReport;
+import com.upheadmanagment.millmitra.entity.settings.production.ShiftIdLog;
 import com.upheadmanagment.millmitra.repository.inventory.MonthlyWheatMoistureRepo;
 import com.upheadmanagment.millmitra.repository.inventory.StockStatementRepo;
 import com.upheadmanagment.millmitra.repository.inventory.WheatProductionConsumptionRepo;

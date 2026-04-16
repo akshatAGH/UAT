@@ -62,7 +62,8 @@ public interface ShiftReportRepo extends JpaRepository<ShiftReport, Long> {
                   AND sr.deleted = false
             """)
     List<ShiftReport> findAllByCreatedAtBetweenAndDeletedFalse(
-            @Param("createdAtAfter") LocalDateTime createdAtAfter, @Param("createdAtBefore") LocalDateTime createdAtBefore);
+            @Param("createdAtAfter") LocalDateTime createdAtAfter,
+            @Param("createdAtBefore") LocalDateTime createdAtBefore);
 }
 
 

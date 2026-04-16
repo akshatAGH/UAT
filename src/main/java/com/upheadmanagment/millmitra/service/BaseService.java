@@ -57,6 +57,7 @@ import com.upheadmanagment.millmitra.entity.contactmanagement.*;
 import com.upheadmanagment.millmitra.entity.dispatch.DeliveryLog;
 import com.upheadmanagment.millmitra.entity.dispatch.DispatchDelivery;
 import com.upheadmanagment.millmitra.entity.dispatch.DispatchProductsRecord;
+import com.upheadmanagment.millmitra.entity.helper.QCDynamicField;
 import com.upheadmanagment.millmitra.entity.inventory.Inventory;
 import com.upheadmanagment.millmitra.entity.inventory.InventoryLog;
 import com.upheadmanagment.millmitra.entity.inventory.InventoryRequest;
@@ -83,10 +84,7 @@ import com.upheadmanagment.millmitra.entity.sauda.transport.TransportRequest;
 import com.upheadmanagment.millmitra.entity.sauda.transport.TransporterSauda;
 import com.upheadmanagment.millmitra.entity.settings.*;
 import com.upheadmanagment.millmitra.entity.settings.production.ProductionLine;
-import com.upheadmanagment.millmitra.entity.settings.purchase.ReceiptInformation;
-import com.upheadmanagment.millmitra.entity.settings.purchase.ShortageMargin;
-import com.upheadmanagment.millmitra.entity.settings.purchase.State;
-import com.upheadmanagment.millmitra.entity.settings.purchase.WeightAndBagMarginPrice;
+import com.upheadmanagment.millmitra.entity.settings.purchase.*;
 import com.upheadmanagment.millmitra.entity.settings.sales.Region;
 import com.upheadmanagment.millmitra.entity.tally.Collection;
 import com.upheadmanagment.millmitra.entity.tally.StockItem;
@@ -124,6 +122,7 @@ import com.upheadmanagment.millmitra.repository.sauda.sales.*;
 import com.upheadmanagment.millmitra.repository.sauda.transport.TransportRequestRepo;
 import com.upheadmanagment.millmitra.repository.sauda.transport.TransportSaudaRepo;
 import com.upheadmanagment.millmitra.repository.setting.*;
+import com.upheadmanagment.millmitra.repository.setting.purchase.QualityCardViewRepo;
 import com.upheadmanagment.millmitra.repository.sync.WeightSyncRepo;
 import com.upheadmanagment.millmitra.security.auth.UserAuthProvider;
 import com.upheadmanagment.millmitra.utils.LanguageDetect;
@@ -258,6 +257,9 @@ public class BaseService {
     protected QualityCheckMarginValuesRepo qualityCheckMarginValuesRepo;
     @Autowired
     @Lazy
+    protected QualityCardViewRepo qualityCardViewRepo;
+    @Autowired
+    @Lazy
     protected BhaavBookRepo bhaavBookRepo;
     @Autowired
     @Lazy
@@ -339,7 +341,7 @@ public class BaseService {
      * @param adjustmentList The `Adjustment` entity List to map.
      * @return The mapped `AdjustmentDTO` List.
      */
-    public List<AdjustmentReport> mapFromAdjustmentReport(List<Adjustment> adjustmentList) {
+    protected List<AdjustmentReport> mapFromAdjustmentReport(List<Adjustment> adjustmentList) {
         if (adjustmentList.isEmpty()) {
             return new ArrayList<>();
         }
@@ -671,17 +673,19 @@ public class BaseService {
                 display.set(false);
             }
         }
-        if (inboundDetails.getSaudaStatus().equals(SaudaStatus.QC_FINAL_COMPLETE) && inboundDetails.getQcStartedAt() != null) {
-            dto.setFinalQualityCheckReport(this.mapFromQualityCheckReportEntity(null, true));
-            display.set(false);
-        } else {
-            if (inboundDetails.getFinalQualityCheckReportId() != null) {
-                qualityCheckReportRepo.findById(inboundDetails.getFinalQualityCheckReportId()).ifPresentOrElse(report -> dto.setFinalQualityCheckReport(this.mapFromQualityCheckReportEntity(report, false)), () -> {
-                    dto.setFinalQualityCheckReport(this.mapFromQualityCheckReportEntity(null, false));
-                });
-            } else {
-                dto.setFinalQualityCheckReport(this.mapFromQualityCheckReportEntity(null, false));
+        if (featureSource.isEnabled("feature.qc.use_final_qc")) {
+            if (inboundDetails.getSaudaStatus().equals(SaudaStatus.QC_FINAL_COMPLETE) && inboundDetails.getQcStartedAt() != null) {
+                dto.setFinalQualityCheckReport(this.mapFromQualityCheckReportEntity(null, true));
                 display.set(false);
+            } else {
+                if (inboundDetails.getFinalQualityCheckReportId() != null) {
+                    qualityCheckReportRepo.findById(inboundDetails.getFinalQualityCheckReportId()).ifPresentOrElse(report -> dto.setFinalQualityCheckReport(this.mapFromQualityCheckReportEntity(report, false)), () -> {
+                        dto.setFinalQualityCheckReport(this.mapFromQualityCheckReportEntity(null, false));
+                    });
+                } else {
+                    dto.setFinalQualityCheckReport(this.mapFromQualityCheckReportEntity(null, false));
+                    display.set(false);
+                }
             }
         }
         if (inboundDetails.getInwardWeightId() != null) {
@@ -1384,6 +1388,31 @@ public class BaseService {
             response.setSedimentationValueLimit(limitReturnIfTrigger(qcClaim, "sedimentationValue"));
 //            setSuggestedAmount(qualityCheckReport, response);
             response.setStatus("COMPLETE");
+            // Populate dynamic QC field values for QualityCardView keys when feature is enabled
+            if (featureSource.isEnabled("feature.purchase_qc.dynamic_value.enabled")) {
+                List<QualityCardView> cardViews = qualityCardViewRepo.findAllByDeletedFalse();
+                if (!cardViews.isEmpty()) {
+                    Map<String, String> dynamicValues = new LinkedHashMap<>();
+                    Map<String, QCDynamicField> qcDynamicFields = qualityCheckReport.getQcDynamicFields();
+                    for (QualityCardView view : cardViews) {
+                        String key = view.getViewElement();
+                        if (key == null || key.trim().isEmpty()) continue;
+                        QCDynamicField dynField = qcDynamicFields != null ? qcDynamicFields.get(key) : null;
+                        // value
+                        if (dynField != null && dynField.getValue() != null) {
+                            dynamicValues.put(key, dynField.getValue() + Objects.requireNonNullElse(dynField.getSuffix(), FormSuffix.NONE).getValue());
+                        } else {
+                            dynamicValues.put(key, null);
+                        }
+                        // limit — computed on-the-fly from the stored value; works for both old (NULL qcDynamicFields in QCClaim) and new data
+                        String limitVal = computeDynamicLimit(key, dynField != null ? dynField.getValue() : null);
+                        if (limitVal != null) {
+                            dynamicValues.put(key + "Limit", limitVal);
+                        }
+                    }
+                    response.setDynamicValues(dynamicValues);
+                }
+            }
         } else {
             if (inProcess) {
                 response = QualityCheckReportDTO.builder().moisture(null).hectorLiter(null).refraction(null).claim(false).build();
@@ -1445,6 +1474,50 @@ public class BaseService {
             } else if (StringUtils.hasLength(lowerMargin)) {
                 return "≥ " + lowerMargin;  // Using Unicode ≥ symbol
             } else return null;
+        }).orElse(null);
+    }
+
+    /**
+     * Checks whether {@code value} exceeds the configured margin for {@code accessKey} and, if so,
+     * returns the formatted limit string (e.g. "5.00 - 10.00"). Returns {@code null} when:
+     * <ul>
+     *   <li>no margin is configured for the key, or</li>
+     *   <li>the value is {@code null}, or</li>
+     *   <li>the value is within the acceptable range.</li>
+     * </ul>
+     * A single DB call per key is made — both the exceed-check and the limit-string formatting
+     * are derived from the same {@code QualityCheckMarginValues} entity.
+     *
+     * @param accessKey The dynamic QC field key (e.g. "mud", "broken").
+     * @param value     The measured value to evaluate.
+     * @return Formatted limit string if the value exceeds the limit, otherwise {@code null}.
+     */
+    protected String computeDynamicLimit(String accessKey, BigDecimal value) {
+        if (value == null) return null;
+        return qualityCheckMarginValuesRepo.findByAccessKey(accessKey).map(entity -> {
+            BigDecimal upper = entity.getUpperMarginValue();
+            BigDecimal lower = entity.getLowerMarginValue();
+            boolean exceeded;
+            if (upper != null && lower != null) {
+                exceeded = value.compareTo(lower) < 0 || value.compareTo(upper) > 0;
+            } else if (upper != null) {
+                exceeded = value.compareTo(upper) > 0;
+            } else if (lower != null) {
+                exceeded = value.compareTo(lower) < 0;
+            } else {
+                return null; // no limit configured
+            }
+            if (!exceeded) return null;
+            String upperStr = upper != null ? String.valueOf(upper) : null;
+            String lowerStr = lower != null ? String.valueOf(lower) : null;
+            if (StringUtils.hasLength(upperStr) && StringUtils.hasLength(lowerStr)) {
+                return lowerStr + " - " + upperStr;
+            } else if (StringUtils.hasLength(upperStr)) {
+                return "≤ " + upperStr;
+            } else if (StringUtils.hasLength(lowerStr)) {
+                return "≥ " + lowerStr;
+            }
+            return null;
         }).orElse(null);
     }
 

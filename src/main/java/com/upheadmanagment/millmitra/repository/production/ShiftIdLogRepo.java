@@ -23,4 +23,6 @@ public interface ShiftIdLogRepo extends JpaRepository<ShiftIdLog, Long> {
 
     Optional<ShiftIdLog> findByShiftIdAndDeletedFalse(String shiftId);
 
+    List<ShiftIdLog> findAllByStartTimeBetween(LocalDateTime start, LocalDateTime end);
+
 }

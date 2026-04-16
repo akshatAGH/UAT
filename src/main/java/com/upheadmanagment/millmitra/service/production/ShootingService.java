@@ -42,7 +42,7 @@ import java.util.stream.Collectors;
 
 @Service
 public class ShootingService extends BaseService {
-    private static final String FEATURE_SHIFT_WISE_REPORT = "feature.shooting.shift_wise_report.enabled";
+    private static final String FEATURE_SHIFT_WISE_REPORT = "feature.shooting.shift_wise_shooting_report.enabled";
     @Autowired
     private ShootingRepo shootingRepo;
     @Autowired

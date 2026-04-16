@@ -65,7 +65,7 @@ public class ProductionReportHelper {
     public static final String TYPE_KGS = "kgs";
     public static final String TYPE_PERCENTAGE = "PERCENTAGE";
 
-    private static final String FEATURE_SHIFT_WISE_REPORT = "feature.shooting.shift_wise_report.enabled";
+    private static final String FEATURE_SHIFT_WISE_REPORT = "feature.shooting.shift_wise_shooting_report.enabled";
 
     @Autowired
     private ProductionLineRepo productionLineRepo;

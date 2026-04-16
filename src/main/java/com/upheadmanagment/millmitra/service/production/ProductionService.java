@@ -87,8 +87,6 @@ public class ProductionService {
     @Autowired
     private TotalShiftReportRepo totalShiftReportRepo;
     @Autowired
-    private AdjustmentRepo adjustmentRepo;
-    @Autowired
     private ShiftIdLogRepo shiftIdLogRepo;
     @Autowired
     private StockStatementRepo stockStatementRepo;
@@ -108,8 +106,6 @@ public class ProductionService {
     private SalesSaudaHelper salesSaudaHelper;
     @Autowired
     private FirebaseService firebaseService;
-    @Autowired
-    private ObjectMapper objectMapper;
     @Autowired
     private ProductionQualityCheckService productionQualityCheckService;
 

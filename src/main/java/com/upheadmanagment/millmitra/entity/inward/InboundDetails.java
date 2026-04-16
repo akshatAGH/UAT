@@ -14,6 +14,7 @@ import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.DynamicInsert;
 import org.hibernate.annotations.DynamicUpdate;
+import org.hibernate.annotations.SQLRestriction;
 import org.hibernate.envers.Audited;
 
 import java.math.BigDecimal;
@@ -30,6 +31,7 @@ import java.util.List;
 @DynamicInsert
 @DynamicUpdate
 @Audited
+@SQLRestriction("hidden = false or hidden is null")
 public class InboundDetails extends BaseEntity {
     private Long brokerId;
     private Long partyId;
@@ -97,4 +99,8 @@ public class InboundDetails extends BaseEntity {
      * Assigned once on first PDF generation and persisted.
      */
     private String invoiceNumber;
+
+    @Builder.Default
+    @Column(nullable = false)
+    private boolean hidden = false;
 }

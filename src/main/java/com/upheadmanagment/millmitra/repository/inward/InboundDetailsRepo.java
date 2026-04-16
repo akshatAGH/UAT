@@ -33,7 +33,7 @@ public interface InboundDetailsRepo extends JpaRepository<InboundDetails, Long> 
                 )
             FROM InboundDetails b
             LEFT JOIN Shipment s ON b.shipmentId = s.id
-            LEFT JOIN QCClaim qc ON b.intermediateQualityCheckReportId = qc.id
+            LEFT JOIN QCClaim qc ON qc.qualityCheckReportId = COALESCE(b.finalQualityCheckReportId, b.intermediateQualityCheckReportId)
             LEFT JOIN InwardWeight iw ON b.inwardWeightId = iw.id
             LEFT JOIN UnloadingReport ur ON b.unloadingReportId = ur.id
             WHERE b.createdAt BETWEEN :createdAtAfter AND :createdAtBefore
@@ -48,7 +48,7 @@ public interface InboundDetailsRepo extends JpaRepository<InboundDetails, Long> 
                 )
             FROM InboundDetails b
             LEFT JOIN Shipment s ON b.shipmentId = s.id
-            LEFT JOIN QCClaim qc ON b.intermediateQualityCheckReportId = qc.id
+            LEFT JOIN QCClaim qc ON qc.qualityCheckReportId = COALESCE(b.finalQualityCheckReportId, b.intermediateQualityCheckReportId)
             LEFT JOIN InwardWeight iw ON b.inwardWeightId = iw.id
             LEFT JOIN UnloadingReport ur ON b.unloadingReportId = ur.id
             WHERE b.createdAt BETWEEN :createdAtAfter AND :createdAtBefore
@@ -63,7 +63,7 @@ public interface InboundDetailsRepo extends JpaRepository<InboundDetails, Long> 
                 )
             FROM InboundDetails b
             LEFT JOIN Shipment s ON b.shipmentId = s.id
-            LEFT JOIN QCClaim qc ON b.intermediateQualityCheckReportId = qc.id
+            LEFT JOIN QCClaim qc ON qc.qualityCheckReportId = COALESCE(b.finalQualityCheckReportId, b.intermediateQualityCheckReportId)
             LEFT JOIN InwardWeight iw ON b.inwardWeightId = iw.id
             LEFT JOIN UnloadingReport ur ON b.unloadingReportId = ur.id
             WHERE b.paymentCompletionTime BETWEEN :createdAtAfter AND :createdAtBefore
@@ -78,7 +78,7 @@ public interface InboundDetailsRepo extends JpaRepository<InboundDetails, Long> 
                 )
             FROM InboundDetails b
             LEFT JOIN Shipment s ON b.shipmentId = s.id
-            LEFT JOIN QCClaim qc ON b.intermediateQualityCheckReportId = qc.id
+            LEFT JOIN QCClaim qc ON qc.qualityCheckReportId = COALESCE(b.finalQualityCheckReportId, b.intermediateQualityCheckReportId)
             LEFT JOIN InwardWeight iw ON b.inwardWeightId = iw.id
             LEFT JOIN UnloadingReport ur ON b.unloadingReportId = ur.id
             WHERE b.paymentCompletionTime BETWEEN :createdAtAfter AND :createdAtBefore
@@ -368,4 +368,9 @@ public interface InboundDetailsRepo extends JpaRepository<InboundDetails, Long> 
 
         BigDecimal getDeliveredWeight();
     }
+
+    @Modifying
+    @Transactional
+    @Query(value = "UPDATE inbound_details SET hidden = :hidden WHERE sauda_id = :saudaId", nativeQuery = true)
+    void setHiddenBySaudaId(@Param("saudaId") Long saudaId, @Param("hidden") boolean hidden);
 }
