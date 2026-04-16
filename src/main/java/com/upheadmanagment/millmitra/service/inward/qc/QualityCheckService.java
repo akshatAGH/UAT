@@ -314,11 +314,8 @@ public class QualityCheckService extends BaseService {
         existingReport.setQcDynamicFields(qcDynamicFields);
         qualityCheckReportRepo.save(existingReport);
 
-        Map<String, QCClaimDynamicInformation> updatedDynamicClaimFields = new HashMap<>();
-        qcDynamicFields.forEach((key, field) ->
-                updatedDynamicClaimFields.put(key, QCClaimDynamicInformation.builder()
-                        .claim(isExceedingLimit(key, Objects.requireNonNullElse(field.getValue(), BigDecimal.ZERO)))
-                        .build()));
+        // Build from ALL non-default user answers so QCClaim always captures every dynamic field.
+        Map<String, QCClaimDynamicInformation> updatedDynamicClaimFields = buildDynamicClaimFields(userAnswer);
 
         qcClaimRepo.findByQualityCheckReportId(existingReport.getId()).ifPresent(qcClaim -> {
             qcClaim.setMoistureClaim(isMoistureClaim);
@@ -496,14 +493,10 @@ public class QualityCheckService extends BaseService {
                 sendQCclaimRequiredNotification(inboundDetails);
             }
 
-            // Save QC Claim details when all 3 QC reports are completed with average-based claim flags
-            Map<String, QCClaimDynamicInformation> dynamicClaimFields = new HashMap<>();
-            if (qualityCheckReport.getQcDynamicFields() != null) {
-                qualityCheckReport.getQcDynamicFields().forEach((key, field) ->
-                        dynamicClaimFields.put(key, QCClaimDynamicInformation.builder()
-                                .claim(isExceedingLimit(key, Objects.requireNonNullElse(field.getValue(), BigDecimal.ZERO)))
-                                .build()));
-            }
+            // Save QC Claim details when all 3 QC reports are completed with average-based claim flags.
+            // Build dynamic claim map from ALL non-default user-submitted answers so QCClaim always has
+            // every dynamic field, even if QualityCardView is empty.
+            Map<String, QCClaimDynamicInformation> dynamicClaimFields = buildDynamicClaimFields(userAnswer);
             qcClaimRepo.save(QCClaim.builder()
                     .qualityCheckReportId(qualityCheckReport.getId())
                     .hectorLiterClaim(isFinalHectorLiterClaim)
@@ -589,12 +582,9 @@ public class QualityCheckService extends BaseService {
                                 Map.Entry::getValue
                         ));
 
-        // Build dynamic claim map before setting claim flag so dynamic claims are included
-        Map<String, QCClaimDynamicInformation> dynamicClaimFields = new HashMap<>();
-        qcDynamicFields.forEach((key, field) ->
-                dynamicClaimFields.put(key, QCClaimDynamicInformation.builder()
-                        .claim(isExceedingLimit(key, Objects.requireNonNullElse(field.getValue(), BigDecimal.ZERO)))
-                        .build()));
+        // Build dynamic claim map from ALL non-default user-submitted answers so that
+        // even fields absent from QualityCardView are persisted in QCClaim.qcDynamicFields.
+        Map<String, QCClaimDynamicInformation> dynamicClaimFields = buildDynamicClaimFields(userAnswer);
 
         boolean hasDynamicClaim = dynamicClaimFields.values().stream().anyMatch(QCClaimDynamicInformation::isClaim);
 
@@ -749,6 +739,33 @@ public class QualityCheckService extends BaseService {
             }
         }
         return new DeclareFieldValue(BigDecimal.ZERO, FormSuffix.NONE);
+    }
+
+    /**
+     * buildDynamicClaimFields - Builds the dynamic claim map for QCClaim from ALL non-default
+     * user-submitted answer keys.
+     * <p>
+     * Unlike the QualityCardView-based approach used for the QualityCheckReport, this method
+     * iterates every answer whose accessKey is NOT in DEFAULT_CLAIM_FIELDS so that even if
+     * QualityCardView is empty (or lacks certain keys) the QCClaim.qcDynamicFields column is
+     * always populated with every dynamic field the technician submitted.
+     *
+     * @param userAnswerList the complete list of user answers for this QC submission
+     * @return a non-null map of accessKey → QCClaimDynamicInformation (claim flag set by margin check)
+     */
+    private Map<String, QCClaimDynamicInformation> buildDynamicClaimFields(List<UserAnswerDTO> userAnswerList) {
+        Map<String, QCClaimDynamicInformation> result = new HashMap<>();
+        if (userAnswerList == null) return result;
+        for (UserAnswerDTO answer : userAnswerList) {
+            String key = answer.getAccessKey();
+            if (key == null || key.trim().isEmpty()) continue;
+            if (DEFAULT_CLAIM_FIELDS.contains(key)) continue;      // handled by static fields
+            if (result.containsKey(key)) continue;                 // deduplicate
+            DeclareFieldValue fieldValue = getClaimFieldValue(key, userAnswerList);
+            boolean claim = isExceedingLimit(key, Objects.requireNonNullElse(fieldValue.value(), BigDecimal.ZERO));
+            result.put(key, QCClaimDynamicInformation.builder().claim(claim).build());
+        }
+        return result;
     }
 
     /**
