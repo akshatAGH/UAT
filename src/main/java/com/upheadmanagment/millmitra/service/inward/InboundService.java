@@ -1415,20 +1415,7 @@ public class InboundService extends BaseService {
                         InwardWeight iw = info.inwardWeight();
                         UnloadingReport ur = info.unloadingReport();
 
-                        ClaimReport.ClaimInformation claimData = new ClaimReport.ClaimInformation(
-                                qc != null ? String.valueOf(qc.getMoistureClaimAmount()) : "--",
-                                qc != null ? String.valueOf(qc.getHectorLiterClaimAmount()) : "--",
-                                qc != null ? String.valueOf(qc.getRefractionClaimAmount()) : "--",
-                                qc != null ? String.valueOf(qc.getGlutenClaimAmount()) : "--",
-                                qc != null ? String.valueOf(qc.getSedimentationValueClaimAmount()) : "--",
-                                ur != null ? String.valueOf(ur.getDankiDamageAcceptedAmount()) : "--",
-                                ur != null ? String.valueOf(ur.getRezaAcceptedAmount()) : "--",
-                                ur != null ? String.valueOf(ur.getMixedBagsAcceptedAmount()) : "--",
-                                ur != null ? String.valueOf(ur.getPlasticBagsAcceptedAmount()) : "--",
-                                ur != null ? String.valueOf(ur.getWetBagsAcceptedAmount()) : "--",
-                                iw != null ? String.valueOf(iw.getAcceptedAmount()) : "--",
-                                iw != null ? String.valueOf(iw.getDriverClaimAmount()) : "--"
-                        );
+                        ClaimReport.ClaimInformation claimData = buildClaimInformation(qc, ur, iw);
 
                         return new ClaimReport(
                                 b.getId(),
@@ -1456,20 +1443,7 @@ public class InboundService extends BaseService {
                         InwardWeight iw = info.inwardWeight();
                         UnloadingReport ur = info.unloadingReport();
 
-                        ClaimReport.ClaimInformation claimData = new ClaimReport.ClaimInformation(
-                                qc != null ? String.valueOf(qc.getMoistureClaimAmount()) : "--",
-                                qc != null ? String.valueOf(qc.getHectorLiterClaimAmount()) : "--",
-                                qc != null ? String.valueOf(qc.getRefractionClaimAmount()) : "--",
-                                qc != null ? String.valueOf(qc.getGlutenClaimAmount()) : "--",
-                                qc != null ? String.valueOf(qc.getSedimentationValueClaimAmount()) : "--",
-                                ur != null ? String.valueOf(ur.getDankiDamageAcceptedAmount()) : "--",
-                                ur != null ? String.valueOf(ur.getRezaAcceptedAmount()) : "--",
-                                ur != null ? String.valueOf(ur.getMixedBagsAcceptedAmount()) : "--",
-                                ur != null ? String.valueOf(ur.getPlasticBagsAcceptedAmount()) : "--",
-                                ur != null ? String.valueOf(ur.getWetBagsAcceptedAmount()) : "--",
-                                iw != null ? String.valueOf(iw.getAcceptedAmount()) : "--",
-                                iw != null ? String.valueOf(iw.getDriverClaimAmount()) : "--"
-                        );
+                        ClaimReport.ClaimInformation claimData = buildClaimInformation(qc, ur, iw);
 
                         return new ClaimReport(
                                 b.getId(),
@@ -1483,6 +1457,38 @@ public class InboundService extends BaseService {
                     .collect(Collectors.toList());
         }
     }
+
+    /**
+     * buildClaimInformation
+     * <p>
+     * Builds a {@link ClaimReport.ClaimInformation} from QCClaim, UnloadingReport and InwardWeight,
+     * including dynamic QC claim fields flattened as top-level keys.
+     */
+    private ClaimReport.ClaimInformation buildClaimInformation(QCClaim qc, UnloadingReport ur, InwardWeight iw) {
+        ClaimReport.ClaimInformation ci = new ClaimReport.ClaimInformation();
+        ci.setMoistureClaimAmount(qc != null ? String.valueOf(qc.getMoistureClaimAmount()) : "--");
+        ci.setHectorLiterClaimAmount(qc != null ? String.valueOf(qc.getHectorLiterClaimAmount()) : "--");
+        ci.setRefractionClaimAmount(qc != null ? String.valueOf(qc.getRefractionClaimAmount()) : "--");
+        ci.setGlutenClaimAmount(qc != null ? String.valueOf(qc.getGlutenClaimAmount()) : "--");
+        ci.setSedimentationValueClaimAmount(qc != null ? String.valueOf(qc.getSedimentationValueClaimAmount()) : "--");
+        ci.setDankiDamageAcceptedAmount(ur != null ? String.valueOf(ur.getDankiDamageAcceptedAmount()) : "--");
+        ci.setRezaAcceptedAmount(ur != null ? String.valueOf(ur.getRezaAcceptedAmount()) : "--");
+        ci.setMixedBagsAcceptedAmount(ur != null ? String.valueOf(ur.getMixedBagsAcceptedAmount()) : "--");
+        ci.setPlasticBagsAcceptedAmount(ur != null ? String.valueOf(ur.getPlasticBagsAcceptedAmount()) : "--");
+        ci.setWetBagsAcceptedAmount(ur != null ? String.valueOf(ur.getWetBagsAcceptedAmount()) : "--");
+        ci.setAcceptedAmount(iw != null ? String.valueOf(iw.getAcceptedAmount()) : "--");
+        ci.setDriverClaimAmount(iw != null ? String.valueOf(iw.getDriverClaimAmount()) : "--");
+        if (qc != null && qc.getQcDynamicFields() != null) {
+            qc.getQcDynamicFields().forEach((key, dynInfo) -> {
+                ci.putDynamic(key + "Claim", dynInfo.isClaim());
+                ci.putDynamic(key + "ClaimAmount", dynInfo.getClaimAmount());
+                ci.putDynamic(key + "ClaimPercentage", dynInfo.getClaimPercentage());
+                ci.putDynamic(key + "ClaimStatus", dynInfo.getClaimStatus());
+            });
+        }
+        return ci;
+    }
+
 
     @Transactional
     public void godownAssign(Long inboundId, Long godownId) throws EntityNotFoundException {
