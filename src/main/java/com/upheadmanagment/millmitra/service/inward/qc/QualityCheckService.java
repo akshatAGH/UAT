@@ -317,8 +317,8 @@ public class QualityCheckService extends BaseService {
         existingReport.setQcDynamicFields(qcDynamicFields);
         qualityCheckReportRepo.save(existingReport);
 
-        // Build from ALL non-default user answers so QCClaim always captures every dynamic field.
-        Map<String, QCClaimDynamicInformation> updatedDynamicClaimFields = buildDynamicClaimFields(userAnswer);
+        // Build from QualityCardView non-default keys only.
+        Map<String, QCClaimDynamicInformation> updatedDynamicClaimFields = buildDynamicClaimFields(userAnswer, viewKeys);
 
         qcClaimRepo.findByQualityCheckReportId(existingReport.getId()).ifPresent(qcClaim -> {
             qcClaim.setMoistureClaim(isMoistureClaim);
@@ -489,7 +489,7 @@ public class QualityCheckService extends BaseService {
                 sendQCclaimRequiredNotification(inboundDetails);
             }
 
-            Map<String, QCClaimDynamicInformation> dynamicClaimFields = buildDynamicClaimFields(userAnswer);
+            Map<String, QCClaimDynamicInformation> dynamicClaimFields = buildDynamicClaimFields(userAnswer, viewKeys);
             qcClaimRepo.save(QCClaim.builder()
                     .qualityCheckReportId(qualityCheckReport.getId())
                     .moistureClaim(isFinalMoistureClaim)
@@ -581,9 +581,8 @@ public class QualityCheckService extends BaseService {
                                 Map.Entry::getValue
                         ));
 
-        // Build dynamic claim map from ALL non-default user-submitted answers so that
-        // even fields absent from QualityCardView are persisted in QCClaim.qcDynamicFields.
-        Map<String, QCClaimDynamicInformation> dynamicClaimFields = buildDynamicClaimFields(userAnswer);
+        // Build dynamic claim map from QualityCardView non-default keys only.
+        Map<String, QCClaimDynamicInformation> dynamicClaimFields = buildDynamicClaimFields(userAnswer, viewKeys);
 
         boolean hasDynamicClaim = dynamicClaimFields.values().stream().anyMatch(QCClaimDynamicInformation::isClaim);
 
@@ -741,24 +740,23 @@ public class QualityCheckService extends BaseService {
     }
 
     /**
-     * buildDynamicClaimFields - Builds the dynamic claim map for QCClaim from ALL non-default
-     * user-submitted answer keys.
+     * buildDynamicClaimFields - Builds the dynamic claim map for QCClaim.
      * <p>
-     * Unlike the QualityCardView-based approach used for the QualityCheckReport, this method
-     * iterates every answer whose accessKey is NOT in DEFAULT_CLAIM_FIELDS so that even if
-     * QualityCardView is empty (or lacks certain keys) the QCClaim.qcDynamicFields column is
-     * always populated with every dynamic field the technician submitted.
+     * Only keys that are present in {@code allowedViewKeys} (i.e. configured in QualityCardView
+     * and NOT in DEFAULT_CLAIM_FIELDS) are included. This ensures that fields not visible on the
+     * quality card never appear in QCClaim.qcDynamicFields.
      *
-     * @param userAnswerList the complete list of user answers for this QC submission
+     * @param userAnswerList  the complete list of user answers for this QC submission
+     * @param allowedViewKeys the non-default keys from QualityCardView (already excludes DEFAULT_CLAIM_FIELDS)
      * @return a non-null map of accessKey → QCClaimDynamicInformation (claim flag set by margin check)
      */
-    private Map<String, QCClaimDynamicInformation> buildDynamicClaimFields(List<UserAnswerDTO> userAnswerList) {
+    private Map<String, QCClaimDynamicInformation> buildDynamicClaimFields(List<UserAnswerDTO> userAnswerList, Set<String> allowedViewKeys) {
         Map<String, QCClaimDynamicInformation> result = new HashMap<>();
-        if (userAnswerList == null) return result;
+        if (userAnswerList == null || allowedViewKeys == null || allowedViewKeys.isEmpty()) return result;
         for (UserAnswerDTO answer : userAnswerList) {
             String key = answer.getAccessKey();
             if (key == null || key.trim().isEmpty()) continue;
-            if (DEFAULT_CLAIM_FIELDS.contains(key)) continue;      // handled by static fields
+            if (!allowedViewKeys.contains(key)) continue;          // only QualityCardView non-default keys
             if (result.containsKey(key)) continue;                 // deduplicate
             DeclareFieldValue fieldValue = getClaimFieldValue(key, userAnswerList);
             boolean claim = isExceedingLimit(key, Objects.requireNonNullElse(fieldValue.value(), BigDecimal.ZERO));
