@@ -1703,6 +1703,29 @@ public class InboundService extends BaseService {
                 records.add(new DynamicRecord("gluten", qualityCheckReport.getGluten(), qualityCheckReportId, FormSuffix.PERCENTAGE.getValue(), qcClaim.getGlutenClaimAmount(), Objects.requireNonNullElse(qcClaim.getGlutenClaimPercentage(), BigDecimal.ZERO), Objects.requireNonNullElse(qcClaim.getGlutenClaimStatus(), ResponseStatus.PENDING), isTrigger));
             if (qcClaim.isSedimentationValueClaim())
                 records.add(new DynamicRecord("sedimentationValue", qualityCheckReport.getSedimentationValue(), qualityCheckReportId, FormSuffix.LIQUID_MILLILITER.getValue(), qcClaim.getSedimentationValueClaimAmount(), Objects.requireNonNullElse(qcClaim.getSedimentationValueClaimPercentage(), BigDecimal.ZERO), Objects.requireNonNullElse(qcClaim.getSedimentationValueClaimStatus(), ResponseStatus.PENDING), isTrigger));
+
+            // Dynamic claim fields
+            Map<String, QCClaimDynamicInformation> dynamicClaimFields = qcClaim.getQcDynamicFields();
+            if (dynamicClaimFields != null && !dynamicClaimFields.isEmpty()) {
+                Map<String, QCDynamicField> reportDynamicFields = qualityCheckReport.getQcDynamicFields();
+                dynamicClaimFields.forEach((key, dynInfo) -> {
+                    if (dynInfo != null && dynInfo.isClaim()) {
+                        QCDynamicField reportField = reportDynamicFields != null ? reportDynamicFields.get(key) : null;
+                        BigDecimal fieldValue = reportField != null ? reportField.getValue() : null;
+                        String unitType = reportField != null && reportField.getSuffix() != null ? reportField.getSuffix().getValue() : FormSuffix.NONE.getValue();
+                        records.add(new DynamicRecord(
+                                key,
+                                fieldValue,
+                                qualityCheckReportId,
+                                unitType,
+                                dynInfo.getClaimAmount(),
+                                Objects.requireNonNullElse(dynInfo.getClaimPercentage(), BigDecimal.ZERO),
+                                Objects.requireNonNullElse(dynInfo.getClaimStatus(), ResponseStatus.PENDING),
+                                isTrigger
+                        ));
+                    }
+                });
+            }
         }
         return records;
     }

@@ -268,6 +268,16 @@ public class QualityCheckService extends BaseService {
                 existingReport.getElementId()
         );
 
+        // Load all QualityCardView keys once; used both to gate default-field claims
+        // and to derive the non-default dynamic field set.
+        Set<String> allViewKeys = qualityCardViewRepo.findAllByDeletedFalse().stream()
+                .map(QualityCardView::getViewElement)
+                .filter(key -> key != null && !key.trim().isEmpty())
+                .collect(Collectors.toSet());
+        Set<String> viewKeys = allViewKeys.stream()
+                .filter(key -> !DEFAULT_CLAIM_FIELDS.contains(key))
+                .collect(Collectors.toSet());
+
         DeclareFieldValue moisture = getClaimFieldValue("moisture", userAnswer);
         DeclareFieldValue hectorLiter = getClaimFieldValue("hectorLiter", userAnswer);
         DeclareFieldValue refraction = getClaimFieldValue("refraction", userAnswer);
@@ -275,16 +285,12 @@ public class QualityCheckService extends BaseService {
         String glutenType = (String) getClaimFieldValueInObject("glutenType", userAnswer, String.class);
         DeclareFieldValue sedimentationValue = getClaimFieldValue("sedimentationValue", userAnswer);
 
-        boolean isMoistureClaim = isExceedingLimit("moisture", moisture.value());
-        boolean isHectorLiterClaim = isExceedingLimit("hectorLiter", hectorLiter.value());
-        boolean isRefractionClaim = isExceedingLimit("refraction", refraction.value());
-        boolean isGlutenClaim = isExceedingLimit("gluten", gluten.value());
-        boolean isSedimentationClaim = isExceedingLimit("sedimentationValue", sedimentationValue.value());
-
-        Set<String> viewKeys = qualityCardViewRepo.findAllByDeletedFalse().stream()
-                .map(QualityCardView::getViewElement)
-                .filter(key -> !DEFAULT_CLAIM_FIELDS.contains(key))
-                .collect(Collectors.toSet());
+        // Gate each default-field claim on its presence in QualityCardView.
+        boolean isMoistureClaim = allViewKeys.contains("moisture") && isExceedingLimit("moisture", moisture.value());
+        boolean isHectorLiterClaim = allViewKeys.contains("hectorLiter") && isExceedingLimit("hectorLiter", hectorLiter.value());
+        boolean isRefractionClaim = allViewKeys.contains("refraction") && isExceedingLimit("refraction", refraction.value());
+        boolean isGlutenClaim = allViewKeys.contains("gluten") && isExceedingLimit("gluten", gluten.value());
+        boolean isSedimentationClaim = allViewKeys.contains("sedimentationValue") && isExceedingLimit("sedimentationValue", sedimentationValue.value());
 
         Map<String, QCDynamicField> qcDynamicFields =
                 viewKeys.stream()
@@ -294,10 +300,7 @@ public class QualityCheckService extends BaseService {
                             return Map.entry(key, QCDynamicField.builder().suffix(fieldValue.suffix()).value(fieldValue.value()).build());
                         })
                         .filter(entry -> entry.getValue() != null)
-                        .collect(Collectors.toMap(
-                                Map.Entry::getKey,
-                                Map.Entry::getValue
-                        ));
+                        .collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
 
         existingReport.setMoisture(moisture.value());
         existingReport.setMoistureSuffix(moisture.suffix());
@@ -375,8 +378,14 @@ public class QualityCheckService extends BaseService {
     private ElementTemplateDTO saveQualityReportAnswerWithFinalQC(QCFieldValuesDTO qcFieldValuesDTO) throws EntityNotFoundException, AppException, InvalidArgumentException {
         QualityCheckReport qualityCheckReport = qualityCheckReportRepo.save(modelMapper.map(qcFieldValuesDTO.getQualityCheckReport(), QualityCheckReport.class));
         List<UserAnswerDTO> userAnswer = formDataService.saveUserAnswerForQC(qcFieldValuesDTO.getUserAnswers(), qualityCheckReport.getId(), qualityCheckReport.getElementId());
-        Set<String> viewKeys = qualityCardViewRepo.findAllByDeletedFalse().stream()
+
+        // Load all QualityCardView keys once; used both to gate default-field claims
+        // and to derive the non-default dynamic field set.
+        Set<String> allViewKeys = qualityCardViewRepo.findAllByDeletedFalse().stream()
                 .map(QualityCardView::getViewElement)
+                .filter(key -> key != null && !key.trim().isEmpty())
+                .collect(Collectors.toSet());
+        Set<String> viewKeys = allViewKeys.stream()
                 .filter(key -> !DEFAULT_CLAIM_FIELDS.contains(key))
                 .collect(Collectors.toSet());
 
@@ -387,11 +396,12 @@ public class QualityCheckService extends BaseService {
         String glutenType = (String) getClaimFieldValueInObject("glutenType", userAnswer, String.class);
         DeclareFieldValue sedimentationValue = getClaimFieldValue("sedimentationValue", userAnswer);
 
-        boolean isMoistureClaim = isExceedingLimit("moisture", moisture.value());
-        boolean isHectorLiterClaim = isExceedingLimit("hectorLiter", hectorLiter.value());
-        boolean isRefractionClaim = isExceedingLimit("refraction", refraction.value());
-        boolean isGluten = isExceedingLimit("gluten", gluten.value());
-        boolean isSedimentationValue = isExceedingLimit("sedimentationValue", sedimentationValue.value());
+        // Gate each default-field claim on its presence in QualityCardView.
+        boolean isMoistureClaim = allViewKeys.contains("moisture") && isExceedingLimit("moisture", moisture.value());
+        boolean isHectorLiterClaim = allViewKeys.contains("hectorLiter") && isExceedingLimit("hectorLiter", hectorLiter.value());
+        boolean isRefractionClaim = allViewKeys.contains("refraction") && isExceedingLimit("refraction", refraction.value());
+        boolean isGluten = allViewKeys.contains("gluten") && isExceedingLimit("gluten", gluten.value());
+        boolean isSedimentationValue = allViewKeys.contains("sedimentationValue") && isExceedingLimit("sedimentationValue", sedimentationValue.value());
 
         Map<String, QCDynamicField> qcDynamicFields =
                 viewKeys.stream()
@@ -420,8 +430,10 @@ public class QualityCheckService extends BaseService {
         qualityCheckReport.setClaim(isMoistureClaim || isHectorLiterClaim || isRefractionClaim || isGluten || isSedimentationValue);
         qualityCheckReport.setQcDynamicFields(qcDynamicFields);
 
-        InboundDetails inboundDetails = inboundDetailsRepo.findByShipmentIdAndSaudaId(qcFieldValuesDTO.getQualityCheckReport().getShipmentId(),
-                qcFieldValuesDTO.getQualityCheckReport().getSaudaId()).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("QualityCheckService.inboundDetails.notFound", null)));
+        InboundDetails inboundDetails = inboundDetailsRepo.findByShipmentIdAndSaudaId(
+                qcFieldValuesDTO.getQualityCheckReport().getShipmentId(),
+                qcFieldValuesDTO.getQualityCheckReport().getSaudaId())
+                .orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("QualityCheckService.inboundDetails.notFound", null)));
         if (inboundDetails.getInitialQualityCheckReportId() == null) {
             initialQualityInformationUpdate(qualityCheckReport, inboundDetails);
         } else if (inboundDetails.getIntermediateQualityCheckReportId() == null) {
@@ -433,74 +445,55 @@ public class QualityCheckService extends BaseService {
         inboundDetails.setQcStartedAt(null);
         inboundDetailsRepo.save(inboundDetails);
 
-        log.info("Quality Status check isMoistureClaim: {}, isHectorLiterClaim: {}, isRefractionClaim: {}, isGluten: {}, isSedimentationValue: {}", isMoistureClaim, isHectorLiterClaim, isRefractionClaim, isGluten, isSedimentationValue);
+        log.info("Quality Status check isMoistureClaim:{} isHectorLiterClaim:{} isRefractionClaim:{} isGluten:{} isSedimentationValue:{}",
+                isMoistureClaim, isHectorLiterClaim, isRefractionClaim, isGluten, isSedimentationValue);
 
-        // Claim calculation only triggers when all 3 QC reports are complete (Initial, Intermediate, and Final QC)
+        // Claim calculation only triggers when all 3 QC reports are complete.
         if (inboundDetails.getInitialQualityCheckReportId() != null
                 && inboundDetails.getIntermediateQualityCheckReportId() != null
                 && inboundDetails.getFinalQualityCheckReportId() != null) {
 
-            // Collect already-saved Initial and Intermediate QC values (current Final report not yet persisted with values)
             QCDataRecord allQcData = collectAllQCData(qualityCheckReport.getSaudaId(), qualityCheckReport.getShipmentId());
 
-            // Calculate averages across all 3 QC reports (previous 2 already in DB + current Final values)
-            BigDecimal averageMoisture = moisture.value() != null && moisture.value().compareTo(BigDecimal.ZERO) > 0 ?
+            BigDecimal avgMoisture = moisture.value() != null && moisture.value().compareTo(BigDecimal.ZERO) > 0 ?
                     moisture.value().add(allQcData.moisture()).divide(BigDecimal.valueOf(allQcData.moistureCount() + 1), 2, RoundingMode.HALF_UP)
-                    : allQcData.moisture().divide(
-                    BigDecimal.valueOf(allQcData.moistureCount() > 0 ? allQcData.moistureCount() : 1), 2, RoundingMode.HALF_UP);
-
-            BigDecimal averageHectorLiter = hectorLiter.value() != null && hectorLiter.value().compareTo(BigDecimal.ZERO) > 0 ?
+                    : allQcData.moisture().divide(BigDecimal.valueOf(Math.max(allQcData.moistureCount(), 1)), 2, RoundingMode.HALF_UP);
+            BigDecimal avgHectorLiter = hectorLiter.value() != null && hectorLiter.value().compareTo(BigDecimal.ZERO) > 0 ?
                     hectorLiter.value().add(allQcData.hectorLiter()).divide(BigDecimal.valueOf(allQcData.hectorLiterCount() + 1), 2, RoundingMode.HALF_UP)
-                    : allQcData.hectorLiter().divide(
-                    BigDecimal.valueOf(allQcData.hectorLiterCount() > 0 ? allQcData.hectorLiterCount() : 1), 2, RoundingMode.HALF_UP);
-
-            BigDecimal averageRefraction = refraction.value() != null && refraction.value().compareTo(BigDecimal.ZERO) > 0 ?
+                    : allQcData.hectorLiter().divide(BigDecimal.valueOf(Math.max(allQcData.hectorLiterCount(), 1)), 2, RoundingMode.HALF_UP);
+            BigDecimal avgRefraction = refraction.value() != null && refraction.value().compareTo(BigDecimal.ZERO) > 0 ?
                     refraction.value().add(allQcData.refraction()).divide(BigDecimal.valueOf(allQcData.refractionCount() + 1), 2, RoundingMode.HALF_UP)
-                    : allQcData.refraction().divide(
-                    BigDecimal.valueOf(allQcData.refractionCount() > 0 ? allQcData.refractionCount() : 1), 2, RoundingMode.HALF_UP);
-
-            BigDecimal averageGluten = gluten.value() != null && gluten.value().compareTo(BigDecimal.ZERO) > 0 ?
+                    : allQcData.refraction().divide(BigDecimal.valueOf(Math.max(allQcData.refractionCount(), 1)), 2, RoundingMode.HALF_UP);
+            BigDecimal avgGluten = gluten.value() != null && gluten.value().compareTo(BigDecimal.ZERO) > 0 ?
                     gluten.value().add(allQcData.gluten()).divide(BigDecimal.valueOf(allQcData.glutenCount() + 1), 2, RoundingMode.HALF_UP)
-                    : allQcData.gluten().divide(
-                    BigDecimal.valueOf(allQcData.glutenCount() > 0 ? allQcData.glutenCount() : 1), 2, RoundingMode.HALF_UP);
-
-            BigDecimal averageSedimentationValue = sedimentationValue.value() != null && sedimentationValue.value().compareTo(BigDecimal.ZERO) > 0 ?
+                    : allQcData.gluten().divide(BigDecimal.valueOf(Math.max(allQcData.glutenCount(), 1)), 2, RoundingMode.HALF_UP);
+            BigDecimal avgSedVal = sedimentationValue.value() != null && sedimentationValue.value().compareTo(BigDecimal.ZERO) > 0 ?
                     sedimentationValue.value().add(allQcData.sedimentationValue()).divide(BigDecimal.valueOf(allQcData.sedimentationValueCount() + 1), 2, RoundingMode.HALF_UP)
-                    : allQcData.sedimentationValue().divide(
-                    BigDecimal.valueOf(allQcData.sedimentationValueCount() > 0 ? allQcData.sedimentationValueCount() : 1), 2, RoundingMode.HALF_UP);
+                    : allQcData.sedimentationValue().divide(BigDecimal.valueOf(Math.max(allQcData.sedimentationValueCount(), 1)), 2, RoundingMode.HALF_UP);
 
-            // Calculate claims based on average values from all 3 QC reports
-            boolean isFinalMoistureClaim = isExceedingLimit("moisture", averageMoisture);
-            boolean isFinalHectorLiterClaim = isExceedingLimit("hectorLiter", averageHectorLiter);
-            boolean isFinalRefractionClaim = isExceedingLimit("refraction", averageRefraction);
-            boolean isFinalGluten = isExceedingLimit("gluten", averageGluten);
-            boolean isFinalSedimentationValue = isExceedingLimit("sedimentationValue", averageSedimentationValue);
+            boolean isFinalMoistureClaim = allViewKeys.contains("moisture") && isExceedingLimit("moisture", avgMoisture);
+            boolean isFinalHectorLiterClaim = allViewKeys.contains("hectorLiter") && isExceedingLimit("hectorLiter", avgHectorLiter);
+            boolean isFinalRefractionClaim = allViewKeys.contains("refraction") && isExceedingLimit("refraction", avgRefraction);
+            boolean isFinalGluten = allViewKeys.contains("gluten") && isExceedingLimit("gluten", avgGluten);
+            boolean isFinalSedimentationValue = allViewKeys.contains("sedimentationValue") && isExceedingLimit("sedimentationValue", avgSedVal);
 
-            log.info("Average QC values - Moisture: {}, HectorLiter: {}, Refraction: {}, Gluten: {}, SedimentationValue: {}",
-                    averageMoisture, averageHectorLiter, averageRefraction, averageGluten, averageSedimentationValue);
-            log.info("Claim status based on averages - MoistureClaim: {}, HectorLiterClaim: {}, RefractionClaim: {}, GlutenClaim: {}, SedimentationValueClaim: {}",
-                    isFinalMoistureClaim, isFinalHectorLiterClaim, isFinalRefractionClaim, isFinalGluten, isFinalSedimentationValue);
+            log.info("Avg QC - moisture:{} hl:{} refr:{} gluten:{} sed:{}",
+                    avgMoisture, avgHectorLiter, avgRefraction, avgGluten, avgSedVal);
 
-            // Check if any claim is required based on average values
             boolean hasAnyClaim = isFinalMoistureClaim || isFinalHectorLiterClaim || isFinalRefractionClaim || isFinalGluten || isFinalSedimentationValue;
-
             if (hasAnyClaim) {
-                int count = (int) Stream.of(isFinalMoistureClaim, isFinalHectorLiterClaim, isFinalRefractionClaim, isFinalGluten, isFinalSedimentationValue).filter(Boolean::booleanValue).count();
-                log.info("Claim count based on all 3 QC averages: {}", count);
-                inboundDetailsRepo.findByShipmentIdAndSaudaId(qualityCheckReport.getShipmentId(), qualityCheckReport.getSaudaId()).ifPresent(
-                        e -> inboundDetailsRepo.updateClaimCount(e.getId(), count)
-                );
+                int count = (int) Stream.of(isFinalMoistureClaim, isFinalHectorLiterClaim, isFinalRefractionClaim, isFinalGluten, isFinalSedimentationValue)
+                        .filter(Boolean::booleanValue).count();
+                inboundDetailsRepo.findByShipmentIdAndSaudaId(qualityCheckReport.getShipmentId(), qualityCheckReport.getSaudaId())
+                        .ifPresent(e -> inboundDetailsRepo.updateClaimCount(e.getId(), count));
                 sendQCclaimRequiredNotification(inboundDetails);
             }
 
-            // Save QC Claim details when all 3 QC reports are completed with average-based claim flags.
-            // Build dynamic claim map from ALL non-default user-submitted answers so QCClaim always has
-            // every dynamic field, even if QualityCardView is empty.
             Map<String, QCClaimDynamicInformation> dynamicClaimFields = buildDynamicClaimFields(userAnswer);
             qcClaimRepo.save(QCClaim.builder()
                     .qualityCheckReportId(qualityCheckReport.getId())
-                    .hectorLiterClaim(isFinalHectorLiterClaim)
                     .moistureClaim(isFinalMoistureClaim)
+                    .hectorLiterClaim(isFinalHectorLiterClaim)
                     .refractionClaim(isFinalRefractionClaim)
                     .glutenClaim(isFinalGluten)
                     .sedimentationValueClaim(isFinalSedimentationValue)
@@ -510,7 +503,6 @@ public class QualityCheckService extends BaseService {
 
         qualityCheckReport.setStateAt(qcStartedAt);
         qualityCheckReport = qualityCheckReportRepo.save(qualityCheckReport);
-
         return formDataService.collectFormWithAnswer(qualityCheckReport.getElementId(), qualityCheckReport.getId());
     }
 
@@ -551,8 +543,14 @@ public class QualityCheckService extends BaseService {
     private ElementTemplateDTO saveQualityReportAnswerIntermediateAsFinal(QCFieldValuesDTO qcFieldValuesDTO) throws EntityNotFoundException, AppException, InvalidArgumentException {
         QualityCheckReport qualityCheckReport = qualityCheckReportRepo.save(modelMapper.map(qcFieldValuesDTO.getQualityCheckReport(), QualityCheckReport.class));
         List<UserAnswerDTO> userAnswer = formDataService.saveUserAnswerForQC(qcFieldValuesDTO.getUserAnswers(), qualityCheckReport.getId(), qualityCheckReport.getElementId());
-        Set<String> viewKeys = qualityCardViewRepo.findAllByDeletedFalse().stream()
+
+        // Load all QualityCardView keys once; used both to gate default-field claims
+        // and to derive the non-default dynamic field set.
+        Set<String> allViewKeys = qualityCardViewRepo.findAllByDeletedFalse().stream()
                 .map(QualityCardView::getViewElement)
+                .filter(key -> key != null && !key.trim().isEmpty())
+                .collect(Collectors.toSet());
+        Set<String> viewKeys = allViewKeys.stream()
                 .filter(key -> !DEFAULT_CLAIM_FIELDS.contains(key))
                 .collect(Collectors.toSet());
 
@@ -563,11 +561,12 @@ public class QualityCheckService extends BaseService {
         String glutenType = (String) getClaimFieldValueInObject("glutenType", userAnswer, String.class);
         DeclareFieldValue sedimentationValue = getClaimFieldValue("sedimentationValue", userAnswer);
 
-        boolean isMoistureClaim = isExceedingLimit("moisture", moisture.value());
-        boolean isHectorLiterClaim = isExceedingLimit("hectorLiter", hectorLiter.value());
-        boolean isRefractionClaim = isExceedingLimit("refraction", refraction.value());
-        boolean isGluten = isExceedingLimit("gluten", gluten.value());
-        boolean isSedimentationValue = isExceedingLimit("sedimentationValue", sedimentationValue.value());
+        // Gate each default-field claim on its presence in QualityCardView.
+        boolean isMoistureClaim = allViewKeys.contains("moisture") && isExceedingLimit("moisture", moisture.value());
+        boolean isHectorLiterClaim = allViewKeys.contains("hectorLiter") && isExceedingLimit("hectorLiter", hectorLiter.value());
+        boolean isRefractionClaim = allViewKeys.contains("refraction") && isExceedingLimit("refraction", refraction.value());
+        boolean isGluten = allViewKeys.contains("gluten") && isExceedingLimit("gluten", gluten.value());
+        boolean isSedimentationValue = allViewKeys.contains("sedimentationValue") && isExceedingLimit("sedimentationValue", sedimentationValue.value());
 
         Map<String, QCDynamicField> qcDynamicFields =
                 viewKeys.stream()
