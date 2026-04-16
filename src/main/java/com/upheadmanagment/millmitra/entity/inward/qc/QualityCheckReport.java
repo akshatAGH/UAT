@@ -14,6 +14,7 @@ import com.upheadmanagment.millmitra.serializer.MapSerializerStringWithQCDynamic
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.DynamicUpdate;
+import org.hibernate.annotations.SQLRestriction;
 import org.hibernate.envers.Audited;
 import org.springframework.data.jpa.convert.threeten.Jsr310JpaConverters;
 
@@ -30,6 +31,7 @@ import java.util.Map;
 @Table(name = "quality-check-report")
 @DynamicUpdate
 @Audited
+@SQLRestriction("hidden = false or hidden is null")
 public class QualityCheckReport extends BaseEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -68,4 +70,8 @@ public class QualityCheckReport extends BaseEntity {
     Map<String, QCDynamicField> qcDynamicFields;
 
     private LocalDateTime stateAt;
+
+    @Builder.Default
+    @Column(nullable = false)
+    private boolean hidden = false;
 }

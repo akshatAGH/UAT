@@ -12,6 +12,7 @@ import com.upheadmanagment.millmitra.enums.global.ResponseStatus;
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.DynamicUpdate;
+import org.hibernate.annotations.SQLRestriction;
 import org.hibernate.envers.Audited;
 import org.springframework.data.annotation.LastModifiedBy;
 
@@ -27,6 +28,7 @@ import java.time.LocalDateTime;
 @Table(name = "bhaav_response")
 @DynamicUpdate
 @Audited
+@SQLRestriction("hidden = false or hidden is null")
 public class BhaavResponse extends BaseEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -68,4 +70,8 @@ public class BhaavResponse extends BaseEntity {
     private int negotiationCount;
 
     private Long millId;
+
+    @Builder.Default
+    @Column(nullable = false)
+    private boolean hidden = false;
 }

@@ -44,6 +44,8 @@ import com.upheadmanagment.millmitra.repository.auth.UserRepo;
 import com.upheadmanagment.millmitra.repository.contactmanagement.BrokerRepo;
 import com.upheadmanagment.millmitra.repository.contactmanagement.PartyRepo;
 import com.upheadmanagment.millmitra.repository.inward.InboundDetailsRepo;
+import com.upheadmanagment.millmitra.repository.inward.QualityCheckReportRepo;
+import com.upheadmanagment.millmitra.repository.inward.ShipmentRepo;
 import com.upheadmanagment.millmitra.repository.prices.PriceBookRepo;
 import com.upheadmanagment.millmitra.repository.sauda.purchase.*;
 import com.upheadmanagment.millmitra.repository.setting.DeliveryDateRepo;
@@ -138,6 +140,10 @@ public class SaudaService extends BaseService {
     private ObjectMapper objectMapper;
     @Autowired
     private InboundDetailsRepo inboundDetailsRepo;
+    @Autowired
+    private ShipmentRepo shipmentRepo;
+    @Autowired
+    private QualityCheckReportRepo qualityCheckReportRepo;
 
     private static String generateRandomString(Long length) {
         String ALPHABETIC_CHARACTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
@@ -1717,5 +1723,50 @@ public class SaudaService extends BaseService {
             return millRepo.findAllValidMillIds(commonMills);
         }
         return List.of();
+    }
+
+    // ── Sauda Visibility ──────────────────────────────────────────────────────
+
+    /**
+     * toggleSaudaVisibility - Hides or unhides a sauda across the entire application.
+     * <p>
+     * When {@code hidden = true} the sauda is filtered out by the {@code @SQLRestriction}
+     * on {@link com.upheadmanagment.millmitra.entity.sauda.purchase.SaudaBook} and will not
+     * appear in any listing, report, or detail endpoint for any role.
+     *
+     * @param saudaBookId the database PK of the SaudaBook to toggle
+     * @param hidden      {@code true} to hide, {@code false} to make visible again
+     * @throws EntityNotFoundException if no sauda exists for the given id
+     */
+    @Transactional
+    public Map<String, Object> toggleSaudaVisibility(Long saudaBookId, boolean hidden) throws EntityNotFoundException {
+        SaudaBook saudaBook = saudaBookRepo.findByIdIgnoreHidden(saudaBookId)
+                .orElseThrow(() -> new EntityNotFoundException(
+                        massagesUtil.languageProcess("SaudaService.global.EntityNotFoundException.message", null)));
+        // 1. SaudaBook itself
+        saudaBookRepo.setHidden(saudaBookId, hidden);
+        // 2. BhaavResponse linked to this SaudaBook
+        if (saudaBook.getBhaavResponseId() != null) {
+            bhaavResponseRepo.setHidden(saudaBook.getBhaavResponseId(), hidden);
+        }
+        // 3. Shipment (gate pass) for this sauda
+        shipmentRepo.setHiddenBySaudaId(saudaBookId, hidden);
+        // 4. InboundDetails for this sauda
+        inboundDetailsRepo.setHiddenBySaudaId(saudaBookId, hidden);
+        // 5. QualityCheckReport for this sauda
+        qualityCheckReportRepo.setHiddenBySaudaId(saudaBookId, hidden);
+        return Map.of("id", saudaBookId, "hidden", hidden);
+    }
+
+    /**
+     * getHiddenSaudas - Lists all currently hidden saudas. ADMIN only.
+     *
+     * @return list of SaudaBookDTOs for every sauda with {@code hidden = true}
+     */
+    public List<SaudaBookDTO> getHiddenSaudas() {
+        return saudaBookRepo.findAllHidden()
+                .stream()
+                .map(this::mapToSaudaBookEntity)
+                .toList();
     }
 }

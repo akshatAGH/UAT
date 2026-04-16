@@ -7,6 +7,7 @@
 package com.upheadmanagment.millmitra.controllers.sauda;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
+import com.upheadmanagment.millmitra.annotation.HasRole;
 import com.upheadmanagment.millmitra.annotation.LogApiRequest;
 import com.upheadmanagment.millmitra.controllers.BaseController;
 import com.upheadmanagment.millmitra.dto.request_response.GlobalResponse;
@@ -655,6 +656,44 @@ public class SaudaController {
     @PostMapping("/get-negotiation/whatsapp")
     public ResponseEntity<Object> negotiationInformationForWhatsApp(@RequestBody NegotiationInfoItem negotiationInfoItem) throws InvalidArgumentException, EntityNotFoundException {
         return new ResponseEntity<>(saudaService.getWhatsAppNegotiationInformation(negotiationInfoItem.requirement_id(), negotiationInfoItem.mobile_number()), HttpStatus.OK);
+    }
+
+    // ── Sauda Visibility ─────────────────────────────────────────────────────
+
+    /**
+     * Toggle the visibility of a sauda across the whole application.
+     * When hidden, the sauda will not appear in any listing or detail endpoint
+     * for any role — including admin.
+     *
+     * @param id     the SaudaBook database id
+     * @param hidden {@code true} to hide, {@code false} to restore visibility
+     * @apiNote {@code PATCH /api/v1/mill-mitra/sauda/{id}/visibility?hidden=true}
+     */
+    @PatchMapping("/{id}/visibility")
+    @HasRole({"ADMIN"})
+    public ResponseEntity<Object> toggleSaudaVisibility(
+            @PathVariable Long id,
+            @RequestParam boolean hidden) throws EntityNotFoundException {
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        response.setStatus(HttpStatus.OK.value());
+        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+        response.setData(saudaService.toggleSaudaVisibility(id, hidden));
+        return ResponseEntity.ok(response);
+    }
+
+    /**
+     * Returns all saudas that are currently hidden.
+     *
+     * @apiNote {@code GET /api/v1/mill-mitra/sauda/hidden-list}
+     */
+    @GetMapping("/hidden-list")
+    @HasRole({"ADMIN"})
+    public ResponseEntity<Object> getHiddenSaudas() {
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        response.setStatus(HttpStatus.OK.value());
+        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+        response.setData(saudaService.getHiddenSaudas());
+        return ResponseEntity.ok(response);
     }
 
     public record NegotiationInfoItem(

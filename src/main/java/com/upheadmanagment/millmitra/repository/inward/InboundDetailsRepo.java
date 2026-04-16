@@ -369,4 +369,9 @@ public interface InboundDetailsRepo extends JpaRepository<InboundDetails, Long> 
             group by b.saudaId
             """)
     List<SaudaDeliveredWeightInfo> sumDeliveredWeightBySaudaIds(@Param("saudaIds") List<Long> saudaIds);
+
+    @Modifying
+    @Transactional
+    @Query(value = "UPDATE inbound_details SET hidden = :hidden WHERE sauda_id = :saudaId", nativeQuery = true)
+    void setHiddenBySaudaId(@Param("saudaId") Long saudaId, @Param("hidden") boolean hidden);
 }
