@@ -569,11 +569,13 @@ public class QualityCheckService extends BaseService {
         boolean isGluten = allViewKeys.contains("gluten") && isExceedingLimit("gluten", gluten.value());
         boolean isSedimentationValue = allViewKeys.contains("sedimentationValue") && isExceedingLimit("sedimentationValue", sedimentationValue.value());
 
+        AtomicBoolean isDynamicValueTrigger = new AtomicBoolean(false);
         Map<String, QCDynamicField> qcDynamicFields =
                 viewKeys.stream()
                         .filter(key -> key != null && !key.trim().isEmpty())
                         .map(key -> {
                             DeclareFieldValue fieldValue = getClaimFieldValue(key, userAnswer);
+                            isDynamicValueTrigger.set(isDynamicValueTrigger.get() || isExceedingLimit(key, fieldValue.value()));
                             return Map.entry(key, QCDynamicField.builder().suffix(fieldValue.suffix()).value(fieldValue.value()).build());
                         })
                         .filter(entry -> entry.getValue() != null)
@@ -585,7 +587,7 @@ public class QualityCheckService extends BaseService {
         // Build dynamic claim map from QualityCardView non-default keys only.
         Map<String, QCClaimDynamicInformation> dynamicClaimFields = buildDynamicClaimFields(userAnswer, viewKeys);
 
-        boolean hasDynamicClaim = dynamicClaimFields.values().stream().anyMatch(QCClaimDynamicInformation::isClaim);
+        boolean hasDynamicClaim = isDynamicValueTrigger.get();
 
         qualityCheckReport.setMoisture(moisture.value());
         qualityCheckReport.setMoistureSuffix(moisture.suffix());
