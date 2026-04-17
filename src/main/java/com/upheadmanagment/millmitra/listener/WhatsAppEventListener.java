@@ -105,6 +105,10 @@ public class WhatsAppEventListener extends BaseService {
         String location = Objects.nonNull(event.getBhaavBookDTO()) ? event.getBhaavBookDTO().getMills().stream().map(MillDTO::getMillName).collect(Collectors.joining(",")) : "--";
 //        Objects.nonNull(event.getBhaavBookDTO()) ? Objects.nonNull(event.getBhaavBookDTO().getStateName()) ? StringUtils.hasLength(event.getBhaavBookDTO().getStateName().getStateName()) ? event.getBhaavBookDTO().getStateName().getStateName(): "--" : "--" : "--"
         brokerRepo.findAllById(event.getBrokerIds()).forEach(broker -> {
+            if (isDemoWhatsappNumber(broker.getWhatsappNumber())) {
+                log.info("Skipping WhatsApp message to broker '{}' – demo number detected: {}", broker.getName(), broker.getWhatsappNumber());
+                return;
+            }
             BigDecimal price = event.getBhaavBook().getState().equals(broker.getAssociatedState()) ? event.getBhaavBook().getPrice() : event.getBhaavBook().getPriceBook().get(broker.getAssociatedState());
             smsRecord.setBrokerIds(updateList(smsRecord.getBrokerIds(), broker.getId()));
             HttpEntity<WpRequestBody> requestEntity = new HttpEntity<>(new WpRequestBody(
@@ -123,6 +127,10 @@ public class WhatsAppEventListener extends BaseService {
             log.info("Initial WhatsApp API Called Broker Name: {}, Url: {},  Response: {}", broker.getName(), WHATSAPP_INIT_URL, responseEntity.getBody());
         });
         partyRepo.findAllById(event.getPartyIds()).forEach(party -> {
+            if (isDemoWhatsappNumber(party.getWhatsappNumber())) {
+                log.info("Skipping WhatsApp message to party '{}' – demo number detected: {}", party.getName(), party.getWhatsappNumber());
+                return;
+            }
             BigDecimal price = event.getBhaavBook().getState().equals(party.getAssociatedState()) ? event.getBhaavBook().getPrice() : event.getBhaavBook().getPriceBook().get(party.getAssociatedState());
             smsRecord.setPartiesIds(updateList(smsRecord.getPartiesIds(), party.getId()));
             HttpEntity<WpRequestBody> requestEntity = new HttpEntity<>(new WpRequestBody(
@@ -174,6 +182,10 @@ public class WhatsAppEventListener extends BaseService {
         String requirementId = generateRequirementId(event.getBhaavResponse().getBhaavBookId(), event.getBhaavResponse().getCreatedAt());
         if (Objects.nonNull(event.getSendTo().brokerId()))
             brokerRepo.findById(event.getSendTo().brokerId()).ifPresent(broker -> {
+                if (isDemoWhatsappNumber(broker.getWhatsappNumber())) {
+                    log.info("Skipping WhatsApp negotiation message to broker '{}' – demo number detected: {}", broker.getName(), broker.getWhatsappNumber());
+                    return;
+                }
                 HttpEntity<WpRequestBody> requestEntity = new HttpEntity<>(new WpRequestBody(
                         broker.getName(),
                         broker.getWhatsappNumber().length() > 10 && broker.getWhatsappNumber().contains("91") ? broker.getWhatsappNumber() : "91" + broker.getWhatsappNumber(),
@@ -193,6 +205,10 @@ public class WhatsAppEventListener extends BaseService {
             });
         if (Objects.nonNull(event.getSendTo().partyId()))
             partyRepo.findById(event.getSendTo().partyId()).ifPresent(party -> {
+                if (isDemoWhatsappNumber(party.getWhatsappNumber())) {
+                    log.info("Skipping WhatsApp negotiation message to party '{}' – demo number detected: {}", party.getName(), party.getWhatsappNumber());
+                    return;
+                }
                 HttpEntity<WpRequestBody> requestEntity = new HttpEntity<>(new WpRequestBody(
                         party.getName(),
                         party.getWhatsappNumber().length() > 10 && party.getWhatsappNumber().contains("91") ? party.getWhatsappNumber() : "91" + party.getWhatsappNumber(),
@@ -230,6 +246,10 @@ public class WhatsAppEventListener extends BaseService {
         headers.setContentType(MediaType.APPLICATION_JSON);
         if (Objects.nonNull(event.getSendTo().brokerId()))
             brokerRepo.findById(event.getSendTo().brokerId()).ifPresent(broker -> {
+                if (isDemoWhatsappNumber(broker.getWhatsappNumber())) {
+                    log.info("Skipping WhatsApp reject message to broker '{}' – demo number detected: {}", broker.getName(), broker.getWhatsappNumber());
+                    return;
+                }
                 String params = String.format("?reason=reject&number=%s&name=%s",
                         broker.getWhatsappNumber().length() > 10 && broker.getWhatsappNumber().contains("91") ? broker.getWhatsappNumber() : "91" + broker.getWhatsappNumber(),
                         broker.getName()
@@ -241,6 +261,10 @@ public class WhatsAppEventListener extends BaseService {
             });
         if (Objects.nonNull(event.getSendTo().partyId()))
             partyRepo.findById(event.getSendTo().partyId()).ifPresent(party -> {
+                if (isDemoWhatsappNumber(party.getWhatsappNumber())) {
+                    log.info("Skipping WhatsApp reject message to party '{}' – demo number detected: {}", party.getName(), party.getWhatsappNumber());
+                    return;
+                }
                 String params = String.format("?reason=reject&number=%s&name=%s",
                         party.getWhatsappNumber().length() > 10 && party.getWhatsappNumber().contains("91") ? party.getWhatsappNumber() : "91" + party.getWhatsappNumber(),
                         party.getName()
@@ -299,6 +323,10 @@ public class WhatsAppEventListener extends BaseService {
 
         if (Objects.nonNull(mill) && Objects.nonNull(event.getSendTo().brokerId()))
             brokerRepo.findById(event.getSendTo().brokerId()).ifPresent(broker -> {
+                if (isDemoWhatsappNumber(broker.getWhatsappNumber())) {
+                    log.info("Skipping WhatsApp approve message to broker '{}' – demo number detected: {}", broker.getName(), broker.getWhatsappNumber());
+                    return;
+                }
                 String params = String.format("?name=%s&number=%s&reason=%s&expectedDelivery=%s&millAddress=%s&mill=%s&saudaId=%s&finalTruckQuantity=%d&finalQuotePrice=%s",
                         broker.getName(), broker.getWhatsappNumber().length() > 10 && broker.getWhatsappNumber().contains("91") ? broker.getWhatsappNumber() : "91" + broker.getWhatsappNumber(),
                         "accepted", Objects.requireNonNullElse(event.getDeliveryDate(), LocalDate.now().plusDays(7)),
@@ -316,6 +344,10 @@ public class WhatsAppEventListener extends BaseService {
             });
         if (Objects.nonNull(event.getSendTo().partyId()))
             partyRepo.findById(event.getSendTo().partyId()).ifPresent(party -> {
+                if (isDemoWhatsappNumber(party.getWhatsappNumber())) {
+                    log.info("Skipping WhatsApp approve message to party '{}' – demo number detected: {}", party.getName(), party.getWhatsappNumber());
+                    return;
+                }
                 String params = String.format("?name=%s&number=%s&reason=%s&expectedDelivery=%s&millAddress=%s&mill=%s&saudaId=%s&finalTruckQuantity=%d&finalQuotePrice=%s",
                         party.getName(), party.getWhatsappNumber().length() > 10 && party.getWhatsappNumber().contains("91") ? party.getWhatsappNumber() : "91" + party.getWhatsappNumber(),
                         "accepted", Objects.requireNonNullElse(event.getDeliveryDate(), LocalDate.now().plusDays(7)),
@@ -383,6 +415,10 @@ public class WhatsAppEventListener extends BaseService {
 
         if (Objects.nonNull(event.getSendTo().brokerId()))
             brokerRepo.findById(event.getSendTo().brokerId()).ifPresent(broker -> {
+                if (isDemoWhatsappNumber(broker.getWhatsappNumber())) {
+                    log.info("Skipping WhatsApp direct-approve message to broker '{}' – demo number detected: {}", broker.getName(), broker.getWhatsappNumber());
+                    return;
+                }
                 HttpEntity<WpRequestBody> requestEntity = new HttpEntity<>(new WpRequestBody(
                         broker.getName(),
                         broker.getWhatsappNumber().length() > 10 && broker.getWhatsappNumber().contains("91") ? broker.getWhatsappNumber() : "91" + broker.getWhatsappNumber(),
@@ -404,6 +440,10 @@ public class WhatsAppEventListener extends BaseService {
             });
         if (Objects.nonNull(event.getSendTo().partyId()))
             partyRepo.findById(event.getSendTo().partyId()).ifPresent(party -> {
+                if (isDemoWhatsappNumber(party.getWhatsappNumber())) {
+                    log.info("Skipping WhatsApp direct-approve message to party '{}' – demo number detected: {}", party.getName(), party.getWhatsappNumber());
+                    return;
+                }
                 HttpEntity<WpRequestBody> requestEntity = new HttpEntity<>(new WpRequestBody(
                         party.getName(),
                         party.getWhatsappNumber().length() > 10 && party.getWhatsappNumber().contains("91") ? party.getWhatsappNumber() : "91" + party.getWhatsappNumber(),
@@ -438,6 +478,17 @@ public class WhatsAppEventListener extends BaseService {
      * @param brokerId  the new ID to be added
      * @return a list containing unique IDs
      */
+    /**
+     * isDemoWhatsappNumber - Checks if the given WhatsApp number is a demo/generated number.
+     * Demo numbers are 14 digits (generated from timestamp) and should not receive WhatsApp messages.
+     *
+     * @param number the WhatsApp number to check
+     * @return true if the number is a demo number (length > 12), false otherwise
+     */
+    private boolean isDemoWhatsappNumber(String number) {
+        return number != null && number.length() > 12;
+    }
+
     private List<Long> updateList(List<Long> brokerIds, Long brokerId) {
         HashSet<Long> brokerIdSet = new HashSet<>(brokerIds); // Ensure uniqueness
         brokerIdSet.add(brokerId); // Add the new brokerId
