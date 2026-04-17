@@ -10,6 +10,7 @@ import com.upheadmanagment.millmitra.entity.inventory.RepackagingSourceStockStat
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
+import java.util.List;
 import java.time.LocalDateTime;
 import java.util.Optional;
 
@@ -31,6 +32,8 @@ public interface RepackagingSourceStockStatementRepo extends JpaRepository<Repac
     Optional<RepackagingSourceStockStatement> findFirstByProductBagMappingIdAndDeletedFalseOrderByCreatedAtDesc(Long productBagMappingId);
 
     Optional<RepackagingSourceStockStatement> findFirstByOutsourceMainProductIdAndDeletedFalseOrderByCreatedAtDesc(Long outsourceMainProductId);
+
+    List<RepackagingSourceStockStatement> findAllByOutsourceMainProductIdAndDeletedFalseOrderByCreatedAtDesc(Long outsourceMainProductId);
 }
 
 
