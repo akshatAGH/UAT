@@ -254,10 +254,10 @@ public class ProductionReportHelper {
      * KG weight is derived via {@link SalesSaudaHelper#getWeightInKg} so that
      * {@code noPerUnit} (packets-per-bag) is included in the calculation.
      *
-     * @param type               The type of calculation (kgs, PERCENTAGE, or other)
-     * @param quantity           The quantity value (in bags)
-     * @param productBagMapping  The product bag mapping (supplies bagWeight + noPerUnit)
-     * @param totalAmount        The total amount (in KG) for percentage calculation
+     * @param type              The type of calculation (kgs, PERCENTAGE, or other)
+     * @param quantity          The quantity value (in bags)
+     * @param productBagMapping The product bag mapping (supplies bagWeight + noPerUnit)
+     * @param totalAmount       The total amount (in KG) for percentage calculation
      * @return Calculated BigDecimal value
      */
     public BigDecimal calculateValueByType(String type, BigDecimal quantity, ProductBagMapping productBagMapping, BigDecimal totalAmount) {
@@ -280,10 +280,10 @@ public class ProductionReportHelper {
      * KG weight is derived via {@link SalesSaudaHelper#getWeightInKg} so that
      * {@code noPerUnit} (packets-per-bag) is included in the calculation.
      *
-     * @param type             The type of calculation
-     * @param quantity         The quantity value (in bags)
+     * @param type              The type of calculation
+     * @param quantity          The quantity value (in bags)
      * @param productBagMapping The product bag mapping (supplies bagWeight + noPerUnit)
-     * @param totalAdjustment  The total adjustment (in KG) for percentage calculation
+     * @param totalAdjustment   The total adjustment (in KG) for percentage calculation
      * @return Calculated BigDecimal value
      */
     public BigDecimal calculateAdjustmentValue(String type, BigDecimal quantity, ProductBagMapping productBagMapping, BigDecimal totalAdjustment) {

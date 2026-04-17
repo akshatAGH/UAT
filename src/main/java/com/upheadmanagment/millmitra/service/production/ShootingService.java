@@ -1,5 +1,5 @@
 /*
- * Copyright (c) Uphead Management 2025.  All rights reserved.
+ * Copyright (c) Uphead Management 2026.  All rights reserved.
  * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
  * including photocopying, recording, or other electronic or mechanical methods.
  */
@@ -42,6 +42,7 @@ import java.util.stream.Collectors;
 
 @Service
 public class ShootingService extends BaseService {
+    private static final String FEATURE_SHIFT_WISE_REPORT = "feature.shooting.shift_wise_shooting_report.enabled";
     @Autowired
     private ShootingRepo shootingRepo;
     @Autowired
@@ -60,8 +61,6 @@ public class ShootingService extends BaseService {
     private MassagesUtil massagesUtil;
     @Autowired
     private FeatureSource featureSource;
-
-    private static final String FEATURE_SHIFT_WISE_REPORT = "feature.shooting.shift_wise_shooting_report.enabled";
 
     /**
      * getShootingReport - Fetches shooting reports within a specified date range.
@@ -121,12 +120,12 @@ public class ShootingService extends BaseService {
      * When the feature is disabled only a single whole-day report exists and the response is a
      * single {@code ShootingDTO} (or {@code null} if none found).
      *
-     * @param fromDate            The start of the date range.
-     * @param toDate              The end of the date range.
-     * @param cron                Whether called from a cron job.
-     * @param userIDS             Optional list of user / mill IDs to filter.
-     * @param requestedShiftId    Optional shift ID filter.
-     * @param requestedShiftName  Optional shift name filter.
+     * @param fromDate           The start of the date range.
+     * @param toDate             The end of the date range.
+     * @param cron               Whether called from a cron job.
+     * @param userIDS            Optional list of user / mill IDs to filter.
+     * @param requestedShiftId   Optional shift ID filter.
+     * @param requestedShiftName Optional shift name filter.
      * @return {@code List<ShootingDTO>} when feature is ON; {@code ShootingDTO} (or {@code null}) when feature is OFF.
      */
     @SneakyThrows

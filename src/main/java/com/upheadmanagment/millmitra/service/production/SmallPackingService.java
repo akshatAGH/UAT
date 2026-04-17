@@ -26,7 +26,6 @@ import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.repository.production.*;
 import com.upheadmanagment.millmitra.repository.setting.*;
-import com.upheadmanagment.millmitra.security.auth.UserAuthProvider;
 import com.upheadmanagment.millmitra.serializer.BigDecimalFormat;
 import com.upheadmanagment.millmitra.service.BaseService;
 import com.upheadmanagment.millmitra.service.production.qc.ProductionQualityCheckService;
@@ -450,8 +449,8 @@ public class SmallPackingService extends BaseService {
         List<ProductBagMapping> productBagMappings = productIdsWithData.isEmpty()
                 ? productBagMappingRepo.findAllByInternalBrandTrueAndDeletedFalse()
                 : productBagMappingRepo.findAllByInternalBrandTrueAndDeletedFalse().stream()
-                        .filter(p -> productIdsWithData.contains(p.getId()))
-                        .toList();
+                .filter(p -> productIdsWithData.contains(p.getId()))
+                .toList();
 
         if (productBagMappings.isEmpty()) {
             return reportHelper.buildEmptyProductionTable(shiftId, referenceId);

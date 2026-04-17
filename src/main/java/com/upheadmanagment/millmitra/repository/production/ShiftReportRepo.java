@@ -56,13 +56,14 @@ public interface ShiftReportRepo extends JpaRepository<ShiftReport, Long> {
     boolean existsByProductAndShiftIdAndDeletedFalse(ProductBagMapping productBagMapping, String shiftId);
 
     @Query("""
-            SELECT sr
-            FROM ShiftReport sr
-            WHERE sr.createdAt between :createdAtAfter and :createdAtBefore
-              AND sr.deleted = false
-        """)
+                SELECT sr
+                FROM ShiftReport sr
+                WHERE sr.createdAt between :createdAtAfter and :createdAtBefore
+                  AND sr.deleted = false
+            """)
     List<ShiftReport> findAllByCreatedAtBetweenAndDeletedFalse(
-           @Param("createdAtAfter") LocalDateTime createdAtAfter,@Param("createdAtBefore") LocalDateTime createdAtBefore);
+            @Param("createdAtAfter") LocalDateTime createdAtAfter,
+            @Param("createdAtBefore") LocalDateTime createdAtBefore);
 }
 
 

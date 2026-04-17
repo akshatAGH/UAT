@@ -24,8 +24,6 @@ import com.upheadmanagment.millmitra.entity.production.ShiftReport;
 import com.upheadmanagment.millmitra.entity.production.SmallPackingShiftReport;
 import com.upheadmanagment.millmitra.entity.production.SmallPackingTotalShiftReport;
 import com.upheadmanagment.millmitra.entity.settings.production.ShiftIdLog;
-import com.upheadmanagment.millmitra.entity.production.ShiftReport;
-import com.upheadmanagment.millmitra.entity.production.SmallPackingShiftReport;
 import com.upheadmanagment.millmitra.repository.inventory.MonthlyWheatMoistureRepo;
 import com.upheadmanagment.millmitra.repository.inventory.StockStatementRepo;
 import com.upheadmanagment.millmitra.repository.inventory.WheatProductionConsumptionRepo;
@@ -50,11 +48,7 @@ import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.TextStyle;
-import java.util.List;
-import java.util.Locale;
-import java.util.Map;
-import java.util.Objects;
-import java.util.Optional;
+import java.util.*;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Collectors;
 
@@ -170,7 +164,7 @@ public class WheatStockService extends BaseService {
     @Transactional
     public WheatStockEntityDTO addWheatAdjustment(LocalDateTime date, BigDecimal adjustment, String remarks) throws JsonProcessingException {
         LocalDateTime dayStart = date.toLocalDate().atStartOfDay();
-        LocalDateTime dayEnd   = date.toLocalDate().atTime(23, 59, 59);
+        LocalDateTime dayEnd = date.toLocalDate().atTime(23, 59, 59);
 
         List<WheatStockEntity> entities = wheatStockRepo.findAllByCreatedAtBetweenAndDeletedFalse(dayStart, dayEnd);
         WheatStockEntity entity;
@@ -514,7 +508,7 @@ public class WheatStockService extends BaseService {
      */
     private BigDecimal computeProductionConsumedFromTables(LocalDate from, LocalDate to) {
         LocalDateTime start = from.atStartOfDay();
-        LocalDateTime end   = to.atTime(23, 59, 59);
+        LocalDateTime end = to.atTime(23, 59, 59);
 
 //        BigDecimal regular = totalShiftReportRepo.findAllByShiftIdInAndDeletedFalse(shiftIds).stream()
         BigDecimal regular = shiftReportRepo.findAllByCreatedAtBetweenAndDeletedFalse(start, end).stream()
