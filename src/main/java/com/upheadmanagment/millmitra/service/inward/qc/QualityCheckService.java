@@ -71,6 +71,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -402,12 +403,12 @@ public class QualityCheckService extends BaseService {
         boolean isRefractionClaim = allViewKeys.contains("refraction") && isExceedingLimit("refraction", refraction.value());
         boolean isGluten = allViewKeys.contains("gluten") && isExceedingLimit("gluten", gluten.value());
         boolean isSedimentationValue = allViewKeys.contains("sedimentationValue") && isExceedingLimit("sedimentationValue", sedimentationValue.value());
-
-        Map<String, QCDynamicField> qcDynamicFields =
-                viewKeys.stream()
+        AtomicBoolean isDynamicValueTrigger = new AtomicBoolean(false);
+        Map<String, QCDynamicField> qcDynamicFields = viewKeys.stream()
                         .filter(key -> key != null && !key.trim().isEmpty()) // skip empty key
                         .map(key -> {
                             DeclareFieldValue fieldValue = getClaimFieldValue(key, userAnswer);
+                            isDynamicValueTrigger.set(isDynamicValueTrigger.get() || isExceedingLimit(key, fieldValue.value()));
                             return Map.entry(key, QCDynamicField.builder().suffix(fieldValue.suffix()).value(fieldValue.value()).build());
                         })
                         .filter(entry -> entry.getValue() != null) // skip null value
@@ -427,7 +428,7 @@ public class QualityCheckService extends BaseService {
         qualityCheckReport.setGlutenType(glutenType);
         qualityCheckReport.setSedimentationValue(sedimentationValue.value());
         qualityCheckReport.setSedimentationValueSuffix(sedimentationValue.suffix());
-        qualityCheckReport.setClaim(isMoistureClaim || isHectorLiterClaim || isRefractionClaim || isGluten || isSedimentationValue);
+        qualityCheckReport.setClaim(isMoistureClaim || isHectorLiterClaim || isRefractionClaim || isGluten || isSedimentationValue|| isDynamicValueTrigger.get());
         qualityCheckReport.setQcDynamicFields(qcDynamicFields);
 
         InboundDetails inboundDetails = inboundDetailsRepo.findByShipmentIdAndSaudaId(
