@@ -373,8 +373,10 @@ public class QualityCheckService extends BaseService {
      * saveQualityReportAnswerWithFinalQC - 3-QC mode claim logic.
      * <p>
      * Supports three QC stages: Initial → Intermediate → Final.
-     * Claim is ONLY triggered at Final QC, using the average of all 3 QC report values.
-     * No claim notification is sent for Initial or Intermediate QC stages.
+     * Claim is ONLY triggered at Final QC, using the average of all 3 QC report values
+     * (both static default fields and dynamic fields are averaged).
+     * QCClaim is saved at every stage: Initial/Intermediate with current-stage values;
+     * Final with averaged claim flags so the edit flow can always find a QCClaim by reportId.
      */
     private ElementTemplateDTO saveQualityReportAnswerWithFinalQC(QCFieldValuesDTO qcFieldValuesDTO) throws EntityNotFoundException, AppException, InvalidArgumentException {
         QualityCheckReport qualityCheckReport = qualityCheckReportRepo.save(modelMapper.map(qcFieldValuesDTO.getQualityCheckReport(), QualityCheckReport.class));
@@ -403,6 +405,7 @@ public class QualityCheckService extends BaseService {
         boolean isRefractionClaim = allViewKeys.contains("refraction") && isExceedingLimit("refraction", refraction.value());
         boolean isGluten = allViewKeys.contains("gluten") && isExceedingLimit("gluten", gluten.value());
         boolean isSedimentationValue = allViewKeys.contains("sedimentationValue") && isExceedingLimit("sedimentationValue", sedimentationValue.value());
+
         AtomicBoolean isDynamicValueTrigger = new AtomicBoolean(false);
         Map<String, QCDynamicField> qcDynamicFields = viewKeys.stream()
                         .filter(key -> key != null && !key.trim().isEmpty()) // skip empty key
@@ -417,6 +420,9 @@ public class QualityCheckService extends BaseService {
                                 Map.Entry::getValue
                         ));
 
+        // Build current-stage dynamic claim fields (used for QCClaim at Initial/Intermediate stages).
+        Map<String, QCClaimDynamicInformation> currentStageDynamicClaimFields = buildDynamicClaimFields(userAnswer, viewKeys);
+
         qualityCheckReport.setMoisture(moisture.value());
         qualityCheckReport.setMoistureSuffix(moisture.suffix());
         qualityCheckReport.setHectorLiter(hectorLiter.value());
@@ -428,7 +434,7 @@ public class QualityCheckService extends BaseService {
         qualityCheckReport.setGlutenType(glutenType);
         qualityCheckReport.setSedimentationValue(sedimentationValue.value());
         qualityCheckReport.setSedimentationValueSuffix(sedimentationValue.suffix());
-        qualityCheckReport.setClaim(isMoistureClaim || isHectorLiterClaim || isRefractionClaim || isGluten || isSedimentationValue|| isDynamicValueTrigger.get());
+        qualityCheckReport.setClaim(isMoistureClaim || isHectorLiterClaim || isRefractionClaim || isGluten || isSedimentationValue || isDynamicValueTrigger.get());
         qualityCheckReport.setQcDynamicFields(qcDynamicFields);
 
         InboundDetails inboundDetails = inboundDetailsRepo.findByShipmentIdAndSaudaId(
@@ -446,10 +452,11 @@ public class QualityCheckService extends BaseService {
         inboundDetails.setQcStartedAt(null);
         inboundDetailsRepo.save(inboundDetails);
 
-        log.info("Quality Status check isMoistureClaim:{} isHectorLiterClaim:{} isRefractionClaim:{} isGluten:{} isSedimentationValue:{}",
-                isMoistureClaim, isHectorLiterClaim, isRefractionClaim, isGluten, isSedimentationValue);
+        log.info("Quality Status check isMoistureClaim:{} isHectorLiterClaim:{} isRefractionClaim:{} isGluten:{} isSedimentationValue:{} isDynamicValueTrigger:{}",
+                isMoistureClaim, isHectorLiterClaim, isRefractionClaim, isGluten, isSedimentationValue, isDynamicValueTrigger.get());
 
-        // Claim calculation only triggers when all 3 QC reports are complete.
+        // Claim calculation only triggers when all 3 QC reports are complete (at Final QC).
+        // Claim flags are re-evaluated using the average of all 3 QC values (static + dynamic).
         if (inboundDetails.getInitialQualityCheckReportId() != null
                 && inboundDetails.getIntermediateQualityCheckReportId() != null
                 && inboundDetails.getFinalQualityCheckReportId() != null) {
@@ -478,19 +485,26 @@ public class QualityCheckService extends BaseService {
             boolean isFinalGluten = allViewKeys.contains("gluten") && isExceedingLimit("gluten", avgGluten);
             boolean isFinalSedimentationValue = allViewKeys.contains("sedimentationValue") && isExceedingLimit("sedimentationValue", avgSedVal);
 
-            log.info("Avg QC - moisture:{} hl:{} refr:{} gluten:{} sed:{}",
-                    avgMoisture, avgHectorLiter, avgRefraction, avgGluten, avgSedVal);
+            // Average dynamic field values across all 3 QC reports (previous saved + current submission).
+            Map<String, QCClaimDynamicInformation> finalDynamicClaimFields =
+                    buildAvgDynamicClaimFields(viewKeys, qualityCheckReport.getSaudaId(), qualityCheckReport.getShipmentId(), qcDynamicFields);
+            boolean isFinalDynamicClaim = finalDynamicClaimFields.values().stream().anyMatch(QCClaimDynamicInformation::isClaim);
 
-            boolean hasAnyClaim = isFinalMoistureClaim || isFinalHectorLiterClaim || isFinalRefractionClaim || isFinalGluten || isFinalSedimentationValue;
+            log.info("Avg QC - moisture:{} hl:{} refr:{} gluten:{} sed:{} dynamicClaim:{}",
+                    avgMoisture, avgHectorLiter, avgRefraction, avgGluten, avgSedVal, isFinalDynamicClaim);
+
+            boolean hasAnyClaim = isFinalMoistureClaim || isFinalHectorLiterClaim || isFinalRefractionClaim || isFinalGluten || isFinalSedimentationValue || isFinalDynamicClaim;
             if (hasAnyClaim) {
-                int count = (int) Stream.of(isFinalMoistureClaim, isFinalHectorLiterClaim, isFinalRefractionClaim, isFinalGluten, isFinalSedimentationValue)
-                        .filter(Boolean::booleanValue).count();
+                long dynamicClaimCount = finalDynamicClaimFields.values().stream().filter(QCClaimDynamicInformation::isClaim).count();
+                int count = (int) (Stream.of(isFinalMoistureClaim, isFinalHectorLiterClaim, isFinalRefractionClaim, isFinalGluten, isFinalSedimentationValue)
+                        .filter(Boolean::booleanValue).count() + dynamicClaimCount);
+                log.info("Claim count (3-QC mode, final averaged): {}", count);
                 inboundDetailsRepo.findByShipmentIdAndSaudaId(qualityCheckReport.getShipmentId(), qualityCheckReport.getSaudaId())
                         .ifPresent(e -> inboundDetailsRepo.updateClaimCount(e.getId(), count));
                 sendQCclaimRequiredNotification(inboundDetails);
             }
 
-            Map<String, QCClaimDynamicInformation> dynamicClaimFields = buildDynamicClaimFields(userAnswer, viewKeys);
+            // Save QCClaim for Final stage with averaged claim flags.
             qcClaimRepo.save(QCClaim.builder()
                     .qualityCheckReportId(qualityCheckReport.getId())
                     .moistureClaim(isFinalMoistureClaim)
@@ -498,7 +512,19 @@ public class QualityCheckService extends BaseService {
                     .refractionClaim(isFinalRefractionClaim)
                     .glutenClaim(isFinalGluten)
                     .sedimentationValueClaim(isFinalSedimentationValue)
-                    .qcDynamicFields(dynamicClaimFields)
+                    .qcDynamicFields(finalDynamicClaimFields)
+                    .build());
+        } else {
+            // Save QCClaim for Initial/Intermediate stages with current-stage values
+            // so the edit flow can always locate a QCClaim by reportId.
+            qcClaimRepo.save(QCClaim.builder()
+                    .qualityCheckReportId(qualityCheckReport.getId())
+                    .moistureClaim(isMoistureClaim)
+                    .hectorLiterClaim(isHectorLiterClaim)
+                    .refractionClaim(isRefractionClaim)
+                    .glutenClaim(isGluten)
+                    .sedimentationValueClaim(isSedimentationValue)
+                    .qcDynamicFields(currentStageDynamicClaimFields)
                     .build());
         }
 
@@ -569,11 +595,13 @@ public class QualityCheckService extends BaseService {
         boolean isGluten = allViewKeys.contains("gluten") && isExceedingLimit("gluten", gluten.value());
         boolean isSedimentationValue = allViewKeys.contains("sedimentationValue") && isExceedingLimit("sedimentationValue", sedimentationValue.value());
 
+        AtomicBoolean isDynamicValueTrigger = new AtomicBoolean(false);
         Map<String, QCDynamicField> qcDynamicFields =
                 viewKeys.stream()
                         .filter(key -> key != null && !key.trim().isEmpty())
                         .map(key -> {
                             DeclareFieldValue fieldValue = getClaimFieldValue(key, userAnswer);
+                            isDynamicValueTrigger.set(isDynamicValueTrigger.get() || isExceedingLimit(key, fieldValue.value()));
                             return Map.entry(key, QCDynamicField.builder().suffix(fieldValue.suffix()).value(fieldValue.value()).build());
                         })
                         .filter(entry -> entry.getValue() != null)
@@ -585,7 +613,7 @@ public class QualityCheckService extends BaseService {
         // Build dynamic claim map from QualityCardView non-default keys only.
         Map<String, QCClaimDynamicInformation> dynamicClaimFields = buildDynamicClaimFields(userAnswer, viewKeys);
 
-        boolean hasDynamicClaim = dynamicClaimFields.values().stream().anyMatch(QCClaimDynamicInformation::isClaim);
+        boolean hasDynamicClaim = isDynamicValueTrigger.get();
 
         qualityCheckReport.setMoisture(moisture.value());
         qualityCheckReport.setMoistureSuffix(moisture.suffix());
@@ -761,6 +789,68 @@ public class QualityCheckService extends BaseService {
             if (result.containsKey(key)) continue;                 // deduplicate
             DeclareFieldValue fieldValue = getClaimFieldValue(key, userAnswerList);
             boolean claim = isExceedingLimit(key, Objects.requireNonNullElse(fieldValue.value(), BigDecimal.ZERO));
+            result.put(key, QCClaimDynamicInformation.builder().claim(claim).build());
+        }
+        return result;
+    }
+
+    /**
+     * buildAvgDynamicClaimFields - Averages dynamic field values across all saved QC reports
+     * for the given sauda+shipment, includes the current (unsaved) submission's values, then
+     * determines the claim flag for each key via {@link #isExceedingLimit}.
+     * <p>
+     * Used exclusively in 3-QC mode (Final QC stage) so that dynamic field claims are evaluated
+     * on the same averaged basis as the static default fields (moisture, hectorLiter, etc.).
+     *
+     * @param viewKeys              non-default keys from QualityCardView (already excludes DEFAULT_CLAIM_FIELDS)
+     * @param saudaId               sauda ID of the current QC submission
+     * @param shipmentId            shipment ID of the current QC submission
+     * @param currentQcDynamicFields dynamic field values from the current (not-yet-fully-saved) QC report
+     * @return a non-null map of accessKey → QCClaimDynamicInformation with averaged claim flags
+     */
+    private Map<String, QCClaimDynamicInformation> buildAvgDynamicClaimFields(
+            Set<String> viewKeys, Long saudaId, Long shipmentId,
+            Map<String, QCDynamicField> currentQcDynamicFields) {
+        Map<String, QCClaimDynamicInformation> result = new HashMap<>();
+        if (viewKeys == null || viewKeys.isEmpty()) return result;
+
+        // Collect previously saved QC reports for this shipment+sauda (excludes current unsaved values).
+        List<QualityCheckReport> savedReports = qualityCheckReportRepo.findByShipmentIdAndDeletedFalse(shipmentId)
+                .stream()
+                .filter(qc -> qc.getSaudaId().equals(saudaId))
+                .toList();
+
+        for (String key : viewKeys) {
+            if (key == null || key.trim().isEmpty()) continue;
+
+            BigDecimal total = BigDecimal.ZERO;
+            int count = 0;
+
+            // Sum values from previously saved reports.
+            for (QualityCheckReport qc : savedReports) {
+                Map<String, QCDynamicField> dynFields = qc.getQcDynamicFields();
+                if (dynFields != null && dynFields.containsKey(key)) {
+                    BigDecimal val = dynFields.get(key).getValue();
+                    if (val != null && val.compareTo(BigDecimal.ZERO) > 0) {
+                        total = total.add(val);
+                        count++;
+                    }
+                }
+            }
+
+            // Include the current submission's value (not yet persisted to qcDynamicFields in DB).
+            if (currentQcDynamicFields != null && currentQcDynamicFields.containsKey(key)) {
+                BigDecimal val = currentQcDynamicFields.get(key).getValue();
+                if (val != null && val.compareTo(BigDecimal.ZERO) > 0) {
+                    total = total.add(val);
+                    count++;
+                }
+            }
+
+            BigDecimal avg = count > 0
+                    ? total.divide(BigDecimal.valueOf(count), 2, RoundingMode.HALF_UP)
+                    : BigDecimal.ZERO;
+            boolean claim = isExceedingLimit(key, avg);
             result.put(key, QCClaimDynamicInformation.builder().claim(claim).build());
         }
         return result;
