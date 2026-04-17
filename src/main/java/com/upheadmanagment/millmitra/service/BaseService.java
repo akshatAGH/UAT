@@ -1394,9 +1394,12 @@ public class BaseService {
                 if (!cardViews.isEmpty()) {
                     Map<String, String> dynamicValues = new LinkedHashMap<>();
                     Map<String, QCDynamicField> qcDynamicFields = qualityCheckReport.getQcDynamicFields();
+                    // Default fields are already handled as top-level DTO properties; skip them to avoid duplicates.
+                    List<String> defaultFields = List.of("moisture", "hectorLiter", "refraction", "gluten", "sedimentationValue");
                     for (QualityCardView view : cardViews) {
                         String key = view.getViewElement();
                         if (key == null || key.trim().isEmpty()) continue;
+                        if (defaultFields.contains(key)) continue; // skip — already serialised as dedicated DTO fields
                         QCDynamicField dynField = qcDynamicFields != null ? qcDynamicFields.get(key) : null;
                         // value
                         if (dynField != null && dynField.getValue() != null) {
@@ -1404,11 +1407,8 @@ public class BaseService {
                         } else {
                             dynamicValues.put(key, null);
                         }
-                        // limit — computed on-the-fly from the stored value; works for both old (NULL qcDynamicFields in QCClaim) and new data
-                        String limitVal = computeDynamicLimit(key, dynField != null ? dynField.getValue() : null);
-                        if (limitVal != null) {
-                            dynamicValues.put(key + "Limit", limitVal);
-                        }
+                        // limit — always include the configured limit for the key
+                        dynamicValues.put(key + "Limit", collectLimit(key));
                     }
                     response.setDynamicValues(dynamicValues);
                 }
