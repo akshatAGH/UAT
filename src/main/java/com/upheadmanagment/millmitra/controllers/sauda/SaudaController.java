@@ -11,6 +11,7 @@ import com.upheadmanagment.millmitra.annotation.HasRole;
 import com.upheadmanagment.millmitra.annotation.LogApiRequest;
 import com.upheadmanagment.millmitra.controllers.BaseController;
 import com.upheadmanagment.millmitra.dto.request_response.GlobalResponse;
+import com.upheadmanagment.millmitra.dto.request_response.notification.BotPeCallbackResponse;
 import com.upheadmanagment.millmitra.dto.request_response.notification.PurchaseCallBackRequest;
 import com.upheadmanagment.millmitra.dto.request_response.sauda.purchase.BhaavBookDTO;
 import com.upheadmanagment.millmitra.dto.request_response.sauda.purchase.BhaavResponseDTO;
@@ -29,8 +30,14 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.LocalDate;
+import java.time.LocalTime;
+import java.time.ZoneId;
+import java.time.ZonedDateTime;
 import java.time.LocalDateTime;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping(BaseController.BASE_URL + "/sauda")
@@ -653,9 +660,34 @@ public class SaudaController {
      * @author SUNIT MAL
      * @since 21-07-25
      */
+    /**
+     * Retrieves negotiation information for WhatsApp based on the provided requirement ID and mobile number.
+     * Response follows the MillMitra ↔ BotPe Integration Flow Document structure.
+     * All original data (negotiationId, bhaav, negotiatedBhaav, truck) is preserved in the {@code data} field.
+     *
+     * @param negotiationInfoItem the item containing requirement ID and mobile number
+     * @return BotPeCallbackResponse with full negotiation form data
+     */
     @PostMapping("/get-negotiation/whatsapp")
     public ResponseEntity<Object> negotiationInformationForWhatsApp(@RequestBody NegotiationInfoItem negotiationInfoItem) throws InvalidArgumentException, EntityNotFoundException {
-        return new ResponseEntity<>(saudaService.getWhatsAppNegotiationInformation(negotiationInfoItem.requirement_id(), negotiationInfoItem.mobile_number()), HttpStatus.OK);
+        var info = saudaService.getWhatsAppNegotiationInformation(negotiationInfoItem.requirement_id(), negotiationInfoItem.mobile_number());
+        long expiry = ZonedDateTime.of(LocalDate.now(), LocalTime.of(17, 0), ZoneId.of("Asia/Kolkata")).toEpochSecond();
+        Map<String, Object> data = new LinkedHashMap<>();
+        data.put("negotiationId", info.negotiationId());
+        data.put("bhaav", info.bhaav());
+        data.put("negotiatedBhaav", info.negotiatedBhaav());
+        data.put("truck", info.truck());
+        BotPeCallbackResponse response = new BotPeCallbackResponse(
+                negotiationInfoItem.requirement_id(),
+                new BotPeCallbackResponse.UserInfo("", negotiationInfoItem.mobile_number()),
+                "negotiation",
+                List.of("trucks", "price"),
+                5.0,
+                expiry,
+                null,
+                data
+        );
+        return new ResponseEntity<>(response, org.springframework.http.HttpStatus.OK);
     }
 
     // ── Sauda Visibility ─────────────────────────────────────────────────────
