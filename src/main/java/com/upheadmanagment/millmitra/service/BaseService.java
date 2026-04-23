@@ -450,7 +450,7 @@ public class BaseService {
         } else {
             saudaBooks = Stream.concat(saudaBookRepo.findAllByPartyIdAndStatusNotAndDeletedFalse(merchantId, SaudaStatus.CLOSED).stream(), saudaBookRepo.findAllByPartyIdAndStatusNotAndDeletedFalse(merchantId, SaudaStatus.OPEN).stream()).distinct().toList();
         }
-        BigDecimal totalAmount = saudaBooks.stream().map(e -> Objects.requireNonNullElse(e.getPrice(), BigDecimal.ZERO).multiply(e.getQuantity())).reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal totalAmount = saudaBooks.stream().map(e -> Objects.requireNonNullElse(e.getPrice(), BigDecimal.ZERO).multiply(e.getQuantity()).multiply(BigDecimal.valueOf(100))).reduce(BigDecimal.ZERO, BigDecimal::add);
         return new SaudaSummery(saudaBooks.size(), totalAmount);
     }
 
