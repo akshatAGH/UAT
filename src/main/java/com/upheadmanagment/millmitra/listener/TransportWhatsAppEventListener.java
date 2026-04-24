@@ -1,5 +1,5 @@
 /*
- * Copyright (c) Uphead Management 2025.  All rights reserved.
+ * Copyright (c) Uphead Management 2026.  All rights reserved.
  * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
  * including photocopying, recording, or other electronic or mechanical methods.
  */
@@ -43,10 +43,12 @@ import java.util.stream.Collectors;
 @Slf4j
 @Component
 public class TransportWhatsAppEventListener extends BaseService {
-    private final String WHATSAPP_INIT_URL = "https://webhooks.botpe.in/webhook/683edc621d1fd0c920aad3fd";
-    private final String WHATSAPP_NEGOTIATE_URL = "https://webhooks.botpe.in/bot/inbound/684ac0681d1fd0c920aef20a";
-    private final String WHATSAPP_ACCEPT_URL = "https://webhooks.botpe.in/webhook/684a85ad1d1fd0c920aeb3e9";
-    private final String WHATSAPP_REJECT_URL = "https://webhooks.botpe.in/webhook/684a85ad1d1fd0c920aeb3e9";
+    private final String BOTPE_API_URL = "https://webhooks.botpe.in/webhook/682c7dc89c7a4c559db7a966";
+    // Legacy URL constants kept for reference only – all traffic now flows through BOTPE_API_URL
+    private final String WHATSAPP_INIT_URL = BOTPE_API_URL;
+    private final String WHATSAPP_NEGOTIATE_URL = BOTPE_API_URL;
+    private final String WHATSAPP_ACCEPT_URL = BOTPE_API_URL;
+    private final String WHATSAPP_REJECT_URL = BOTPE_API_URL;
 
     @Qualifier("whatsAppTemplate")
     @Autowired
@@ -82,11 +84,15 @@ public class TransportWhatsAppEventListener extends BaseService {
         TransportRequestDTO transportRequestDTO = super.mapFromTransportRequestEntity(event.getTransportRequest());
         transporterRepo.findAllById(transporterIdList).forEach(transporter -> {
             smsRecord.setTransportIds(updateList(smsRecord.getTransportIds(), transporter.getId()));
+            // All original fields preserved + new BotPe integration fields
             record WpRequestBody(
+                    String id,
+                    String event_type,
+                    String source,
                     String product,
                     String requirementId,
                     String name,
-                    String number,
+                    String phone,
                     String totalWeight,
                     String region,
                     String mill
@@ -94,18 +100,23 @@ public class TransportWhatsAppEventListener extends BaseService {
             }
             HttpHeaders headers = new HttpHeaders();
             headers.setContentType(MediaType.APPLICATION_JSON);
+            String reqId = generateRequirementId(event.getTransportRequest().getId(), event.getTransportRequest().getCreatedAt());
+            String formattedPhone = transporter.getWhatsappNumber().length() > 10 && transporter.getWhatsappNumber().contains("91") ? transporter.getWhatsappNumber() : "91" + transporter.getWhatsappNumber();
             HttpEntity<WpRequestBody> requestEntity = new HttpEntity<>(new WpRequestBody(
+                    reqId,
+                    "transport",
+                    "millmitra",
                     products,
-                    generateRequirementId(event.getTransportRequest().getId(), event.getTransportRequest().getCreatedAt()),
+                    reqId,
                     transporter.getName(),
-                    transporter.getWhatsappNumber().length() > 10 && transporter.getWhatsappNumber().contains("91") ? transporter.getWhatsappNumber() : "91" + transporter.getWhatsappNumber(),
+                    formattedPhone,
                     BigDecimalFormat.format(event.getTransportRequest().getTotalQuantity()) + " metric tons",
                     transportRequestDTO.getRegion().getRegionName(),
                     transportRequestDTO.getMill().getMillName()
             ), headers);
 
             log.info(requestEntity.toString());
-            ResponseEntity<JsonNode> responseEntity = whatsAppTemplate.exchange(WHATSAPP_INIT_URL, HttpMethod.POST, requestEntity, JsonNode.class);
+            ResponseEntity<JsonNode> responseEntity = whatsAppTemplate.exchange(BOTPE_API_URL, HttpMethod.POST, requestEntity, JsonNode.class);
             log.info("Sending initial massage to transporter. Name : {}, Number : {}, Response : {}",
                     transporter.getName(), transporter.getWhatsappNumber(), responseEntity.getBody());
         });
@@ -131,9 +142,13 @@ public class TransportWhatsAppEventListener extends BaseService {
         if (event.getSendTo() != null) {
             transporterRepo.findById(event.getSendTo()).ifPresent(transporter -> {
                 salesSMSRecord.setTransportIds(updateList(salesSMSRecord.getTransportIds(), transporter.getId()));
+                // All original fields preserved + new BotPe integration fields
                 record WpRequestBody(
+                        String id,
+                        String event_type,
+                        String source,
                         String name,
-                        String number,
+                        String phone,
                         String requirementId,
                         String quotedTruck,
                         String quotedRequestedPrice,
@@ -142,16 +157,21 @@ public class TransportWhatsAppEventListener extends BaseService {
                 }
                 HttpHeaders headers = new HttpHeaders();
                 headers.setContentType(MediaType.APPLICATION_JSON);
+                String reqId = generateRequirementId(event.getTransporterSauda().getTransportRequestId(), event.getTransporterSauda().getCreatedAt());
+                String formattedPhone = transporter.getWhatsappNumber().length() > 10 && transporter.getWhatsappNumber().contains("91") ? transporter.getWhatsappNumber() : "91" + transporter.getWhatsappNumber();
                 HttpEntity<WpRequestBody> requestEntity = new HttpEntity<>(new WpRequestBody(
+                        reqId,
+                        "negotiation",
+                        "millmitra",
                         transporter.getName(),
-                        transporter.getWhatsappNumber().length() > 10 && transporter.getWhatsappNumber().contains("91") ? transporter.getWhatsappNumber() : "91" + transporter.getWhatsappNumber(),
-                        generateRequirementId(event.getTransporterSauda().getTransportRequestId(), event.getTransporterSauda().getCreatedAt()),
+                        formattedPhone,
+                        reqId,
                         String.valueOf(event.getTransporterSauda().getTruckCount()),
                         BigDecimalFormat.format(event.getTransporterSauda().getOfficerRequestFreightRate()),
                         event.getTransporterSauda().getNegotiationCount()
                 ), headers);
 
-                ResponseEntity<JsonNode> responseEntity = whatsAppTemplate.exchange(WHATSAPP_NEGOTIATE_URL, HttpMethod.POST, requestEntity, JsonNode.class);
+                ResponseEntity<JsonNode> responseEntity = whatsAppTemplate.exchange(BOTPE_API_URL, HttpMethod.POST, requestEntity, JsonNode.class);
                 log.info("Sending negotiation massage to transporter Name : {}, Negotiate Amount : {}, Response : {}",
                         transporter.getName(), event.getTransporterSauda().getOfficerRequestFreightRate(), responseEntity.getBody());
             });
@@ -174,9 +194,13 @@ public class TransportWhatsAppEventListener extends BaseService {
                 .orElse(TransportSMSRecord.builder().transportRequestId(event.getTransporterSauda().getTransportRequestId())
                         .transportIds(new ArrayList<>()).build());
 
-        record WpRequestBody(
+        // All original fields preserved + new BotPe integration fields
+        record WpRejectBody(
+                String id,
+                String event_type,
+                String source,
                 String name,
-                String number,
+                String phone,
                 String type
         ) {
         }
@@ -185,12 +209,16 @@ public class TransportWhatsAppEventListener extends BaseService {
             transporterRepo.findById(event.getSendTo()).ifPresent(transporter -> {
                 HttpHeaders headers = new HttpHeaders();
                 headers.setContentType(MediaType.APPLICATION_JSON);
-                HttpEntity<WpRequestBody> requestEntity = new HttpEntity<>(new WpRequestBody(
+                String formattedPhone = transporter.getWhatsappNumber().length() > 10 && transporter.getWhatsappNumber().contains("91") ? transporter.getWhatsappNumber() : "91" + transporter.getWhatsappNumber();
+                HttpEntity<WpRejectBody> requestEntity = new HttpEntity<>(new WpRejectBody(
+                        generateRequirementId(event.getTransporterSauda().getTransportRequestId(), event.getTransporterSauda().getCreatedAt()),
+                        "transport_reject",
+                        "millmitra",
                         transporter.getName(),
-                        transporter.getWhatsappNumber().length() > 10 && transporter.getWhatsappNumber().contains("91") ? transporter.getWhatsappNumber() : "91" + transporter.getWhatsappNumber(),
+                        formattedPhone,
                         "reject"
                 ), headers);
-                ResponseEntity<JsonNode> responseEntity = whatsAppTemplate.exchange(WHATSAPP_REJECT_URL, HttpMethod.POST, requestEntity, JsonNode.class);
+                ResponseEntity<JsonNode> responseEntity = whatsAppTemplate.exchange(BOTPE_API_URL, HttpMethod.POST, requestEntity, JsonNode.class);
                 log.info("Sending Reject massage to transporter Name : {}, Response : {}",
                         transporter.getName(), responseEntity.getBody());
             });
@@ -213,9 +241,13 @@ public class TransportWhatsAppEventListener extends BaseService {
                 .orElse(TransportSMSRecord.builder().transportRequestId(event.getTransporterSauda().getTransportRequestId())
                         .transportIds(new ArrayList<>()).build());
 
-        record WpRequestBody(
+        // All original fields preserved + new BotPe integration fields
+        record WpApproveBody(
+                String id,
+                String event_type,
+                String source,
                 String name,
-                String number,
+                String phone,
                 String type,
                 String mill,
                 int truck,
@@ -229,16 +261,20 @@ public class TransportWhatsAppEventListener extends BaseService {
             transporterRepo.findById(event.getSendTo()).ifPresent(transporter -> {
                 HttpHeaders headers = new HttpHeaders();
                 headers.setContentType(MediaType.APPLICATION_JSON);
-                HttpEntity<WpRequestBody> requestEntity = new HttpEntity<>(new WpRequestBody(
+                String formattedPhone = transporter.getWhatsappNumber().length() > 10 && transporter.getWhatsappNumber().contains("91") ? transporter.getWhatsappNumber() : "91" + transporter.getWhatsappNumber();
+                HttpEntity<WpApproveBody> requestEntity = new HttpEntity<>(new WpApproveBody(
+                        generateRequirementId(event.getTransporterSauda().getTransportRequestId(), event.getTransporterSauda().getCreatedAt()),
+                        "transport_accept",
+                        "millmitra",
                         transporter.getName(),
-                        transporter.getWhatsappNumber().length() > 10 && transporter.getWhatsappNumber().contains("91") ? transporter.getWhatsappNumber() : "91" + transporter.getWhatsappNumber(),
+                        formattedPhone,
                         "commit",
                         Objects.nonNull(transportRequestDTO) ? transportRequestDTO.getMill().getMillName() : "--",
                         event.getTransporterSauda().getTruckCount(),
                         BigDecimalFormat.format(Objects.requireNonNullElse(event.getTransporterSauda().getOfficerRequestFreightRate(), Objects.requireNonNullElse(event.getTransporterSauda().getTransporterRequestFreightRate(), BigDecimal.ZERO))),
                         event.getTransporterSauda().getSaudaTermAdvancePayment() ? "Advance ₹" + BigDecimalFormat.format(event.getTransporterSauda().getSaudaTermAdvancePaymentAmount()) : "No Advance"
                 ), headers);
-                ResponseEntity<JsonNode> responseEntity = whatsAppTemplate.exchange(WHATSAPP_ACCEPT_URL, HttpMethod.POST, requestEntity, JsonNode.class);
+                ResponseEntity<JsonNode> responseEntity = whatsAppTemplate.exchange(BOTPE_API_URL, HttpMethod.POST, requestEntity, JsonNode.class);
                 log.info("Sending Approve massage to transporter Name : {}, Response : {}",
                         transporter.getName(), responseEntity.getBody());
                 if (!transportSMSRecord.getTransportIds().contains(event.getSendTo())) {

@@ -88,9 +88,24 @@ public class BrokerPartyAndSegmentationService extends BaseService {
      * @return The updated CustomerDto object.
      * @throws EntityNotFoundException If no customer is found with the given WhatsApp number.
      */
+    /**
+     * Generates a 14-digit demo WhatsApp number based on the current timestamp.
+     * Used when no real WhatsApp number is provided during entity creation.
+     *
+     * @return A 14-digit demo number string prefixed with "9".
+     */
+    private String generateDemoWhatsappNumber() {
+        return "9" + System.currentTimeMillis();
+    }
+
     @Transactional
     public BrokerDTO createBroker(BrokerDTO brokerDTO) throws AppException, EntityNotFoundException {
         String baseUrl = ServletUriComponentsBuilder.fromCurrentContextPath().build().toUriString();
+        // Generate a 14-digit demo number if whatsapp number is not provided
+        if (!StringUtils.hasLength(brokerDTO.getWhatsappNumber())) {
+            brokerDTO.setWhatsappNumber(generateDemoWhatsappNumber());
+            log.info("No WhatsApp number provided for broker '{}', assigned demo number: {}", brokerDTO.getName(), brokerDTO.getWhatsappNumber());
+        }
         if (StringUtils.hasLength(brokerDTO.getTallyBrokerCode()) && brokerRepo.existsByTallyBrokerCodePurchaseAndDeletedFalse(brokerDTO.getTallyBrokerCode())) {
             throw new AppException(massagesUtil.languageProcess("BrokerService.createBroker.brokerCodeExists.message", null));
         }
@@ -319,6 +334,11 @@ public class BrokerPartyAndSegmentationService extends BaseService {
     @Transactional
     public PartyDto createParty(PartyDto partyDto) throws AppException, EntityNotFoundException {
         String baseUrl = ServletUriComponentsBuilder.fromCurrentContextPath().build().toUriString();
+        // Generate a 14-digit demo number if whatsapp number is not provided
+        if (!StringUtils.hasLength(partyDto.getWhatsappNumber())) {
+            partyDto.setWhatsappNumber(generateDemoWhatsappNumber());
+            log.info("No WhatsApp number provided for party '{}', assigned demo number: {}", partyDto.getName(), partyDto.getWhatsappNumber());
+        }
         if (StringUtils.hasLength(partyDto.getTallyPartyLedger()) && partyRepo.existsByTallyPartyLedgerAndDeletedFalse(partyDto.getTallyPartyLedger())) {
             throw new AppException(massagesUtil.languageProcess("PartyService.createParty.partyCodeExists.message"));
         }

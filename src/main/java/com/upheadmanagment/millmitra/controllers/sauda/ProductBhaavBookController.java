@@ -10,6 +10,7 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.upheadmanagment.millmitra.controllers.BaseController;
 import com.upheadmanagment.millmitra.dto.request_response.GlobalResponse;
 import com.upheadmanagment.millmitra.dto.request_response.contactmanagement.record.SuppliersId;
+import com.upheadmanagment.millmitra.dto.request_response.notification.BotPeCallbackResponse;
 import com.upheadmanagment.millmitra.dto.request_response.notification.SalesCallbackRequest;
 import com.upheadmanagment.millmitra.dto.request_response.sauda.sales.ProductBhaavBookDTO;
 import com.upheadmanagment.millmitra.dto.request_response.sauda.sales.ProductSaudaResponseDTO;
@@ -28,8 +29,14 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.LocalTime;
+import java.time.ZoneId;
+import java.time.ZonedDateTime;
 import java.time.LocalDateTime;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 
 @Slf4j
@@ -406,26 +413,57 @@ public class ProductBhaavBookController {
      * @author SUNIT MAL
      * @since 21-07-25
      */
+    /**
+     * Retrieves negotiation information for WhatsApp based on the provided requirement ID and mobile number.
+     * Response follows the MillMitra ↔ BotPe Integration Flow Document structure.
+     * All original data is preserved in the {@code data} field.
+     */
     @PostMapping("/get-negotiation/whatsapp")
     public ResponseEntity<Object> negotiationInformationForWhatsApp(@RequestBody NegotiationInfoItem negotiationInfoItem) throws InvalidArgumentException, EntityNotFoundException {
-        return new ResponseEntity<>(productSaudaService.getWhatsAppNegotiationInformation(negotiationInfoItem.requirement_id(), negotiationInfoItem.mobile_number()), HttpStatus.OK);
+        var info = productSaudaService.getWhatsAppNegotiationInformation(negotiationInfoItem.requirement_id(), negotiationInfoItem.mobile_number());
+        long expiry = ZonedDateTime.of(LocalDate.now(), LocalTime.of(17, 0), ZoneId.of("Asia/Kolkata")).toEpochSecond();
+        Map<String, Object> data = new LinkedHashMap<>();
+        data.put("negotiationId", info.negotiationId());
+        data.put("bhaav", info.bhaav());
+        data.put("negotiatedBhaav", info.negotiatedBhaav());
+        BotPeCallbackResponse response = new BotPeCallbackResponse(
+                negotiationInfoItem.requirement_id(),
+                new BotPeCallbackResponse.UserInfo("", negotiationInfoItem.mobile_number()),
+                "negotiation",
+                List.of("price"),
+                5.0,
+                expiry,
+                null,
+                data
+        );
+        return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
     /**
-     * Retrieves initial information for WhatsApp based on the provided WhatsApp number.
-     *
-     * @param whatsappNumber the WhatsApp number from the request header
-     * @return ResponseEntity containing the initial information for WhatsApp
-     * @throws InvalidArgumentException if the provided WhatsApp number is invalid
-     * @implNote This endpoint fetches initial information for WhatsApp based on the provided WhatsApp number.
-     * @apiNote {@code GET /api/v1/mill-mitra/dispatch/get-init/whatsapp}
-     * @author SUNIT MAL
-     * @since 21-07-25
+     * Retrieves initial product information for WhatsApp based on the provided WhatsApp number.
+     * Response follows the MillMitra ↔ BotPe Integration Flow Document structure.
+     * All original data (total_products, date, products) is preserved in the {@code data} field.
      */
     @GetMapping("/get-init/whatsapp")
     public ResponseEntity<Object> initialInformationForWhatsApp(@RequestHeader("wa") String whatsappNumber) throws InvalidArgumentException {
-//        get a header from the request and from that get whatsapp number and send to service
-        return new ResponseEntity<>(productSaudaService.getWhatsAppInitialInformation(whatsappNumber), HttpStatus.OK);
+        var info = productSaudaService.getWhatsAppInitialInformation(whatsappNumber);
+        long expiry = ZonedDateTime.of(LocalDate.now(), LocalTime.of(17, 0), ZoneId.of("Asia/Kolkata")).toEpochSecond();
+        Map<String, Object> data = new LinkedHashMap<>();
+        data.put("total_products", info.total_products());
+        data.put("date", info.date());
+        data.put("id", info.id());
+        data.put("products", info.products());
+        BotPeCallbackResponse response = new BotPeCallbackResponse(
+                info.id(),
+                new BotPeCallbackResponse.UserInfo("", whatsappNumber),
+                "sale",
+                List.of("product_id", "price", "quantity", "delivery_type"),
+                5.0,
+                expiry,
+                null,
+                data
+        );
+        return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
     /**

@@ -148,7 +148,10 @@ public class InventoryActionService extends BaseService {
      * @return the response DTO containing the inventory request details
      */
     @Transactional
-    public InventoryRequestResponseDTO inventoryConsumptionRequest(List<InventoryRequestDTO> inventoryRequestDTO, String purpose, String employeeName, String department) {
+    public InventoryRequestResponseDTO inventoryConsumptionRequest(List<InventoryRequestDTO> inventoryRequestDTO,
+                                                                   String purpose,
+                                                                   String employeeName,
+                                                                   String department) {
         List<String> allDistinctRequisitionID = inventoryRequestRepo.findAllDistinctRequisitionID();
         String requisitionID = generateRequisitionID(allDistinctRequisitionID);
 
@@ -163,12 +166,15 @@ public class InventoryActionService extends BaseService {
             request.setInventory(inventory);
             request.setRequestStatus(InventoryEnums.ApprovalStatus.APPROVED);
             request.setType(InventoryEnums.StockType.USED);
-            request.setMillIds(userAuthProvider.getUserDetails().getMills());
+            request.setMillIds(resolveConsumptionMillIds(e.getMillId()));
             request.setPurpose(purpose);
             request.setEmployeeName(employeeName);
             request.setDepartment(department);
             request.setQuantityType(Objects.isNull(inventory) ? InventoryEnums.QuantityType.NONE : inventory.getQuantityType());
-            e.setDeliveryQuantity(e.getQuantity());
+            BigDecimal effectiveUsedQuantity = Objects.requireNonNullElse(e.getUsedQuantity(), e.getQuantity());
+            request.setQuantity(effectiveUsedQuantity);
+            e.setQuantity(effectiveUsedQuantity);
+            e.setDeliveryQuantity(effectiveUsedQuantity);
             try {
                 storeLog(request, e);
             } catch (JsonProcessingException ex) {
@@ -190,6 +196,19 @@ public class InventoryActionService extends BaseService {
                 userAuthProvider.getUserDetails().getMills().isEmpty() ? "" : millRepo.findById(userAuthProvider.getUserDetails().getMills().get(0)).orElse(Mill.builder().build()).getMillName(), ""));
 
         return responseDTO;
+    }
+
+    private List<Long> resolveConsumptionMillIds(Long targetMillId) {
+        List<Long> userMills = Objects.requireNonNullElse(userAuthProvider.getUserDetails().getMills(), List.of());
+        if (targetMillId == null) {
+            return userMills;
+        }
+        boolean isAdmin = Objects.requireNonNullElse(userAuthProvider.getUserDetails().getRoles(), List.of())
+                .contains(Roles.ADMIN.name());
+        if (isAdmin || userMills.contains(targetMillId)) {
+            return List.of(targetMillId);
+        }
+        return userMills;
     }
 
     /**

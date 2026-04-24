@@ -294,6 +294,145 @@ Operational guidance:
 
 ---
 
+## 9) Production QC - Product-wise + Shift-wise Reports (Feature Based)
+
+### Feature flag
+- `feature.production_qc.shift_product_wise.enabled`
+
+### Base URL for Production QC APIs
+- `/api/v2/mill-mitra/ProductionQcService`
+
+### Endpoints
+- `GET /api/v2/mill-mitra/ProductionQcService/Quality_Check/get-form`
+- `POST /api/v2/mill-mitra/ProductionQcService/Quality_Check/submit`
+- `GET /api/v2/mill-mitra/ProductionQcService/Quality_Check/report?id={reportId}`
+- `GET /api/v2/mill-mitra/ProductionQcService/Quality_Check/get-all-reports?fromDate={...}&toDate={...}&count={n}`
+- `GET /api/v2/mill-mitra/ProductionQcService/Quality_Check/get-by-reference-id?referenceId={id}&shiftId={shiftId}&productBagMappingIds={id1,id2}`
+
+### Shift/Product-wise behavior
+- When feature is enabled, production QC is scoped by:
+  - `referenceId`
+  - `shiftId`
+  - `productBagMappingId`
+- Separate report is maintained for each finished goods product within a shift.
+- `get-by-reference-id` supports filtering by both `shiftId` and one/many `productBagMappingIds`.
+
+### Edit existing Production QC report
+- Use same submit API (`POST .../Quality_Check/submit`).
+- Submit existing report context (`qualityCheckReport.id` + same scope identifiers), backend updates existing scoped record.
+
+### Sample submit request
+```json
+{
+  "qualityCheckReport": {
+    "id": 501,
+    "referenceId": 8801,
+    "elementId": 9,
+    "processBy": 120,
+    "productBagMappingId": 17,
+    "shiftId": "6b65f2d1-2a7c-4f7d-9046-2d5b9a98f8f0",
+    "shift": "DAY_SHIFT"
+  },
+  "userAnswers": [
+    {
+      "questionId": 101,
+      "answer": "12.5",
+      "accessKey": "moisture"
+    },
+    {
+      "questionId": 102,
+      "answer": "78.1",
+      "accessKey": "hectorLiter"
+    }
+  ]
+}
+```
+
+---
+
+## 10) Quality Check Form Edit Feature (Purchase QC)
+
+### Endpoints
+- `GET /api/v1/mill-mitra/QcService/Quality_Check/get-form`
+- `GET /api/v1/mill-mitra/QcService/Quality_Check/report?id={reportId}`
+- `POST /api/v1/mill-mitra/QcService/Quality_Check/submit`
+
+### Edit flow
+1. Load existing report by ID.
+2. Render form with old answers.
+3. Submit corrected answers via same `submit` API.
+
+### Lock condition
+- If claim is finalized through:
+  - `PUT /api/v1/mill-mitra/inbounding/update-claim-information?inboundId={id}&requestType=COMMIT`
+- Then QC should be treated as non-editable in UI.
+
+---
+
+## 11) Repackaging Source Support (Outsource + Internal + Branded)
+
+### Endpoints
+- `POST /api/v1/mill-mitra/repackaging/create`
+- `PUT /api/v1/mill-mitra/repackaging/update`
+- `GET /api/v1/mill-mitra/repackaging/get-all`
+- `GET /api/v1/mill-mitra/repackaging/get-by-id?requestId={id}`
+- `GET /api/v1/mill-mitra/repackaging/get-by-date-range?startDate={...}&endDate={...}`
+
+### Source options
+- Outsource source: send `outsourceMainProduct.id`
+- Internal/Branded source: send `fromProductBagMapping.id`
+
+At least one source is required.
+
+### Repackaging quantity fields
+- `mainProductQuantity` (input source quantity used)
+- `repackagedQuantity` (output quantity created)
+- `inventoryAdjustment` (manual adjustment)
+- `quantity` remains supported as backward-compatible fallback.
+
+---
+
+## 12) Production Consumption with Department-wise Categorization
+
+### APIs
+- Production Executive entry API:
+  - `POST /api/v1/mill-mitra/consumption-report/create-inventory-usage`
+- Existing inventory consumption API (same flow):
+  - `PUT /api/v1/mill-mitra/inventory-actions/update-request`
+- Department/user metadata API:
+  - `GET /api/v1/mill-mitra/inventory-actions/get-user-information`
+
+### Request body fields used
+- `department` (Mechanical / Maintenance / Electrical / Housekeeping / Production / Others)
+- `employeeName`
+- `purpose`
+- `inventoryRequestDTO[]`
+  - `stockKeepingUnit`
+  - `usedQuantity` (preferred explicit field)
+  - `quantity` (fallback)
+  - `millId` (optional per item)
+  - `forWhom`
+
+### Sample request
+```json
+{
+  "purpose": "Shift usage",
+  "employeeName": "Ravi Kumar",
+  "department": "Mechanical",
+  "inventoryRequestDTO": [
+    {
+      "stockKeepingUnit": "BAG-50KG-001",
+      "usedQuantity": 12,
+      "quantity": 12,
+      "millId": 3,
+      "forWhom": "Line-1"
+    }
+  ]
+}
+```
+
+---
+
 ## Quick Reference (All APIs in this release)
 - `GET /api/v1/mill-mitra/sauda/purchase-executive/pending-transactions-ui`
 - `PUT /api/v1/mill-mitra/sauda/deal/edit`
@@ -312,3 +451,43 @@ Operational guidance:
 - `POST /api/v1/mill-mitra/QcService/Quality_Check/submit`
 - `GET /api/v1/mill-mitra/inbounding/get-claim-information`
 - `PUT /api/v1/mill-mitra/inbounding/update-claim-information`
+- `GET /api/v2/mill-mitra/ProductionQcService/Quality_Check/get-form`
+- `POST /api/v2/mill-mitra/ProductionQcService/Quality_Check/submit`
+- `GET /api/v2/mill-mitra/ProductionQcService/Quality_Check/report`
+- `GET /api/v2/mill-mitra/ProductionQcService/Quality_Check/get-all-reports`
+- `GET /api/v2/mill-mitra/ProductionQcService/Quality_Check/get-by-reference-id`
+- `POST /api/v1/mill-mitra/repackaging/create`
+- `PUT /api/v1/mill-mitra/repackaging/update`
+- `GET /api/v1/mill-mitra/repackaging/get-all`
+- `POST /api/v1/mill-mitra/consumption-report/create-inventory-usage`
+
+---
+
+## Postman Collection (Added)
+
+Primary collection file (13 tickets):
+- `collections/MillMitra_13_Tickets_APIs.postman_collection.json`
+
+Additional focused collection:
+- `api_collections/Production_QC_Repackaging_Consumption.postman_collection.json`
+
+Included folders:
+1. `Production QC Shift-Product Wise`
+2. `Purchase QC Edit`
+3. `Repackaging (Outsource/Internal/Branded)`
+4. `Production Consumption Department-wise`
+
+Configured variables:
+- `token`
+- `base_url_v1` = `http://localhost:8080/api/v1/mill-mitra`
+- `base_url_v2` = `http://localhost:8080/api/v2/mill-mitra`
+- `from_date`, `to_date`, `shift_id`, `reference_id`, `product_bag_mapping_id`
+- `qc_report_id`, `source_product_bag_mapping_id`, `target_product_bag_mapping_id`
+- `outsource_main_product_id`, `repackaging_id`, `mill_id`
+
+### Import steps
+1. Open Postman.
+2. Click **Import**.
+3. Select `collections/MillMitra_13_Tickets_APIs.postman_collection.json`.
+4. Set `token` and update base URLs if environment differs.
+5. Run requests folder-wise as per ticket flow.

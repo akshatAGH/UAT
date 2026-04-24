@@ -12,6 +12,7 @@ import com.upheadmanagment.millmitra.enums.purchase.SaudaStatus;
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.DynamicUpdate;
+import org.hibernate.annotations.SQLRestriction;
 import org.hibernate.envers.Audited;
 import org.springframework.data.annotation.LastModifiedBy;
 
@@ -29,6 +30,7 @@ import java.time.LocalDateTime;
 })
 @DynamicUpdate
 @Audited
+@SQLRestriction("hidden = false or hidden is null")
 public class SaudaBook extends BaseEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -53,4 +55,13 @@ public class SaudaBook extends BaseEntity {
     private BigDecimal lateArrivalAmount;
     @Enumerated(EnumType.STRING)
     private ResponseStatus claimStatus;
+
+    /**
+     * When {@code true} this sauda is hidden from the entire application
+     * (both mobile app and admin panel). Only ADMIN can toggle this flag
+     * via the dedicated visibility endpoint.
+     */
+    @Builder.Default
+    @Column(nullable = false)
+    private boolean hidden = false;
 }

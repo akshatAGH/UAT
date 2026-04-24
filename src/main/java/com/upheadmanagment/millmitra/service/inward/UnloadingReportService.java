@@ -142,6 +142,9 @@ public class UnloadingReportService extends BaseService {
     public UnloadingReportDTO updateUnloadingReport(UnloadingReportDTO unloadingReportDTO) throws EntityNotFoundException {
         UnloadingReport oldReportData = unloadingReportRepo.findById(unloadingReportDTO.getId()).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("UnloadingReportService.global.EntityNotFoundException.message", null)));
 
+        // Snapshot claim count BEFORE applying new values to compute only the net delta
+        int countBefore = (int) Stream.of(oldReportData.getPlasticBags(), oldReportData.getMixedBags(), oldReportData.getDankiDamage(), oldReportData.getReza(), oldReportData.getWetBags()).filter(e -> e != null && e > 0).count();
+
         PartialUpdateUtil.updateIfNotNull(unloadingReportDTO.getJuteQuality1(), oldReportData::setJuteQuality1);
         PartialUpdateUtil.updateIfNotNull(unloadingReportDTO.getJuteQuality2(), oldReportData::setJuteQuality2);
         PartialUpdateUtil.updateIfNotNull(unloadingReportDTO.getJuteQuality3(), oldReportData::setJuteQuality3);
@@ -152,15 +155,14 @@ public class UnloadingReportService extends BaseService {
         PartialUpdateUtil.updateIfNotNull(unloadingReportDTO.getTotalBags(), oldReportData::setTotalBags);
         PartialUpdateUtil.updateIfNotNull(unloadingReportDTO.getWetBags(), oldReportData::setWetBags);
 
-        int count = (int) Stream.of(oldReportData.getPlasticBags(), oldReportData.getMixedBags(), oldReportData.getDankiDamage(), oldReportData.getReza(), oldReportData.getWetBags()).filter(e -> {
-            if (e != null) {
-                return e > 0;
-            }
-            return false;
-        }).count();
-        inboundDetailsRepo.findIdByUnloadingReportId(oldReportData.getId()).ifPresent(
-                id -> inboundDetailsRepo.updateClaimCount(id, count)
-        );
+        // Compute count AFTER updates; only apply the net difference to avoid re-inflating on every edit
+        int countAfter = (int) Stream.of(oldReportData.getPlasticBags(), oldReportData.getMixedBags(), oldReportData.getDankiDamage(), oldReportData.getReza(), oldReportData.getWetBags()).filter(e -> e != null && e > 0).count();
+        int delta = countAfter - countBefore;
+        if (delta != 0) {
+            inboundDetailsRepo.findIdByUnloadingReportId(oldReportData.getId()).ifPresent(
+                    id -> inboundDetailsRepo.updateClaimCount(id, delta)
+            );
+        }
 
         UnloadingReport updatedReport = unloadingReportRepo.save(oldReportData);
         sendUnloadingComplete(updatedReport.getId(), userAuthProvider.getUserDetails().getMills());

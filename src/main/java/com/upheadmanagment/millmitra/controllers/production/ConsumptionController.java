@@ -8,8 +8,10 @@ package com.upheadmanagment.millmitra.controllers.production;
 
 import com.upheadmanagment.millmitra.controllers.BaseController;
 import com.upheadmanagment.millmitra.dto.request_response.GlobalResponse;
+import com.upheadmanagment.millmitra.dto.request_response.inventory.record.InventoryRequestBody;
 import com.upheadmanagment.millmitra.dto.request_response.production.record.ConsumptionContain;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
+import com.upheadmanagment.millmitra.service.inventory.InventoryActionService;
 import com.upheadmanagment.millmitra.service.production.ConsumptionServe;
 import com.upheadmanagment.millmitra.telemetry.annotation.TrackFeature;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
@@ -23,6 +25,8 @@ import org.springframework.web.bind.annotation.*;
 public class ConsumptionController {
     @Autowired
     private ConsumptionServe consumptionServe;
+    @Autowired
+    private InventoryActionService inventoryActionService;
     @Autowired
     private MassagesUtil massagesUtil;
 
@@ -61,6 +65,27 @@ public class ConsumptionController {
     public ResponseEntity<Object> createConsumption(@RequestParam(name = "productId") Long productId, @RequestBody ConsumptionContain consumptionContain) throws InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setData(consumptionServe.createConsumption(productId, consumptionContain));
+        response.setStatus(HttpStatus.CREATED.value());
+        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+        return new ResponseEntity<>(response, HttpStatus.CREATED);
+    }
+
+    /**
+     * Creates inventory usage entry from Production module.
+     * Reuses inventory-actions consumption flow so it appears in admin daily consumption reports.
+     *
+     * @apiNote {@code POST /api/v1/mill-mitra/consumption-report/create-inventory-usage}
+     */
+    @PostMapping("/create-inventory-usage")
+    @TrackFeature("INVENTORY_CONSUMPTION_UPDATE")
+    public ResponseEntity<Object> createInventoryUsage(@RequestBody InventoryRequestBody requestBody) {
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        response.setData(inventoryActionService.inventoryConsumptionRequest(
+                requestBody.inventoryRequestDTO(),
+                requestBody.purpose(),
+                requestBody.employeeName(),
+                requestBody.department()
+        ));
         response.setStatus(HttpStatus.CREATED.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
         return new ResponseEntity<>(response, HttpStatus.CREATED);

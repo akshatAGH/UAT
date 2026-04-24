@@ -42,7 +42,7 @@ import java.util.stream.Collectors;
 
 @Service
 public class ShootingService extends BaseService {
-    private static final String FEATURE_SHIFT_WISE_REPORT = "feature.shooting.shift_wise_report.enabled";
+    private static final String FEATURE_SHIFT_WISE_REPORT = "feature.shooting.shift_wise_shooting_report.enabled";
     @Autowired
     private ShootingRepo shootingRepo;
     @Autowired
@@ -183,10 +183,23 @@ public class ShootingService extends BaseService {
                 .map(e -> e.getKey().multiply(e.getValue()))
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
 
-        Shooting shooting = getShooting(shootingDTO, millIdToConsumption, bagDetailsMap);
+        if (shootingDTO.getId() != null) {
+            Shooting existing = shootingRepo.findById(shootingDTO.getId()).orElse(null);
+            if (existing == null || existing.isDeleted()) {
+                throw new InvalidArgumentException(massagesUtil.languageProcess("global.shooting.report.not.found", null));
+            }
+            mapToExistingShooting(existing, shootingDTO, millIdToConsumption, bagDetailsMap);
+            return this.mapFromShootingReport(shootingRepo.save(existing));
+        }
 
-        if (shootingRepo.existsByShiftIdAndAssociatedMillIds(shooting.getShiftId(), millJson))
-            throw new InvalidArgumentException(massagesUtil.languageProcess("global.shooting.report.exists", null));
+        Optional<Shooting> existingByScope = shootingRepo.findByShiftIdAndAssociatedMillIds(shootingDTO.getShiftId(), millJson);
+        if (existingByScope.isPresent()) {
+            Shooting shooting = existingByScope.get();
+            mapToExistingShooting(shooting, shootingDTO, millIdToConsumption, bagDetailsMap);
+            return this.mapFromShootingReport(shootingRepo.save(shooting));
+        }
+
+        Shooting shooting = getShooting(shootingDTO, millIdToConsumption, bagDetailsMap);
 
         WheatStockEntity wheatStockEntity = wheatStockRepo.findByCreatedAtBetween(LocalDateTime.now().withHour(0).withMinute(0).withSecond(0), LocalDateTime.now())
                 .orElse(WheatStockEntity.builder()
@@ -201,6 +214,22 @@ public class ShootingService extends BaseService {
         shooting = shootingRepo.save(shooting);
 
         return this.mapFromShootingReport(shooting);
+    }
+
+    private void mapToExistingShooting(Shooting shooting, ShootingDTO shootingDTO,
+                                       Map<Long, BigDecimal> millIdToConsumption,
+                                       Map<BigDecimal, BigDecimal> bagDetailsMap) {
+        shooting.setMillBagsQuantity(millIdToConsumption);
+        shooting.setWholeMeal(shootingDTO.getWholeMeal());
+        shooting.setCleaning(shootingDTO.getCleaning());
+        shooting.setShiftId(shootingDTO.getShiftId());
+        shooting.setShift(shootingDTO.getShift());
+        shooting.setLight(shootingDTO.getLight());
+        shooting.setPowerFactor(shootingDTO.getPowerFactor());
+        shooting.setShootingTime(shootingDTO.getShootingTime());
+        shooting.setDryWheatMoisture(shootingDTO.getDryWheatMoisture());
+        shooting.setWheatMoisture(shootingDTO.getWheatMoisture());
+        shooting.setBagDetails(bagDetailsMap);
     }
 
     /**

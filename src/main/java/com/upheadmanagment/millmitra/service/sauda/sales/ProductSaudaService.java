@@ -596,6 +596,7 @@ public class ProductSaudaService extends BaseService {
         List<DirectProductRequest> productRequests = productDetails.stream()
                 .map(pwd -> new DirectProductRequest(
                         pwd.getProductBagMappingId(),
+                        null,                                                                      // outsourceMainProductId
                         null,                                                                      // quantityPerUnit
                         pwd.getQuantity() != null ? BigDecimal.valueOf(pwd.getQuantity()) : null,  // quantityPerBag
                         pwd.getUnitRate(),                                                         // productUnitPrice
@@ -699,6 +700,7 @@ public class ProductSaudaService extends BaseService {
 
                     DirectSaudaProduct directSaudaProduct = DirectSaudaProduct.builder()
                             .productId(product.id())
+                            .outsourceMainProductId(product.outsourceMainProductId())
                             .productQuantityPerQuintal(valuePerQuintal)
                             .productQuantityPerBag(valuePerBag)
                             .unitPricePerQuintal(Objects.requireNonNullElseGet(product.productUnitPrice(), () -> {
