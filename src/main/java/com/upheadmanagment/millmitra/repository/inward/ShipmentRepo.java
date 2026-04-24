@@ -8,7 +8,9 @@ package com.upheadmanagment.millmitra.repository.inward;
 
 import com.upheadmanagment.millmitra.entity.inward.Shipment;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.time.LocalDateTime;
@@ -26,4 +28,8 @@ public interface ShipmentRepo extends JpaRepository<Shipment, Long> {
             LocalDateTime to
     );
 
+    @Modifying
+    @jakarta.transaction.Transactional
+    @Query(value = "UPDATE shipment SET hidden = :hidden WHERE sauda_id = :saudaId", nativeQuery = true)
+    void setHiddenBySaudaId(@Param("saudaId") Long saudaId, @Param("hidden") boolean hidden);
 }

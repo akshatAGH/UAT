@@ -13,6 +13,7 @@ import org.springframework.stereotype.Repository;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
 
 @Repository
 public interface ProductionQualityCheckReportRepo extends JpaRepository<ProductionQualityCheckReport, Long> {
@@ -21,4 +22,10 @@ public interface ProductionQualityCheckReportRepo extends JpaRepository<Producti
     List<ProductionQualityCheckReport> findAllByCreatedAtBetweenAndDeletedFalse(LocalDateTime from, LocalDateTime to, Pageable pageable);
 
     List<ProductionQualityCheckReport> findAllByReferenceIdAndDeletedFalse(Long referenceId);
+
+    List<ProductionQualityCheckReport> findAllByReferenceIdAndShiftIdAndDeletedFalse(Long referenceId, String shiftId);
+
+    List<ProductionQualityCheckReport> findAllByReferenceIdAndShiftIdAndProductBagMappingIdInAndDeletedFalse(Long referenceId, String shiftId, List<Long> productBagMappingIds);
+
+    Optional<ProductionQualityCheckReport> findByReferenceIdAndShiftIdAndProductBagMappingIdAndDeletedFalse(Long referenceId, String shiftId, Long productBagMappingId);
 }

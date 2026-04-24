@@ -27,6 +27,8 @@ import com.upheadmanagment.millmitra.entity.inventory.Godown;
 import com.upheadmanagment.millmitra.entity.inward.*;
 import com.upheadmanagment.millmitra.entity.inward.qc.QCClaim;
 import com.upheadmanagment.millmitra.entity.inward.qc.QualityCheckReport;
+import com.upheadmanagment.millmitra.entity.helper.QCClaimDynamicInformation;
+import com.upheadmanagment.millmitra.entity.helper.QCDynamicField;
 import com.upheadmanagment.millmitra.entity.sauda.purchase.SaudaBook;
 import com.upheadmanagment.millmitra.entity.settings.Mill;
 import com.upheadmanagment.millmitra.enums.auth.Roles;
@@ -337,6 +339,116 @@ public class InboundService extends BaseService {
         return groupedBySaudaId.entrySet().stream().map(entry -> InboundResponseDTO.builder().inboundingDetails(entry.getValue()).saudaBookDetails(saudaService.mapToSaudaBookEntity(saudaBookRepo.findById(entry.getKey()).orElse(SaudaBook.builder().build()))).build()).toList();
     }
 
+    public List<TallyPurchaseVoucher> getPurchaseVoucherPreview(LocalDateTime fromDate, LocalDateTime toDate, List<Long> millIds) throws JsonProcessingException {
+        List<String> saudaStatuses = List.of(SaudaStatus.PAYMENT_COMPLETED.name(), SaudaStatus.UNLOADING_COMPLETE.name());
+
+        LocalDateTime start = fromDate.toLocalDate().atStartOfDay();
+        LocalDateTime end = toDate.toLocalDate().plusDays(1).atStartOfDay().minusSeconds(1);
+        List<InboundDetails> inboundEntities = inboundDetailsRepo.findAllBySaudaStatusesAndPaymentCompletionTimeBetween(saudaStatuses, start, end);
+
+        List<InboundingDTO> inboundDTOs = inboundEntities.stream()
+                .map(this::mapFromInboundDetailsEntity)
+                .toList();
+
+        Set<Long> supplierIds = inboundDTOs.stream()
+                .filter(i -> i.getShipment() != null)
+                .map(i -> i.getShipment().getSupplierId())
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
+
+        Map<Long, PartyDto> supplierMap =
+                partyRepo.findAllById(supplierIds)
+                        .stream()
+                        .collect(Collectors.toMap(
+                                Party::getId,
+                                this::mapFromPartyEntity
+                        ));
+        Set<Long> saudaIds = inboundDTOs.stream()
+                .map(InboundingDTO::getSaudaId)
+                .collect(Collectors.toSet());
+
+        Map<Long, SaudaBookDTO> saudaMap =
+                saudaBookRepo.findAllById(saudaIds)
+                        .stream()
+                        .collect(Collectors.toMap(
+                                SaudaBook::getId,
+                                saudaService::mapToSaudaBookEntity
+                        ));
+
+        return inboundDTOs.stream()
+                .map(inbound -> {
+
+                    inbound.setClaims(claimsInformationForTallyPreview(inbound));
+
+                    if (inbound.getShipment() != null && inbound.getShipment().getSupplierResponse() == null) {
+                        Long supplierId = inbound.getShipment().getSupplierId();
+                        if (supplierId != null) {
+                            inbound.getShipment()
+                                    .setSupplierResponse(supplierMap.get(supplierId));
+                        }
+                    }
+
+                    SaudaBookDTO sauda = saudaMap.get(inbound.getSaudaId());
+
+                    TallyPurchaseVoucher voucher = new TallyPurchaseVoucher();
+
+                    voucher.setInboundId(inbound.getId());
+                    voucher.setPartyName(inbound.getParty() != null && inbound.getParty().getName() != null ? inbound.getParty().getName() : null);
+                    voucher.setPartyState(inbound.getParty() != null && inbound.getParty().getState() != null ? inbound.getParty().getState() : null);
+                    voucher.setReference(inbound.getShipment() != null && inbound.getShipment().getInvoiceNumber() != null ? inbound.getShipment().getInvoiceNumber() : null);
+                    voucher.setRate(sauda != null && sauda.getPrice() != null ? sauda.getPrice().doubleValue() : 0);
+                    voucher.setQuantity(inbound.getFinalWeight() != null ? inbound.getFinalWeight().doubleValue() : 0);
+                    voucher.setGrossWeightOrNetWeight(inbound.getFinalGrossWeight() != null ? "GROSS" : "NET");
+                    double discountCollect = inbound.getSauda() != null ?
+                            inbound.getSauda().getSaudaTerm() != null ? inbound.getSauda().getSaudaTerm().getPaymentTerm().equals(SaudaTermEnums.PaymentTerm.SEVEN_DAYS) ? 1 : 0 : 0 : 0;
+                    voucher.setDiscount(discountCollect);
+                    voucher.setSoudaRetention(sauda != null && sauda.getSaudaTerm() != null && sauda.getSaudaTerm().getSaudaRetention() != null ?
+                            sauda.getSaudaTerm().getSaudaRetention().doubleValue() : 0
+                    );
+                    voucher.setUnloadingCharges(
+                            inbound.getUnloadingCharge() != null ?
+                                    inbound.getUnloadingCharge().doubleValue() : 0
+                    );
+                    voucher.setDate(inbound.getCreatedAt() != null ? inbound.getCreatedAt().toLocalDate() : null);
+                    voucher.setBrokerCode(
+                            inbound.getBroker() != null && inbound.getBroker().getTallyBrokerCode() != null ?
+                                    inbound.getBroker().getTallyBrokerCode() : null
+                    );
+                    voucher.setTruckNumber(
+                            inbound.getShipment() != null ?
+                                    inbound.getShipment().getTruckNumber() : null
+                    );
+                    voucher.setClaims(inbound.getClaims() != null ? inbound.getClaims() : List.of());
+                    voucher.setGodownLocation(
+                            inbound.getGodown() != null && inbound.getGodown().getName() != null ?
+                                    inbound.getGodown().getName() : null
+                    );
+                    voucher.setLess(
+                            inbound.getLess() != null ? inbound.getLess().doubleValue() :
+                                    voucher.getQuantity() * 0.01
+                    );
+
+                    // TDS amount: 1% of (quantity × rate) when tdsApplicable is true
+                    if (inbound.isTdsApplicable()) {
+                        double purchaseValue = voucher.getQuantity() * voucher.getRate();
+                        double tdsPercentage = (inbound.getShipment().getSupplierResponse() != null
+                                ? inbound.getShipment().getSupplierResponse().getTdsPercentage() != null
+                                ? inbound.getShipment().getSupplierResponse().getTdsPercentage() : 0 : 0) / 100;
+                        voucher.setTdsAmount(BigDecimal.valueOf(purchaseValue * tdsPercentage)
+                                .setScale(2, RoundingMode.HALF_UP).doubleValue());
+                    } else {
+                        voucher.setTdsAmount(0);
+                    }
+
+                    // RTGS amount stored on the inbound record
+                    voucher.setRtgsAmount(
+                            inbound.getRtgsAmount() != null ? inbound.getRtgsAmount().doubleValue() : 0
+                    );
+
+                    return voucher;
+
+                }).toList();
+    }
 
     /**
      * getInboundDetailsByDateInList
@@ -805,10 +917,12 @@ public class InboundService extends BaseService {
 //        }
         if (inboundDetails.getIntermediateQualityCheckReportId() != null) {
             claimInformation.setIntermediateQualityCheckClaim(getQualityCheckClaim(inboundDetails.getIntermediateQualityCheckReportId(), inboundDetails));
+            if(featureSource.isEnabled("feature.qc.use_final_qc"))
+                claimInformation.setFinalQualityCheckClaim(getQualityCheckClaim(inboundDetails.getIntermediateQualityCheckReportId(), inboundDetails));
         } else claimInformation.setIntermediateQualityCheckClaim(new ArrayList<>());
-        if (inboundDetails.getFinalQualityCheckReportId() != null) {
-            claimInformation.setFinalQualityCheckClaim(getQualityCheckClaim(inboundDetails.getFinalQualityCheckReportId(), inboundDetails));
-        } else claimInformation.setFinalQualityCheckClaim(new ArrayList<>());
+//        if (inboundDetails.getFinalQualityCheckReportId() != null) {
+//            claimInformation.setFinalQualityCheckClaim(getQualityCheckClaim(inboundDetails.getFinalQualityCheckReportId(), inboundDetails));
+//        } else claimInformation.setFinalQualityCheckClaim(new ArrayList<>());
         if (inboundDetails.getInwardWeightId() != null) {
             claimInformation.setWeightShortageClaim(getInwardClaim(inboundDetails.getInwardWeightId(), inboundDetails.getSaudaStatus()));
         } else claimInformation.setWeightShortageClaim(new ArrayList<>());
@@ -881,175 +995,346 @@ public class InboundService extends BaseService {
     public void updateClaimInformation(ClaimInformation claimInformation, Long inboundId, ResponseStatus requestStatus) {
         AtomicBoolean updated = new AtomicBoolean(false);
 
+        // Acquire pessimistic lock to serialize concurrent requests for the same inbound record
+        inboundDetailsRepo.findByIdForUpdate(inboundId);
+
         // 1. Intermediate Quality Check Claims (QC)
-        if (claimInformation.getFinalQualityCheckClaim() != null) {
-            claimInformation.getFinalQualityCheckClaim().forEach(record -> {
-                QCClaim qcClaim = qcClaimRepo.findByQualityCheckReportId(record.parentId()).orElse(null);
-                if (qcClaim != null) {
-                    switch (record.fieldName()) {
-                        case "moisture":
-                            if (requestStatus == ResponseStatus.COMMIT) { // PATCH
-                                qcClaim.setMoistureClaimAmount(record.acceptedValue()); // Only update amount
-                                qcClaimRepo.save(qcClaim); // Save changes
+        if(featureSource.isEnabled("feature.qc.use_final_qc")){
+            if (claimInformation.getFinalQualityCheckClaim() != null) {
+                claimInformation.getFinalQualityCheckClaim().forEach(record -> {
+                    QCClaim qcClaim = qcClaimRepo.findByQualityCheckReportId(record.parentId()).orElse(null);
+                    if (qcClaim != null) {
+                        switch (record.fieldName()) {
+                            case "moisture":
+                                if (requestStatus == ResponseStatus.COMMIT) { // PATCH
+                                    qcClaim.setMoistureClaimAmount(record.acceptedValue()); // Only update amount
+                                    qcClaimRepo.save(qcClaim); // Save changes
+                                    break;
+                                }
+                                boolean moistureWasAccepted = ResponseStatus.ACCEPT.equals(qcClaim.getMoistureClaimStatus());
+                                qcClaim.setMoistureClaimAmount(record.acceptedValue());
+                                qcClaim.setMoistureClaimStatus(requestStatus);
+                                if (!Objects.requireNonNullElse(qcClaim.getMoistureClaimAmount(), BigDecimal.ZERO).equals(record.acceptedValue()))
+                                    updated.set(true);
+                                qcClaim.setMoistureClaimPercentage(record.otherValue());
+                                if (requestStatus == ResponseStatus.ACCEPT && !moistureWasAccepted) inboundDetailsRepo.claimUpdate(inboundId);
+                                qcClaimRepo.save(qcClaim); // Ensure it gets saved in both cases
                                 break;
-                            }
-                            qcClaim.setMoistureClaimAmount(record.acceptedValue());
-                            qcClaim.setMoistureClaimStatus(requestStatus);
-                            if (!Objects.requireNonNullElse(qcClaim.getMoistureClaimAmount(), BigDecimal.ZERO).equals(record.acceptedValue()))
-                                updated.set(true);
-                            qcClaim.setMoistureClaimPercentage(record.otherValue());
-                            if (requestStatus == ResponseStatus.ACCEPT) inboundDetailsRepo.claimUpdate(inboundId);
-                            qcClaimRepo.save(qcClaim); // Ensure it gets saved in both cases
-                            break;
-                        case "hectorLiter":
-                            if (requestStatus == ResponseStatus.COMMIT) {
+                            case "hectorLiter":
+                                if (requestStatus == ResponseStatus.COMMIT) {
+                                    qcClaim.setHectorLiterClaimAmount(record.acceptedValue());
+                                    qcClaimRepo.save(qcClaim);
+                                    break;
+                                }
+                                boolean hectorLiterWasAccepted = ResponseStatus.ACCEPT.equals(qcClaim.getHectorLiterClaimStatus());
                                 qcClaim.setHectorLiterClaimAmount(record.acceptedValue());
+                                qcClaim.setHectorLiterClaimStatus(requestStatus);
+                                if (!Objects.requireNonNullElse(qcClaim.getHectorLiterClaimAmount(), BigDecimal.ZERO).equals(record.acceptedValue()))
+                                    updated.set(true);
+                                qcClaim.setHectorLiterClaimPercentage(record.otherValue());
+                                if (requestStatus == ResponseStatus.ACCEPT && !hectorLiterWasAccepted) inboundDetailsRepo.claimUpdate(inboundId);
                                 qcClaimRepo.save(qcClaim);
                                 break;
-                            }
-                            qcClaim.setHectorLiterClaimAmount(record.acceptedValue());
-                            qcClaim.setHectorLiterClaimStatus(requestStatus);
-                            if (!Objects.requireNonNullElse(qcClaim.getHectorLiterClaimAmount(), BigDecimal.ZERO).equals(record.acceptedValue()))
-                                updated.set(true);
-                            qcClaim.setHectorLiterClaimPercentage(record.otherValue());
-                            if (requestStatus == ResponseStatus.ACCEPT) inboundDetailsRepo.claimUpdate(inboundId);
-                            qcClaimRepo.save(qcClaim);
-                            break;
-                        case "refraction":
-                            if (requestStatus == ResponseStatus.COMMIT) {  // PATCH
+                            case "refraction":
+                                if (requestStatus == ResponseStatus.COMMIT) {  // PATCH
+                                    qcClaim.setRefractionClaimAmount(record.acceptedValue());
+                                    qcClaimRepo.save(qcClaim);
+                                    break;
+                                }
+                                boolean refractionWasAccepted = ResponseStatus.ACCEPT.equals(qcClaim.getRefractionClaimStatus());
+                                if (!Objects.requireNonNullElse(qcClaim.getRefractionClaimAmount(), BigDecimal.ZERO).equals(record.acceptedValue()))
+                                    updated.set(true);
                                 qcClaim.setRefractionClaimAmount(record.acceptedValue());
+                                qcClaim.setRefractionClaimStatus(requestStatus);
+                                qcClaim.setRefractionClaimPercentage(record.otherValue());
+                                if (requestStatus == ResponseStatus.ACCEPT && !refractionWasAccepted) inboundDetailsRepo.claimUpdate(inboundId);
                                 qcClaimRepo.save(qcClaim);
                                 break;
-                            }
-                            if (!Objects.requireNonNullElse(qcClaim.getRefractionClaimAmount(), BigDecimal.ZERO).equals(record.acceptedValue()))
-                                updated.set(true);
-                            qcClaim.setRefractionClaimAmount(record.acceptedValue());
-                            qcClaim.setRefractionClaimStatus(requestStatus);
-                            qcClaim.setRefractionClaimPercentage(record.otherValue());
-                            if (requestStatus == ResponseStatus.ACCEPT) inboundDetailsRepo.claimUpdate(inboundId);
-                            qcClaimRepo.save(qcClaim);
-                            break;
-                        case "gluten":
-                            if (requestStatus == ResponseStatus.COMMIT) {
+                            case "gluten":
+                                if (requestStatus == ResponseStatus.COMMIT) {
+                                    qcClaim.setGlutenClaimAmount(record.acceptedValue());
+                                    qcClaimRepo.save(qcClaim);
+                                    break;
+                                }
+                                boolean glutenWasAccepted = ResponseStatus.ACCEPT.equals(qcClaim.getGlutenClaimStatus());
+                                if (!Objects.requireNonNullElse(qcClaim.getGlutenClaimAmount(), BigDecimal.ZERO).equals(record.acceptedValue()))
+                                    updated.set(true);
                                 qcClaim.setGlutenClaimAmount(record.acceptedValue());
+                                qcClaim.setGlutenClaimStatus(requestStatus);
+                                qcClaim.setGlutenClaimPercentage(record.otherValue());
+                                if (requestStatus == ResponseStatus.ACCEPT && !glutenWasAccepted) inboundDetailsRepo.claimUpdate(inboundId);
                                 qcClaimRepo.save(qcClaim);
                                 break;
-                            }
-                            if (!Objects.requireNonNullElse(qcClaim.getGlutenClaimAmount(), BigDecimal.ZERO).equals(record.acceptedValue()))
-                                updated.set(true);
-                            qcClaim.setGlutenClaimAmount(record.acceptedValue());
-                            qcClaim.setGlutenClaimStatus(requestStatus);
-                            qcClaim.setGlutenClaimPercentage(record.otherValue());
-                            if (requestStatus == ResponseStatus.ACCEPT) inboundDetailsRepo.claimUpdate(inboundId);
-                            qcClaimRepo.save(qcClaim);
-                            break;
-                        case "sedimentationValue":
-                            if (requestStatus == ResponseStatus.COMMIT) {
+                            case "sedimentationValue":
+                                if (requestStatus == ResponseStatus.COMMIT) {
+                                    qcClaim.setSedimentationValueClaimAmount(record.acceptedValue());
+                                    qcClaimRepo.save(qcClaim);
+                                    break;
+                                }
+                                boolean sedimentationWasAccepted = ResponseStatus.ACCEPT.equals(qcClaim.getSedimentationValueClaimStatus());
+                                if (!Objects.requireNonNullElse(qcClaim.getSedimentationValueClaimAmount(), BigDecimal.ZERO).equals(record.acceptedValue()))
+                                    updated.set(true);
                                 qcClaim.setSedimentationValueClaimAmount(record.acceptedValue());
+                                qcClaim.setSedimentationValueClaimStatus(requestStatus);
+                                qcClaim.setSedimentationValueClaimPercentage(record.otherValue());
+                                if (requestStatus == ResponseStatus.ACCEPT && !sedimentationWasAccepted) inboundDetailsRepo.claimUpdate(inboundId);
                                 qcClaimRepo.save(qcClaim);
                                 break;
-                            }
-                            if (!Objects.requireNonNullElse(qcClaim.getSedimentationValueClaimAmount(), BigDecimal.ZERO).equals(record.acceptedValue()))
-                                updated.set(true);
-                            qcClaim.setSedimentationValueClaimAmount(record.acceptedValue());
-                            qcClaim.setSedimentationValueClaimStatus(requestStatus);
-                            qcClaim.setSedimentationValueClaimPercentage(record.otherValue());
-                            if (requestStatus == ResponseStatus.ACCEPT) inboundDetailsRepo.claimUpdate(inboundId);
-                            qcClaimRepo.save(qcClaim);
-                            break;
-                    }
-                    // only run below notification logic for non-COMMIT
-                    if (requestStatus != ResponseStatus.COMMIT) { // PATCH
-                        if (!requestStatus.equals(ResponseStatus.ACCEPT)) {
-                            try {
-                                sendQCClaimInformationToPurchaseHead(userAuthProvider.getUser().getFirstName() + " " + userAuthProvider.getUser().getLastName(), inboundId);
-                                sendQCClaimApprovalToUnloadSupervisor(userAuthProvider.getUser().getFirstName() + " " + userAuthProvider.getUser().getLastName(), inboundId);
-                            } catch (Exception e) {
-                                log.error("Error occurred while sending notification", e);
-                            }
-                        } else {
-                            if (!updated.get()) {
-                                sendQCClaimInformationApproveToPurchaseExecutive(inboundId);
-                                sendQCClaimInfoApproveToUnloadSupervisor(inboundId);
+                            default:
+                                // Dynamic field — update the corresponding entry in qcDynamicFields
+                                Map<String, QCClaimDynamicInformation> dynFieldsFinal =
+                                        new HashMap<>(Objects.requireNonNullElse(qcClaim.getQcDynamicFields(), new HashMap<>()));
+                                QCClaimDynamicInformation dynInfoFinal = dynFieldsFinal.getOrDefault(
+                                        record.fieldName(), QCClaimDynamicInformation.builder().claim(true).build());
+                                if (requestStatus == ResponseStatus.COMMIT) {
+                                    dynInfoFinal.setClaimAmount(record.acceptedValue());
+                                    dynFieldsFinal.put(record.fieldName(), dynInfoFinal);
+                                    qcClaim.setQcDynamicFields(dynFieldsFinal);
+                                    qcClaimRepo.save(qcClaim);
+                                    break;
+                                }
+                                boolean dynFinalWasAccepted = ResponseStatus.ACCEPT.equals(dynInfoFinal.getClaimStatus());
+                                if (!Objects.requireNonNullElse(dynInfoFinal.getClaimAmount(), BigDecimal.ZERO).equals(record.acceptedValue()))
+                                    updated.set(true);
+                                dynInfoFinal.setClaimAmount(record.acceptedValue());
+                                dynInfoFinal.setClaimStatus(requestStatus);
+                                dynInfoFinal.setClaimPercentage(record.otherValue());
+                                if (requestStatus == ResponseStatus.ACCEPT && !dynFinalWasAccepted) inboundDetailsRepo.claimUpdate(inboundId);
+                                dynFieldsFinal.put(record.fieldName(), dynInfoFinal);
+                                qcClaim.setQcDynamicFields(dynFieldsFinal);
+                                qcClaimRepo.save(qcClaim);
+                                break;
+                        }
+                        // only run below notification logic for non-COMMIT
+                        if (requestStatus != ResponseStatus.COMMIT) { // PATCH
+                            if (!requestStatus.equals(ResponseStatus.ACCEPT)) {
+                                try {
+                                    sendQCClaimInformationToPurchaseHead(userAuthProvider.getUser().getFirstName() + " " + userAuthProvider.getUser().getLastName(), inboundId);
+                                    sendQCClaimApprovalToUnloadSupervisor(userAuthProvider.getUser().getFirstName() + " " + userAuthProvider.getUser().getLastName(), inboundId);
+                                } catch (Exception e) {
+                                    log.error("Error occurred while sending notification", e);
+                                }
                             } else {
-                                sendQCClaimInformationUpdatedToPurchaseExecutive(inboundId);
-                                sendQCClaimInformationUpdatedUnloadSupervisor(inboundId);
+                                if (!updated.get()) {
+                                    sendQCClaimInformationApproveToPurchaseExecutive(inboundId);
+                                    sendQCClaimInfoApproveToUnloadSupervisor(inboundId);
+                                } else {
+                                    sendQCClaimInformationUpdatedToPurchaseExecutive(inboundId);
+                                    sendQCClaimInformationUpdatedUnloadSupervisor(inboundId);
+                                }
                             }
                         }
                     }
-                }
-            });
+                });
+            }
+        } else {
+            if (claimInformation.getIntermediateQualityCheckClaim() != null) {
+                claimInformation.getIntermediateQualityCheckClaim().forEach(record -> {
+                    QCClaim qcClaim = qcClaimRepo.findByQualityCheckReportId(record.parentId()).orElse(null);
+                    if (qcClaim != null) {
+                        switch (record.fieldName()) {
+                            case "moisture":
+                                if (requestStatus == ResponseStatus.COMMIT) { // PATCH
+                                    qcClaim.setMoistureClaimAmount(record.acceptedValue()); // Only update amount
+                                    qcClaimRepo.save(qcClaim); // Save changes
+                                    break;
+                                }
+                                boolean moistureWasAccepted = ResponseStatus.ACCEPT.equals(qcClaim.getMoistureClaimStatus());
+                                qcClaim.setMoistureClaimAmount(record.acceptedValue());
+                                qcClaim.setMoistureClaimStatus(requestStatus);
+                                if (!Objects.requireNonNullElse(qcClaim.getMoistureClaimAmount(), BigDecimal.ZERO).equals(record.acceptedValue()))
+                                    updated.set(true);
+                                qcClaim.setMoistureClaimPercentage(record.otherValue());
+                                if (requestStatus == ResponseStatus.ACCEPT && !moistureWasAccepted) inboundDetailsRepo.claimUpdate(inboundId);
+                                qcClaimRepo.save(qcClaim); // Ensure it gets saved in both cases
+                                break;
+                            case "hectorLiter":
+                                if (requestStatus == ResponseStatus.COMMIT) {
+                                    qcClaim.setHectorLiterClaimAmount(record.acceptedValue());
+                                    qcClaimRepo.save(qcClaim);
+                                    break;
+                                }
+                                boolean hectorLiterWasAccepted = ResponseStatus.ACCEPT.equals(qcClaim.getHectorLiterClaimStatus());
+                                qcClaim.setHectorLiterClaimAmount(record.acceptedValue());
+                                qcClaim.setHectorLiterClaimStatus(requestStatus);
+                                if (!Objects.requireNonNullElse(qcClaim.getHectorLiterClaimAmount(), BigDecimal.ZERO).equals(record.acceptedValue()))
+                                    updated.set(true);
+                                qcClaim.setHectorLiterClaimPercentage(record.otherValue());
+                                if (requestStatus == ResponseStatus.ACCEPT && !hectorLiterWasAccepted) inboundDetailsRepo.claimUpdate(inboundId);
+                                qcClaimRepo.save(qcClaim);
+                                break;
+                            case "refraction":
+                                if (requestStatus == ResponseStatus.COMMIT) {  // PATCH
+                                    qcClaim.setRefractionClaimAmount(record.acceptedValue());
+                                    qcClaimRepo.save(qcClaim);
+                                    break;
+                                }
+                                boolean refractionWasAccepted = ResponseStatus.ACCEPT.equals(qcClaim.getRefractionClaimStatus());
+                                if (!Objects.requireNonNullElse(qcClaim.getRefractionClaimAmount(), BigDecimal.ZERO).equals(record.acceptedValue()))
+                                    updated.set(true);
+                                qcClaim.setRefractionClaimAmount(record.acceptedValue());
+                                qcClaim.setRefractionClaimStatus(requestStatus);
+                                qcClaim.setRefractionClaimPercentage(record.otherValue());
+                                if (requestStatus == ResponseStatus.ACCEPT && !refractionWasAccepted) inboundDetailsRepo.claimUpdate(inboundId);
+                                qcClaimRepo.save(qcClaim);
+                                break;
+                            case "gluten":
+                                if (requestStatus == ResponseStatus.COMMIT) {
+                                    qcClaim.setGlutenClaimAmount(record.acceptedValue());
+                                    qcClaimRepo.save(qcClaim);
+                                    break;
+                                }
+                                boolean glutenWasAccepted = ResponseStatus.ACCEPT.equals(qcClaim.getGlutenClaimStatus());
+                                if (!Objects.requireNonNullElse(qcClaim.getGlutenClaimAmount(), BigDecimal.ZERO).equals(record.acceptedValue()))
+                                    updated.set(true);
+                                qcClaim.setGlutenClaimAmount(record.acceptedValue());
+                                qcClaim.setGlutenClaimStatus(requestStatus);
+                                qcClaim.setGlutenClaimPercentage(record.otherValue());
+                                if (requestStatus == ResponseStatus.ACCEPT && !glutenWasAccepted) inboundDetailsRepo.claimUpdate(inboundId);
+                                qcClaimRepo.save(qcClaim);
+                                break;
+                            case "sedimentationValue":
+                                if (requestStatus == ResponseStatus.COMMIT) {
+                                    qcClaim.setSedimentationValueClaimAmount(record.acceptedValue());
+                                    qcClaimRepo.save(qcClaim);
+                                    break;
+                                }
+                                boolean sedimentationWasAccepted = ResponseStatus.ACCEPT.equals(qcClaim.getSedimentationValueClaimStatus());
+                                if (!Objects.requireNonNullElse(qcClaim.getSedimentationValueClaimAmount(), BigDecimal.ZERO).equals(record.acceptedValue()))
+                                    updated.set(true);
+                                qcClaim.setSedimentationValueClaimAmount(record.acceptedValue());
+                                qcClaim.setSedimentationValueClaimStatus(requestStatus);
+                                qcClaim.setSedimentationValueClaimPercentage(record.otherValue());
+                                if (requestStatus == ResponseStatus.ACCEPT && !sedimentationWasAccepted) inboundDetailsRepo.claimUpdate(inboundId);
+                                qcClaimRepo.save(qcClaim);
+                                break;
+                            default:
+                                // Dynamic field — update the corresponding entry in qcDynamicFields
+                                Map<String, QCClaimDynamicInformation> dynFieldsInter =
+                                        new HashMap<>(Objects.requireNonNullElse(qcClaim.getQcDynamicFields(), new HashMap<>()));
+                                QCClaimDynamicInformation dynInfoInter = dynFieldsInter.getOrDefault(
+                                        record.fieldName(), QCClaimDynamicInformation.builder().claim(true).build());
+                                if (requestStatus == ResponseStatus.COMMIT) {
+                                    dynInfoInter.setClaimAmount(record.acceptedValue());
+                                    dynFieldsInter.put(record.fieldName(), dynInfoInter);
+                                    qcClaim.setQcDynamicFields(dynFieldsInter);
+                                    qcClaimRepo.save(qcClaim);
+                                    break;
+                                }
+                                boolean dynInterWasAccepted = ResponseStatus.ACCEPT.equals(dynInfoInter.getClaimStatus());
+                                if (!Objects.requireNonNullElse(dynInfoInter.getClaimAmount(), BigDecimal.ZERO).equals(record.acceptedValue()))
+                                    updated.set(true);
+                                dynInfoInter.setClaimAmount(record.acceptedValue());
+                                dynInfoInter.setClaimStatus(requestStatus);
+                                dynInfoInter.setClaimPercentage(record.otherValue());
+                                if (requestStatus == ResponseStatus.ACCEPT && !dynInterWasAccepted) inboundDetailsRepo.claimUpdate(inboundId);
+                                dynFieldsInter.put(record.fieldName(), dynInfoInter);
+                                qcClaim.setQcDynamicFields(dynFieldsInter);
+                                qcClaimRepo.save(qcClaim);
+                                break;
+                        }
+                        // only run below notification logic for non-COMMIT
+                        if (requestStatus != ResponseStatus.COMMIT) { // PATCH
+                            if (!requestStatus.equals(ResponseStatus.ACCEPT)) {
+                                try {
+                                    sendQCClaimInformationToPurchaseHead(userAuthProvider.getUser().getFirstName() + " " + userAuthProvider.getUser().getLastName(), inboundId);
+                                    sendQCClaimApprovalToUnloadSupervisor(userAuthProvider.getUser().getFirstName() + " " + userAuthProvider.getUser().getLastName(), inboundId);
+                                } catch (Exception e) {
+                                    log.error("Error occurred while sending notification", e);
+                                }
+                            } else {
+                                if (!updated.get()) {
+                                    sendQCClaimInformationApproveToPurchaseExecutive(inboundId);
+                                    sendQCClaimInfoApproveToUnloadSupervisor(inboundId);
+                                } else {
+                                    sendQCClaimInformationUpdatedToPurchaseExecutive(inboundId);
+                                    sendQCClaimInformationUpdatedUnloadSupervisor(inboundId);
+                                }
+                            }
+                        }
+                    }
+                });
+            }
         }
 
-        // 2. Unloading Report Claim Patch
+            // 2. Unloading Report Claim Patch
         if (claimInformation.getUnloadingReportClaim() != null) {
             claimInformation.getUnloadingReportClaim().forEach(record -> {
                 UnloadingReport unloadingReport = unloadingReportRepo.findById(record.parentId()).orElse(null);
                 if (unloadingReport != null) {
+                    ResponseStatus finalStatus = requestStatus;
+                    if (requestStatus == ResponseStatus.REQUEST) {
+                        finalStatus = ResponseStatus.ACCEPT;
+                    }
                     switch (record.fieldName()) {
                         case "dankiDamage":
-                            if (requestStatus == ResponseStatus.COMMIT) {
+                            if (finalStatus == ResponseStatus.COMMIT) {
                                 unloadingReport.setDankiDamageAcceptedAmount(record.acceptedValue());
                                 unloadingReportRepo.save(unloadingReport);
                                 break;
                             }
+                            boolean dankiWasAccepted = ResponseStatus.ACCEPT.equals(unloadingReport.getDankiDamageStatus());
                             if (!Objects.requireNonNullElse(unloadingReport.getDankiDamageAcceptedAmount(), BigDecimal.ZERO).equals(record.acceptedValue()))
                                 updated.set(true);
                             unloadingReport.setDankiDamageAcceptedAmount(record.acceptedValue());
-                            unloadingReport.setDankiDamageStatus(ResponseStatus.ACCEPT);
-                            inboundDetailsRepo.claimUpdate(inboundId);
+                            unloadingReport.setDankiDamageStatus(finalStatus);
+                            if (!dankiWasAccepted && finalStatus == ResponseStatus.ACCEPT) inboundDetailsRepo.claimUpdate(inboundId);
                             unloadingReportRepo.save(unloadingReport);
                             break;
                         case "reza":
-                            if (requestStatus == ResponseStatus.COMMIT) {
+                            if (finalStatus == ResponseStatus.COMMIT) {
                                 unloadingReport.setRezaAcceptedAmount(record.acceptedValue());
                                 unloadingReportRepo.save(unloadingReport);
                                 break;
                             }
+                            boolean rezaWasAccepted = ResponseStatus.ACCEPT.equals(unloadingReport.getRezaStatus());
                             if (!Objects.requireNonNullElse(unloadingReport.getRezaAcceptedAmount(), BigDecimal.ZERO).equals(record.acceptedValue()))
                                 updated.set(true);
                             unloadingReport.setRezaAcceptedAmount(record.acceptedValue());
-                            unloadingReport.setRezaStatus(ResponseStatus.ACCEPT);
-                            inboundDetailsRepo.claimUpdate(inboundId);
+                            unloadingReport.setRezaStatus(finalStatus);
+                            if (!rezaWasAccepted && finalStatus == ResponseStatus.ACCEPT) inboundDetailsRepo.claimUpdate(inboundId);
                             unloadingReportRepo.save(unloadingReport);
                             break;
                         case "mixedBags":
-                            if (requestStatus == ResponseStatus.COMMIT) {
+                            if (finalStatus == ResponseStatus.COMMIT) {
                                 unloadingReport.setMixedBagsAcceptedAmount(record.acceptedValue());
                                 unloadingReportRepo.save(unloadingReport);
                                 break;
                             }
+                            boolean mixedBagsWasAccepted = ResponseStatus.ACCEPT.equals(unloadingReport.getMixedBagsStatus());
                             if (!Objects.requireNonNullElse(unloadingReport.getMixedBagsAcceptedAmount(), BigDecimal.ZERO).equals(record.acceptedValue()))
                                 updated.set(true);
                             unloadingReport.setMixedBagsAcceptedAmount(record.acceptedValue());
-                            unloadingReport.setMixedBagsStatus(ResponseStatus.ACCEPT);
-                            inboundDetailsRepo.claimUpdate(inboundId);
+                            unloadingReport.setMixedBagsStatus(finalStatus);
+                            if (!mixedBagsWasAccepted && finalStatus == ResponseStatus.ACCEPT) inboundDetailsRepo.claimUpdate(inboundId);
                             unloadingReportRepo.save(unloadingReport);
                             break;
                         case "plasticBags":
-                            if (requestStatus == ResponseStatus.COMMIT) {
+                            if (finalStatus == ResponseStatus.COMMIT) {
                                 unloadingReport.setPlasticBagsAcceptedAmount(record.acceptedValue());
                                 unloadingReportRepo.save(unloadingReport);
                                 break;
                             }
+                            boolean plasticBagsWasAccepted = ResponseStatus.ACCEPT.equals(unloadingReport.getPlasticBagsStatus());
                             if (!Objects.requireNonNullElse(unloadingReport.getPlasticBagsAcceptedAmount(), BigDecimal.ZERO).equals(record.acceptedValue()))
                                 updated.set(true);
                             unloadingReport.setPlasticBagsAcceptedAmount(record.acceptedValue());
-                            unloadingReport.setPlasticBagsStatus(ResponseStatus.ACCEPT);
-                            inboundDetailsRepo.claimUpdate(inboundId);
+                            unloadingReport.setPlasticBagsStatus(finalStatus);
+                            if (!plasticBagsWasAccepted && finalStatus == ResponseStatus.ACCEPT) inboundDetailsRepo.claimUpdate(inboundId);
                             unloadingReportRepo.save(unloadingReport);
                             break;
                         case "wetBags":
-                            if (requestStatus == ResponseStatus.COMMIT) {
+                            if (finalStatus == ResponseStatus.COMMIT) {
                                 unloadingReport.setWetBagsAcceptedAmount(record.acceptedValue());
                                 unloadingReportRepo.save(unloadingReport);
                                 break;
                             }
+                            boolean wetBagsWasAccepted = ResponseStatus.ACCEPT.equals(unloadingReport.getWetBagsStatus());
                             if (!Objects.requireNonNullElse(unloadingReport.getWetBagsAcceptedAmount(), BigDecimal.ZERO).equals(record.acceptedValue()))
                                 updated.set(true);
                             unloadingReport.setWetBagsAcceptedAmount(record.acceptedValue());
-                            unloadingReport.setWetBagsStatus(ResponseStatus.ACCEPT);
-                            inboundDetailsRepo.claimUpdate(inboundId);
+                            unloadingReport.setWetBagsStatus(finalStatus);
+                            if (!wetBagsWasAccepted && finalStatus == ResponseStatus.ACCEPT) inboundDetailsRepo.claimUpdate(inboundId);
                             unloadingReportRepo.save(unloadingReport);
                             break;
                     }
@@ -1074,11 +1359,12 @@ public class InboundService extends BaseService {
                     }
                     if (!Objects.requireNonNullElse(inwardWeight.getAcceptedAmount(), BigDecimal.ZERO).equals(record.acceptedValue()))
                         updated.set(true);
+                    boolean weightWasAccepted = ResponseStatus.ACCEPT.equals(inwardWeight.getClaimStatus());
                     inwardWeight.setAcceptedAmount(Objects.requireNonNullElse(record.acceptedValue(), BigDecimal.ZERO));
                     inwardWeight.setClaimStatus(ResponseStatus.ACCEPT);
                     inwardWeightRepo.save(inwardWeight);
                     inwardWeight.setDriverClaimAmount(Objects.requireNonNullElse(record.otherValue(), BigDecimal.ZERO));
-                    inboundDetailsRepo.claimUpdate(inboundId);
+                    if (!weightWasAccepted) inboundDetailsRepo.claimUpdate(inboundId);
                     sendShortageClaimInformationApproveToPurchaseExecutive(inboundId);
                     sendShortageClaimInfoApproveToUnloadSupervisor(inboundId);
                 }
@@ -1129,20 +1415,7 @@ public class InboundService extends BaseService {
                         InwardWeight iw = info.inwardWeight();
                         UnloadingReport ur = info.unloadingReport();
 
-                        ClaimReport.ClaimInformation claimData = new ClaimReport.ClaimInformation(
-                                qc != null ? String.valueOf(qc.getMoistureClaimAmount()) : "--",
-                                qc != null ? String.valueOf(qc.getHectorLiterClaimAmount()) : "--",
-                                qc != null ? String.valueOf(qc.getRefractionClaimAmount()) : "--",
-                                qc != null ? String.valueOf(qc.getGlutenClaimAmount()) : "--",
-                                qc != null ? String.valueOf(qc.getSedimentationValueClaimAmount()) : "--",
-                                ur != null ? String.valueOf(ur.getDankiDamageAcceptedAmount()) : "--",
-                                ur != null ? String.valueOf(ur.getRezaAcceptedAmount()) : "--",
-                                ur != null ? String.valueOf(ur.getMixedBagsAcceptedAmount()) : "--",
-                                ur != null ? String.valueOf(ur.getPlasticBagsAcceptedAmount()) : "--",
-                                ur != null ? String.valueOf(ur.getWetBagsAcceptedAmount()) : "--",
-                                iw != null ? String.valueOf(iw.getAcceptedAmount()) : "--",
-                                iw != null ? String.valueOf(iw.getDriverClaimAmount()) : "--"
-                        );
+                        ClaimReport.ClaimInformation claimData = buildClaimInformation(qc, ur, iw);
 
                         return new ClaimReport(
                                 b.getId(),
@@ -1170,20 +1443,7 @@ public class InboundService extends BaseService {
                         InwardWeight iw = info.inwardWeight();
                         UnloadingReport ur = info.unloadingReport();
 
-                        ClaimReport.ClaimInformation claimData = new ClaimReport.ClaimInformation(
-                                qc != null ? String.valueOf(qc.getMoistureClaimAmount()) : "--",
-                                qc != null ? String.valueOf(qc.getHectorLiterClaimAmount()) : "--",
-                                qc != null ? String.valueOf(qc.getRefractionClaimAmount()) : "--",
-                                qc != null ? String.valueOf(qc.getGlutenClaimAmount()) : "--",
-                                qc != null ? String.valueOf(qc.getSedimentationValueClaimAmount()) : "--",
-                                ur != null ? String.valueOf(ur.getDankiDamageAcceptedAmount()) : "--",
-                                ur != null ? String.valueOf(ur.getRezaAcceptedAmount()) : "--",
-                                ur != null ? String.valueOf(ur.getMixedBagsAcceptedAmount()) : "--",
-                                ur != null ? String.valueOf(ur.getPlasticBagsAcceptedAmount()) : "--",
-                                ur != null ? String.valueOf(ur.getWetBagsAcceptedAmount()) : "--",
-                                iw != null ? String.valueOf(iw.getAcceptedAmount()) : "--",
-                                iw != null ? String.valueOf(iw.getDriverClaimAmount()) : "--"
-                        );
+                        ClaimReport.ClaimInformation claimData = buildClaimInformation(qc, ur, iw);
 
                         return new ClaimReport(
                                 b.getId(),
@@ -1197,6 +1457,38 @@ public class InboundService extends BaseService {
                     .collect(Collectors.toList());
         }
     }
+
+    /**
+     * buildClaimInformation
+     * <p>
+     * Builds a {@link ClaimReport.ClaimInformation} from QCClaim, UnloadingReport and InwardWeight,
+     * including dynamic QC claim fields flattened as top-level keys.
+     */
+    private ClaimReport.ClaimInformation buildClaimInformation(QCClaim qc, UnloadingReport ur, InwardWeight iw) {
+        ClaimReport.ClaimInformation ci = new ClaimReport.ClaimInformation();
+        ci.setMoistureClaimAmount(qc != null ? String.valueOf(qc.getMoistureClaimAmount()) : "--");
+        ci.setHectorLiterClaimAmount(qc != null ? String.valueOf(qc.getHectorLiterClaimAmount()) : "--");
+        ci.setRefractionClaimAmount(qc != null ? String.valueOf(qc.getRefractionClaimAmount()) : "--");
+        ci.setGlutenClaimAmount(qc != null ? String.valueOf(qc.getGlutenClaimAmount()) : "--");
+        ci.setSedimentationValueClaimAmount(qc != null ? String.valueOf(qc.getSedimentationValueClaimAmount()) : "--");
+        ci.setDankiDamageAcceptedAmount(ur != null ? String.valueOf(ur.getDankiDamageAcceptedAmount()) : "--");
+        ci.setRezaAcceptedAmount(ur != null ? String.valueOf(ur.getRezaAcceptedAmount()) : "--");
+        ci.setMixedBagsAcceptedAmount(ur != null ? String.valueOf(ur.getMixedBagsAcceptedAmount()) : "--");
+        ci.setPlasticBagsAcceptedAmount(ur != null ? String.valueOf(ur.getPlasticBagsAcceptedAmount()) : "--");
+        ci.setWetBagsAcceptedAmount(ur != null ? String.valueOf(ur.getWetBagsAcceptedAmount()) : "--");
+        ci.setAcceptedAmount(iw != null ? String.valueOf(iw.getAcceptedAmount()) : "--");
+        ci.setDriverClaimAmount(iw != null ? String.valueOf(iw.getDriverClaimAmount()) : "--");
+        if (qc != null && qc.getQcDynamicFields() != null) {
+            qc.getQcDynamicFields().forEach((key, dynInfo) -> {
+                ci.putDynamic(key + "Claim", dynInfo.isClaim());
+                ci.putDynamic(key + "ClaimAmount", dynInfo.getClaimAmount());
+                ci.putDynamic(key + "ClaimPercentage", dynInfo.getClaimPercentage());
+                ci.putDynamic(key + "ClaimStatus", dynInfo.getClaimStatus());
+            });
+        }
+        return ci;
+    }
+
 
     @Transactional
     public void godownAssign(Long inboundId, Long godownId) throws EntityNotFoundException {
@@ -1417,6 +1709,29 @@ public class InboundService extends BaseService {
                 records.add(new DynamicRecord("gluten", qualityCheckReport.getGluten(), qualityCheckReportId, FormSuffix.PERCENTAGE.getValue(), qcClaim.getGlutenClaimAmount(), Objects.requireNonNullElse(qcClaim.getGlutenClaimPercentage(), BigDecimal.ZERO), Objects.requireNonNullElse(qcClaim.getGlutenClaimStatus(), ResponseStatus.PENDING), isTrigger));
             if (qcClaim.isSedimentationValueClaim())
                 records.add(new DynamicRecord("sedimentationValue", qualityCheckReport.getSedimentationValue(), qualityCheckReportId, FormSuffix.LIQUID_MILLILITER.getValue(), qcClaim.getSedimentationValueClaimAmount(), Objects.requireNonNullElse(qcClaim.getSedimentationValueClaimPercentage(), BigDecimal.ZERO), Objects.requireNonNullElse(qcClaim.getSedimentationValueClaimStatus(), ResponseStatus.PENDING), isTrigger));
+
+            // Dynamic claim fields
+            Map<String, QCClaimDynamicInformation> dynamicClaimFields = qcClaim.getQcDynamicFields();
+            if (dynamicClaimFields != null && !dynamicClaimFields.isEmpty()) {
+                Map<String, QCDynamicField> reportDynamicFields = qualityCheckReport.getQcDynamicFields();
+                dynamicClaimFields.forEach((key, dynInfo) -> {
+                    if (dynInfo != null && dynInfo.isClaim()) {
+                        QCDynamicField reportField = reportDynamicFields != null ? reportDynamicFields.get(key) : null;
+                        BigDecimal fieldValue = reportField != null ? reportField.getValue() : null;
+                        String unitType = reportField != null && reportField.getSuffix() != null ? reportField.getSuffix().getValue() : FormSuffix.NONE.getValue();
+                        records.add(new DynamicRecord(
+                                key,
+                                fieldValue,
+                                qualityCheckReportId,
+                                unitType,
+                                dynInfo.getClaimAmount(),
+                                Objects.requireNonNullElse(dynInfo.getClaimPercentage(), BigDecimal.ZERO),
+                                Objects.requireNonNullElse(dynInfo.getClaimStatus(), ResponseStatus.PENDING),
+                                isTrigger
+                        ));
+                    }
+                });
+            }
         }
         return records;
     }
@@ -1582,6 +1897,7 @@ public class InboundService extends BaseService {
                 (claimInformation.getFinalQualityCheckClaim() != null && !claimInformation.getFinalQualityCheckClaim().isEmpty())
                         ? claimInformation.getFinalQualityCheckClaim()
                         : Objects.requireNonNullElse(claimInformation.getIntermediateQualityCheckClaim(), java.util.Collections.emptyList());
+
         qcClaims.forEach(claim -> {
             claims.add(Claims.builder().claimType(getName(claim.fieldName())).claimAmount(Objects.requireNonNullElse(claim.acceptedValue(), BigDecimal.ZERO).doubleValue())
                     .claimDescription("on " + claim.otherValue() + "%")

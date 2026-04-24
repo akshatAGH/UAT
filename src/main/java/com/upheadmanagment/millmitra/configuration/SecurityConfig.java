@@ -81,6 +81,8 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/mill-mitra/test/test").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/mill-mitra/dispatch/get-init/whatsapp").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/mill-mitra/dispatch/get-product-info/whatsapp").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/v1/mill-mitra/dispatch/get-negotiation/whatsapp").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/v1/mill-mitra/sauda/get-negotiation/whatsapp").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/mill-mitra/tally/feedBack").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/tally/voucher-sync").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/sync/weight").permitAll()

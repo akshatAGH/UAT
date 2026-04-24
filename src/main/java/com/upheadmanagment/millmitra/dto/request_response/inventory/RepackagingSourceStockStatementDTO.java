@@ -39,6 +39,21 @@ public class RepackagingSourceStockStatementDTO extends BaseDTO {
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     private BigDecimal closing;
 
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    private BigDecimal openingQuantity;
+
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    private BigDecimal repackedQuantity;
+
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    private BigDecimal usedQuantity;
+
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    private BigDecimal inventoryAdjustmentQuantity;
+
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    private BigDecimal closeQuantity;
+
     private String productName;
     private String productSKU;
 }

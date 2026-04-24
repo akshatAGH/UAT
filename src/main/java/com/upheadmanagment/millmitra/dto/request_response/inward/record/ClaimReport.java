@@ -6,10 +6,14 @@
 
 package com.upheadmanagment.millmitra.dto.request_response.inward.record;
 
+import com.fasterxml.jackson.annotation.JsonAnyGetter;
 import com.fasterxml.jackson.annotation.JsonFormat;
 import com.upheadmanagment.millmitra.enums.purchase.SaudaStatus;
+import lombok.Data;
 
 import java.time.LocalDateTime;
+import java.util.LinkedHashMap;
+import java.util.Map;
 
 /**
  * ClaimReport
@@ -27,20 +31,31 @@ public record ClaimReport(
         ClaimInformation claimInformation
 ) {
 
-    public record ClaimInformation(
-            String moistureClaimAmount,
-            String hectorLiterClaimAmount,
-            String refractionClaimAmount,
-            String glutenClaimAmount,
-            String sedimentationValueClaimAmount,
-            String dankiDamageAcceptedAmount,
-            String rezaAcceptedAmount,
-            String mixedBagsAcceptedAmount,
-            String plasticBagsAcceptedAmount,
-            String wetBagsAcceptedAmount,
-            String acceptedAmount,
-            String driverClaimAmount
-    ) {
+    @Data
+    public static class ClaimInformation {
+        private String moistureClaimAmount;
+        private String hectorLiterClaimAmount;
+        private String refractionClaimAmount;
+        private String glutenClaimAmount;
+        private String sedimentationValueClaimAmount;
+        private String dankiDamageAcceptedAmount;
+        private String rezaAcceptedAmount;
+        private String mixedBagsAcceptedAmount;
+        private String plasticBagsAcceptedAmount;
+        private String wetBagsAcceptedAmount;
+        private String acceptedAmount;
+        private String driverClaimAmount;
 
+        /** Dynamic QC claim fields flattened into the JSON object */
+        private final Map<String, Object> dynamicClaims = new LinkedHashMap<>();
+
+        @JsonAnyGetter
+        public Map<String, Object> getDynamicClaims() {
+            return dynamicClaims;
+        }
+
+        public void putDynamic(String key, Object value) {
+            dynamicClaims.put(key, value);
+        }
     }
 }

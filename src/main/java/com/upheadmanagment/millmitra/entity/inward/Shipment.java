@@ -15,6 +15,7 @@ import org.hibernate.annotations.DynamicUpdate;
 import org.hibernate.annotations.JoinColumnOrFormula;
 import org.hibernate.annotations.JoinColumnsOrFormulas;
 import org.hibernate.annotations.JoinFormula;
+import org.hibernate.annotations.SQLRestriction;
 import org.hibernate.envers.Audited;
 import org.hibernate.envers.NotAudited;
 
@@ -36,6 +37,7 @@ import java.time.LocalDateTime;
 })
 @DynamicUpdate
 @Audited
+@SQLRestriction("hidden = false or hidden is null")
 public class Shipment extends BaseEntity {
 
     @Id
@@ -63,6 +65,10 @@ public class Shipment extends BaseEntity {
 
     private String arrivalFrom;
     private String parkingStation;
+
+    @Builder.Default
+    @Column(nullable = false)
+    private boolean hidden = false;
 
     // Map supplierEntity by comparing supplier (Shipment) to name (Party) in a case-insensitive way
     // Use Hibernate's JoinFormula to avoid creating any DB foreign key/column and perform the join using SQL subquery.

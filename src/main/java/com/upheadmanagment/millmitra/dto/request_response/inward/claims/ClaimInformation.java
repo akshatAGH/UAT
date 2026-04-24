@@ -21,9 +21,7 @@ import java.util.List;
 @Data
 public class ClaimInformation {
     List<DynamicRecord> initialQualityCheckClaim;
-    @JsonProperty("finalQualityCheckClaim")
     List<DynamicRecord> intermediateQualityCheckClaim;
-    @JsonProperty("intermediateQualityCheckClaim")
     List<DynamicRecord> finalQualityCheckClaim;
     List<DynamicRecord> weightShortageClaim;
     List<DynamicRecord> unloadingReportClaim;

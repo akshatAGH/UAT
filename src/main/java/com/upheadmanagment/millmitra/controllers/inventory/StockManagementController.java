@@ -8,6 +8,7 @@ package com.upheadmanagment.millmitra.controllers.inventory;
 
 import com.upheadmanagment.millmitra.controllers.BaseController;
 import com.upheadmanagment.millmitra.dto.request_response.GlobalResponse;
+import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.service.inventory.StockManagementService;
 import com.upheadmanagment.millmitra.telemetry.annotation.TrackFeature;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
@@ -65,6 +66,33 @@ public class StockManagementController {
     public ResponseEntity<Object> getAllCurrentStocks() {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setData(stockManagementService.getAllCurrentStocks());
+        response.setStatus(HttpStatus.OK.value());
+        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+        return new ResponseEntity<>(response, HttpStatus.OK);
+    }
+
+    @GetMapping("/outsource-current-stock")
+    public ResponseEntity<Object> getCurrentOutsourceStock(@RequestParam Long outsourceMainProductId) throws EntityNotFoundException {
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        response.setData(stockManagementService.getCurrentOutsourceStock(outsourceMainProductId));
+        response.setStatus(HttpStatus.OK.value());
+        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+        return new ResponseEntity<>(response, HttpStatus.OK);
+    }
+
+    @GetMapping("/outsource-all-current-stocks")
+    public ResponseEntity<Object> getAllCurrentOutsourceStocks() {
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        response.setData(stockManagementService.getAllCurrentOutsourceStocks());
+        response.setStatus(HttpStatus.OK.value());
+        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+        return new ResponseEntity<>(response, HttpStatus.OK);
+    }
+
+    @GetMapping("/outsource-by-product")
+    public ResponseEntity<Object> getOutsourceStockByProduct(@RequestParam Long outsourceMainProductId) throws EntityNotFoundException {
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        response.setData(stockManagementService.getOutsourceStockByProduct(outsourceMainProductId));
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
         return new ResponseEntity<>(response, HttpStatus.OK);

@@ -1,0 +1,411 @@
+{
+  "info": {
+    "_postman_id": "wa-botpe-millmitra-2026",
+    "name": "Mill Mitra – WhatsApp / BotPe Integration",
+    "description": "All WhatsApp + BotPe integration endpoints for Mill Mitra.\n\n**Two sides:**\n1. **MillMitra → BotPe** (outbound – fired internally by event-listeners, NOT called by the app directly). Documented here for testing the BotPe endpoint.\n2. **BotPe → MillMitra** (inbound callbacks – these ARE the Spring Boot REST endpoints).\n\nBase URL: http://168.144.65.216:9000\nBotPe URL: https://mimt.botpe.in",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "base_url",   "value": "http://168.144.65.216:9000" },
+    { "key": "botpe_url",  "value": "https://mimt.botpe.in" },
+    { "key": "jwt_token",  "value": "Bearer eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJyb2xlIjoiZjY0YWI1YjlkYTExOGQzZGVlMmIxMzIxZTI0NjYzODgzMTA3ZTMyNzc2MTc5ZDYzM2Y5YzY3OWFkMzUyY2RhMDY2OGQxN2FiYWRkZjJmNmU3ZWMzOTg5ODI4YzZkZDU5YzJmNjY5MTZiZTNjZDM4N2Q0MmJiZmY4NThiMjM2OWMxYWE1YjJiZDA0YTQwZDYxZDNjMGNjYTVhMGI1NWRiMGZlNjUzNjQ2OTM1NmNhY2U1ZjBmOWQ5ZWU2YjVhOTk3YjNlNzNmZDg1NjQ1NjU4YzBjZTA3ZjgyOTdiYjdhMDU5NjYxMDE2ODFhNzIyMGRlZWJkZTdjYjg5OTY4YWI0NDIwMjE1YWU5N2RmMzllM2JhMTAxNGNmYjhhN2E3NzY1ZmMxZWRkM2I0OTg2OTRkZGFmMDJlNmM4MTg1MjU3OTM1NjEzNjAxYWNlMDNkODAxNDY2YWMxZjcwODhjODZlNjdjOWVkZTQwMmYzYzUxN2QxYWFkMTc2Yzk5ODg2ODRmOTkzYWU1ZmQxZWVkZDliNzZkMjQyODQwNTQ0NWJlZmJiODlmYjExZjY0NzdlMjZlMjMzMjQyOTg3YmU5NTYzYjgzZTA5Y2QwYjI2MWNmOGUwMGJhYTVmZDNhYmMyMmIxYzVmYWI0Yjk4ZWFiODVkOTUzYzJmZjFiOTI5OWRhOTkiLCJtaWxscyI6IjRlYmQ0NTcyMWUzMmU1OWM3MThlNjE0YWM1YjhiMjU0IiwiaXNzIjoiVUFULWdvb2dsZTEyMyIsImV4cCI6MTc3OTQ0NDY2NCwiaWF0IjoxNzc2ODUyNjY0fQ.t-omWbNF1Vf0aAZzWaLEdqcdUNE5wUWM5hwiaqn2Ssc" }
+  ],
+  "item": [
+    {
+      "name": "BotPe → MillMitra (Inbound Callbacks)",
+      "description": "Spring Boot REST endpoints called by the BotPe WhatsApp bot or directly by the frontend. These endpoints do NOT require the Process_language header (excluded from interceptor).",
+      "item": [
+        {
+          "name": "PURCHASE – Make a Request (WhatsApp callback)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/mill-mitra/sauda/make-a-request",
+              "host": ["{{base_url}}"],
+              "path": ["api","v1","mill-mitra","sauda","make-a-request"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"bhaavBookId\": \"REQ-20250721-001\",\n  \"whatsappNumber\": \"9876543210\",\n  \"selectedState\": \"RAJASTHAN\",\n  \"trucks\": 2,\n  \"brokerStatus\": \"REQUEST\",\n  \"brokerRequestPrice\": 2150.00,\n  \"quantity\": 100.00\n}"
+            },
+            "description": "Called by BotPe when a broker/party submits a purchase request via WhatsApp.\n\n**brokerStatus** enum values: `REQUEST`, `COMMIT`, `REJECT`, `NEGOTIATE`\n\n@LogApiRequest(type = \"PURCHASE_REQUEST_FROM_WHATSAPP\")\n\nEndpoint: POST /api/v1/mill-mitra/sauda/make-a-request"
+          },
+          "response": [
+            {
+              "name": "200 OK – Request Created",
+              "status": "OK",
+              "code": 200,
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n  \"status\": 200,\n  \"message\": \"Success\",\n  \"data\": {\n    \"id\": 45,\n    \"bhaavBookId\": \"REQ-20250721-001\",\n    \"whatsappNumber\": \"9876543210\",\n    \"trucks\": 2,\n    \"brokerStatus\": \"REQUEST\",\n    \"brokerRequestPrice\": 2150.00,\n    \"quantity\": 100.00,\n    \"createdAt\": \"2026-04-22T10:30:00.000\"\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "PURCHASE – Get Negotiation Info (WhatsApp)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/mill-mitra/sauda/get-negotiation/whatsapp",
+              "host": ["{{base_url}}"],
+              "path": ["api","v1","mill-mitra","sauda","get-negotiation","whatsapp"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"requirement_id\": \"REQ-20250721-001\",\n  \"mobile_number\": \"9876543210\"\n}"
+            },
+            "description": "Called by BotPe to fetch current negotiation state for a purchase bhaav.\nReturns a BotPeCallbackResponse with negotiationId, bhaav, negotiatedBhaav, and truck count.\n\nEndpoint: POST /api/v1/mill-mitra/sauda/get-negotiation/whatsapp"
+          },
+          "response": [
+            {
+              "name": "200 OK – Negotiation Info",
+              "status": "OK",
+              "code": 200,
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n  \"id\": \"REQ-20250721-001\",\n  \"user\": {\n    \"username\": \"\",\n    \"mobile\": \"9876543210\"\n  },\n  \"form_type\": \"negotiation\",\n  \"fields\": [\"trucks\", \"price\"],\n  \"rate_range_percent\": 5.0,\n  \"expiry\": 1745317800,\n  \"data\": {\n    \"negotiationId\": 12,\n    \"bhaav\": 2200.00,\n    \"negotiatedBhaav\": 2150.00,\n    \"truck\": 2\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "SALES – Get Initial Product Info (WhatsApp)",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "wa", "value": "9876543210", "description": "10-digit WhatsApp number of the broker/customer" }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/mill-mitra/dispatch/get-init/whatsapp",
+              "host": ["{{base_url}}"],
+              "path": ["api","v1","mill-mitra","dispatch","get-init","whatsapp"]
+            },
+            "description": "Called by BotPe at start of a sales conversation to fetch available products and today's bhaav book ID.\nRequires a `wa` header with the WhatsApp number (10 digits).\n\nEndpoint: GET /api/v1/mill-mitra/dispatch/get-init/whatsapp"
+          },
+          "response": [
+            {
+              "name": "200 OK – Initial Product List",
+              "status": "OK",
+              "code": 200,
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n  \"id\": \"PBB-20260422-003\",\n  \"user\": {\n    \"username\": \"\",\n    \"mobile\": \"9876543210\"\n  },\n  \"form_type\": \"sale\",\n  \"fields\": [\"product_id\", \"price\", \"quantity\", \"delivery_type\"],\n  \"rate_range_percent\": 5.0,\n  \"expiry\": 1745317800,\n  \"data\": {\n    \"total_products\": 3,\n    \"date\": \"2026-04-22\",\n    \"id\": \"PBB-20260422-003\",\n    \"products\": [\n      { \"id\": 1, \"name\": \"Maida\", \"productSKU\": \"MAIDA-50\", \"price\": 3200.00 },\n      { \"id\": 2, \"name\": \"Atta\", \"productSKU\": \"ATTA-50\",  \"price\": 2800.00 },\n      { \"id\": 3, \"name\": \"Sooji\", \"productSKU\": \"SOOJI-25\", \"price\": 2600.00 }\n    ]\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "SALES – Get Negotiation Info (WhatsApp)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/mill-mitra/dispatch/get-negotiation/whatsapp",
+              "host": ["{{base_url}}"],
+              "path": ["api","v1","mill-mitra","dispatch","get-negotiation","whatsapp"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"requirement_id\": \"PBB-20260422-003\",\n  \"mobile_number\": \"9876543210\"\n}"
+            },
+            "description": "Called by BotPe during negotiation step for a sales sauda.\nReturns negotiationId, original bhaav price, and the officer-negotiated bhaav.\n\nEndpoint: POST /api/v1/mill-mitra/dispatch/get-negotiation/whatsapp"
+          },
+          "response": [
+            {
+              "name": "200 OK – Sales Negotiation Info",
+              "status": "OK",
+              "code": 200,
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n  \"id\": \"PBB-20260422-003\",\n  \"user\": {\n    \"username\": \"\",\n    \"mobile\": \"9876543210\"\n  },\n  \"form_type\": \"negotiation\",\n  \"fields\": [\"price\"],\n  \"rate_range_percent\": 5.0,\n  \"expiry\": 1745317800,\n  \"data\": {\n    \"negotiationId\": 8,\n    \"bhaav\": 3200.00,\n    \"negotiatedBhaav\": 3100.00\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "SALES – Get Product Info for Specific IDs (WhatsApp)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/mill-mitra/dispatch/get-product-info/whatsapp",
+              "host": ["{{base_url}}"],
+              "path": ["api","v1","mill-mitra","dispatch","get-product-info","whatsapp"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"requirement_id\": \"PBB-20260422-003\",\n  \"product_ids\": [1, 2]\n}"
+            },
+            "description": "Called by BotPe to fetch detailed info for selected product IDs.\n\nEndpoint: POST /api/v1/mill-mitra/dispatch/get-product-info/whatsapp"
+          },
+          "response": [
+            {
+              "name": "200 OK – Product Details",
+              "status": "OK",
+              "code": 200,
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "[\n  {\n    \"id\": 1,\n    \"productSKU\": \"MAIDA-50\",\n    \"productName\": \"Maida\",\n    \"price\": 3200.00,\n    \"bagSize\": 50,\n    \"type\": \"BAG\"\n  },\n  {\n    \"id\": 2,\n    \"productSKU\": \"ATTA-50\",\n    \"productName\": \"Atta\",\n    \"price\": 2800.00,\n    \"bagSize\": 50,\n    \"type\": \"BAG\"\n  }\n]"
+            }
+          ]
+        },
+        {
+          "name": "SALES – Process WhatsApp Callback (BotPe → MillMitra)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/mill-mitra/dispatch/process",
+              "host": ["{{base_url}}"],
+              "path": ["api","v1","mill-mitra","dispatch","process"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"whatsappNumber\": \"9876543210\",\n  \"products\": [\n    { \"id\": 1, \"price\": 3150.00, \"quantity\": 100 },\n    { \"id\": 2, \"price\": 2750.00, \"quantity\": 50 }\n  ],\n  \"regionName\": \"JAIPUR\",\n  \"expectedDeliveryDate\": \"2026-04-30\",\n  \"supplierStatus\": \"REQUEST\",\n  \"deliveryType\": \"FOR_TO\"\n}"
+            },
+            "description": "Main sales callback called by BotPe when a broker/customer places an order via WhatsApp.\nCreates a ProductSaudaResponse entry.\n\n**supplierStatus** enum: `REQUEST`, `COMMIT`, `REJECT`, `NEGOTIATE`\n**deliveryType** enum: `EX_MILL`, `FOR_TO`\n\nEndpoint: POST /api/v1/mill-mitra/dispatch/process"
+          },
+          "response": [
+            {
+              "name": "201 Created – Sauda Request Registered",
+              "status": "Created",
+              "code": 201,
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n  \"status\": 201,\n  \"message\": \"Success\",\n  \"data\": {\n    \"id\": 23,\n    \"productBhaavBookId\": 3,\n    \"whatsappNumber\": \"9876543210\",\n    \"brokerId\": 5,\n    \"customerId\": null,\n    \"deliveryType\": \"FOR_TO\",\n    \"supplierStatus\": \"REQUEST\",\n    \"negotiationCount\": 0,\n    \"products\": [\n      { \"id\": 1, \"price\": 3150.00, \"quantity\": 100 },\n      { \"id\": 2, \"price\": 2750.00, \"quantity\": 50 }\n    ],\n    \"createdAt\": \"2026-04-22T11:00:00.000\"\n  }\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "MillMitra → BotPe (Outbound – Event-Driven)",
+      "description": "These are fired internally by SalesWhatsAppEventListener via Spring Events (@Async @EventListener). They are documented here so you can test BotPe directly.\n\nAll POST to: https://mimt.botpe.in\n\nThese are NOT directly callable from the app — they are triggered automatically when sales workflows complete.\nTest these to verify BotPe is receiving messages correctly.",
+      "item": [
+        {
+          "name": "BotPe – Send Initial Network Message (event_type: sales)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": {
+              "raw": "{{botpe_url}}",
+              "host": ["{{botpe_url}}"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"id\": \"PBB-20260422-003\",\n  \"event_type\": \"sales\",\n  \"source\": \"millmitra\",\n  \"date\": \"2026-04-22\",\n  \"requirementId\": \"PBB-20260422-003\",\n  \"name\": \"Ramesh Sharma\",\n  \"phone\": \"919876543210\",\n  \"mill\": \"Shyam Flour Mill\"\n}"
+            },
+            "description": "Triggered when a ProductBhaavBook is created and sent to brokers/customers.\nFired by: SalesWhatsAppEventListener#handleSalesWhatsAppNetworkMessageEvent\n\nphone format: \"91\" + 10-digit number\nid / requirementId = generateRequirementId(productBhaavBookId, createdAt)\n\nSkipped automatically for demo numbers (length > 12 digits)."
+          },
+          "response": [
+            {
+              "name": "200 OK – BotPe Acknowledged",
+              "status": "OK",
+              "code": 200,
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{ \"status\": \"success\", \"message\": \"Message queued\" }"
+            }
+          ]
+        },
+        {
+          "name": "BotPe – Send Negotiation Message (event_type: negotiation)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": {
+              "raw": "{{botpe_url}}",
+              "host": ["{{botpe_url}}"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"id\": \"PBB-20260422-003\",\n  \"event_type\": \"negotiation\",\n  \"source\": \"millmitra\",\n  \"name\": \"Ramesh Sharma\",\n  \"phone\": \"919876543210\",\n  \"productId\": 1,\n  \"productName\": \"MAIDA-50\",\n  \"count\": 1,\n  \"prices\": \"3,100.00\"\n}"
+            },
+            "description": "Triggered when a sales executive sends a counter-offer (negotiated price) to a broker/customer.\nFired by: SalesWhatsAppEventListener#handleSalesWhatsAppNegotiationMessageEvent\n\ncount = negotiationCount (incremented each round)\nprices = BigDecimalFormat.format(officerNegotiatedPrice)"
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "status": "OK",
+              "code": 200,
+              "body": "{ \"status\": \"success\" }"
+            }
+          ]
+        },
+        {
+          "name": "BotPe – Send Rejection Message (event_type: sales_reject)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": {
+              "raw": "{{botpe_url}}",
+              "host": ["{{botpe_url}}"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"id\": \"PBB-20260422-003\",\n  \"event_type\": \"sales_reject\",\n  \"source\": \"millmitra\",\n  \"saudaStatus\": \"Reject\",\n  \"productName\": \"MAIDA-50\",\n  \"name\": \"Ramesh Sharma\",\n  \"phone\": \"919876543210\"\n}"
+            },
+            "description": "Triggered when a sales head rejects a broker/customer's sauda request.\nFired by: SalesWhatsAppEventListener#handleWhatsAppRejectMessageEvent"
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "status": "OK",
+              "code": 200,
+              "body": "{ \"status\": \"success\" }"
+            }
+          ]
+        },
+        {
+          "name": "BotPe – Send Approval Message (event_type: sales_accept)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": {
+              "raw": "{{botpe_url}}",
+              "host": ["{{botpe_url}}"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"id\": \"PBB-20260422-003\",\n  \"event_type\": \"sales_accept\",\n  \"source\": \"millmitra\",\n  \"saudaStatus\": \"Commit\",\n  \"name\": \"Ramesh Sharma\",\n  \"phone\": \"919876543210\",\n  \"quantity\": \"100 Bag\",\n  \"pricePerQuintal\": \"3,150.00\",\n  \"deliveryType\": \"FOR_TO\",\n  \"date\": \"2026-04-30\",\n  \"productName\": \"MAIDA-50\",\n  \"mill\": \"Shyam Flour Mill\"\n}"
+            },
+            "description": "Triggered when a sales head approves (commits) a sauda.\nFired by: SalesWhatsAppEventListener#handleWhatsAppApproveMessageEvent\n\nFor EX_MILL: pricePerQuintal = latestResponsePrice\nFor FOR_TO:  pricePerQuintal = latestResponsePrice + freightUnitPrice + additionalExpensivenessPrice\n\nquantity format: '{count} Bag' or '{count} Quintal' based on type."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "status": "OK",
+              "code": 200,
+              "body": "{ \"status\": \"success\" }"
+            }
+          ]
+        },
+        {
+          "name": "BotPe – Send Direct Approve Message (event_type: sales_accept, direct sauda)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": {
+              "raw": "{{botpe_url}}",
+              "host": ["{{botpe_url}}"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"id\": \"PO-20260422-007\",\n  \"event_type\": \"sales_accept\",\n  \"source\": \"millmitra\",\n  \"name\": \"Suresh Agarwal\",\n  \"phone\": \"919898989898\",\n  \"productName\": \"ATTA-50\",\n  \"quantity\": \"200 Bag\",\n  \"pricePerQuintal\": \"2800.00\",\n  \"deliveryType\": \"EX_MILL\",\n  \"date\": \"2026-04-30\",\n  \"mill\": \"Shyam Flour Mill\"\n}"
+            },
+            "description": "Triggered for a direct sauda (no prior negotiation). Uses PurchaseOrder number as id.\nFired by: SalesWhatsAppEventListener#handleWhatsAppDirectApproveMessageEvent\n\nid = purchaseOrderInformation.getPurchaseOrderNumber()"
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "status": "OK",
+              "code": 200,
+              "body": "{ \"status\": \"success\" }"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Supporting Endpoints (WhatsApp Workflow Context)",
+      "description": "These endpoints are part of the WhatsApp sauda workflow but require JWT authentication.",
+      "item": [
+        {
+          "name": "PURCHASE – Get SMS Count for BhaavBook",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "{{jwt_token}}" },
+              { "key": "Process_language", "value": "en" }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/mill-mitra/sauda/get-success-sms-count?bhaavId=1",
+              "host": ["{{base_url}}"],
+              "path": ["api","v1","mill-mitra","sauda","get-success-sms-count"],
+              "query": [{ "key": "bhaavId", "value": "1" }]
+            },
+            "description": "Returns the count of WhatsApp messages successfully sent for a BhaavBook.\nEndpoint: GET /api/v1/mill-mitra/sauda/get-success-sms-count"
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "status": "OK",
+              "code": 200,
+              "body": "{\n  \"status\": 200,\n  \"message\": \"Success\",\n  \"data\": {\n    \"totalBrokers\": 10,\n    \"sentCount\": 8,\n    \"pendingCount\": 2\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "PURCHASE – Get Merchant SMS Status",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "{{jwt_token}}" },
+              { "key": "Process_language", "value": "en" }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/mill-mitra/sauda/get-all-merchant-sms-status?bhaavId=1&state=SENT",
+              "host": ["{{base_url}}"],
+              "path": ["api","v1","mill-mitra","sauda","get-all-merchant-sms-status"],
+              "query": [
+                { "key": "bhaavId", "value": "1" },
+                { "key": "state",   "value": "SENT", "description": "Optional: SENT | NOT_SENT" }
+              ]
+            },
+            "description": "Returns list of brokers/parties with their WhatsApp message status for a BhaavBook.\nEndpoint: GET /api/v1/mill-mitra/sauda/get-all-merchant-sms-status"
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "status": "OK",
+              "code": 200,
+              "body": "{\n  \"status\": 200,\n  \"message\": \"Success\",\n  \"data\": [\n    { \"id\": 5, \"name\": \"Ramesh Sharma\", \"whatsappNumber\": \"9876543210\", \"type\": \"BROKER\", \"smsSent\": true },\n    { \"id\": 9, \"name\": \"Anil Traders\",  \"whatsappNumber\": \"9812345678\", \"type\": \"PARTY\",  \"smsSent\": false }\n  ]\n}"
+            }
+          ]
+        },
+        {
+          "name": "PURCHASE – Send WhatsApp to Un-received Users",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "{{jwt_token}}" },
+              { "key": "Process_language", "value": "en" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/mill-mitra/sauda/send-sms",
+              "host": ["{{base_url}}"],
+              "path": ["api","v1","mill-mitra","sauda","send-sms"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"id\": 1\n}"
+            },
+            "description": "Re-sends WhatsApp messages to brokers/parties who have not yet received the BhaavBook notification.\nEndpoint: POST /api/v1/mill-mitra/sauda/send-sms"
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "status": "OK",
+              "code": 200,
+              "body": "{\n  \"status\": 200,\n  \"message\": \"Success\",\n  \"data\": { \"reSentCount\": 2 }\n}"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
+

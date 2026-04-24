@@ -148,7 +148,9 @@ public class SmallPackingService extends BaseService {
             }
 
             if (productionDetailsDTO.isDownTime()) {
-                SmallPackingShiftReport smallPackingShiftReport = new SmallPackingShiftReport();
+                SmallPackingShiftReport smallPackingShiftReport = smallPackingShiftReportRepo
+                        .findByShiftIdAndTimeFormatAndProductIsNullAndProductionLineIsNullAndDeletedFalse(productionDetailsDTO.getShiftId(), timeFormat)
+                        .orElse(new SmallPackingShiftReport());
                 smallPackingShiftReport.setShiftId(productionDetailsDTO.getShiftId());
                 smallPackingShiftReport.setShiftProperties(shiftProperties);
                 smallPackingShiftReport.setTimeFormat(timeFormat);
@@ -518,7 +520,7 @@ public class SmallPackingService extends BaseService {
 
         tableDTO.setShootingReport(reportHelper.getGlobalShootingReportWithMills(shiftId, millIds));
         tableDTO.setReprocessing(reportHelper.getGlobalReprocessing(shiftId));
-        tableDTO.setQualityCheckInformation(reportHelper.getGlobalQualityCheckInformation(referenceId));
+        tableDTO.setQualityCheckInformation(reportHelper.getGlobalQualityCheckInformation(referenceId, shiftId, productBagMappings));
 
         return tableDTO;
     }

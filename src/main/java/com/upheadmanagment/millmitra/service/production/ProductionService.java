@@ -87,8 +87,6 @@ public class ProductionService {
     @Autowired
     private TotalShiftReportRepo totalShiftReportRepo;
     @Autowired
-    private AdjustmentRepo adjustmentRepo;
-    @Autowired
     private ShiftIdLogRepo shiftIdLogRepo;
     @Autowired
     private StockStatementRepo stockStatementRepo;
@@ -108,8 +106,6 @@ public class ProductionService {
     private SalesSaudaHelper salesSaudaHelper;
     @Autowired
     private FirebaseService firebaseService;
-    @Autowired
-    private ObjectMapper objectMapper;
     @Autowired
     private ProductionQualityCheckService productionQualityCheckService;
 
@@ -250,14 +246,18 @@ public class ProductionService {
             productionDetailsDTO.setRemarks("Down Time duration is " + productionDetailsDTO.getTimeFormat() + " hours");
         }
 
-        ShiftReport shiftReport = new ShiftReport();
+        ShiftReport shiftReport = shiftReportRepo
+                .findByShiftIdAndTimeFormatAndProductIsNullAndProductionLineIsNullAndDeletedFalse(productionDetailsDTO.getShiftId(), timeFormat)
+                .orElse(new ShiftReport());
         shiftReport.setShiftId(productionDetailsDTO.getShiftId());
         shiftReport.setShiftProperties(shiftProperties);
         shiftReport.setTimeFormat(timeFormat);
         shiftReport.setRemarks(productionDetailsDTO.getRemarks());
         shiftReportRepo.save(shiftReport);
 
-        SmallPackingShiftReport smallPackingShiftReport = new SmallPackingShiftReport();
+        SmallPackingShiftReport smallPackingShiftReport = smallPackingShiftReportRepo
+                .findByShiftIdAndTimeFormatAndProductIsNullAndProductionLineIsNullAndDeletedFalse(productionDetailsDTO.getShiftId(), timeFormat)
+                .orElse(new SmallPackingShiftReport());
         smallPackingShiftReport.setShiftId(productionDetailsDTO.getShiftId());
         smallPackingShiftReport.setShiftProperties(shiftProperties);
         smallPackingShiftReport.setTimeFormat(timeFormat);
@@ -729,7 +729,7 @@ public class ProductionService {
         tableDTO.setSmallPacking(List.of());
         tableDTO.setShootingReport(reportHelper.getGlobalShootingReportWithMills(shiftId, millIds));
         tableDTO.setReprocessing(reportHelper.getGlobalReprocessing(shiftId));
-        tableDTO.setQualityCheckInformation(reportHelper.getGlobalQualityCheckInformation(referenceId));
+        tableDTO.setQualityCheckInformation(reportHelper.getGlobalQualityCheckInformation(referenceId, shiftId, productBagMappings));
 
         return tableDTO;
     }

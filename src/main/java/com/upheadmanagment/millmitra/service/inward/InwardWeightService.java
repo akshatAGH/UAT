@@ -8,6 +8,7 @@ package com.upheadmanagment.millmitra.service.inward;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.upheadmanagment.millmitra.core.FeatureSource;
 import com.upheadmanagment.millmitra.dto.request_response.inventory.GodownDTO;
 import com.upheadmanagment.millmitra.dto.request_response.inward.InboundingDTO;
 import com.upheadmanagment.millmitra.dto.request_response.inward.InwardWeightDTO;
@@ -51,6 +52,7 @@ import com.upheadmanagment.millmitra.utils.PartialUpdateUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
@@ -115,6 +117,16 @@ public class InwardWeightService extends BaseService {
     private ShortageMarginRepo shortageMarginRepo;
     @Autowired
     private GodownRepo godownRepo;
+    @Autowired
+    private FeatureSource featureSource;
+
+    /**
+     * Controls which QC flow gates the unloading/payment display.
+     * true  = 3-QC mode: Final QC (QC_FINAL_COMPLETE) must be done before unloading is unlocked.
+     * false = 2-QC mode: Intermediate QC is the last step; unloading is unlocked after QC_INTERMEDIATE_COMPLETE.
+     */
+    @Value("${mill_mitra.qc.use-final-qc:false}")
+    private boolean useFinalQc;
 
     /**
      * createShipmentWeight
@@ -481,17 +493,22 @@ public class InwardWeightService extends BaseService {
                 display.set(false);
             }
         }
-        if (inboundDetails.getSaudaStatus().equals(SaudaStatus.QC_FINAL_COMPLETE) && inboundDetails.getQcStartedAt() != null) {
-            dto.setFinalQualityCheckReport(qualityCheckService.mapFromQualityCheckReportEntity(null, true));
-            display.set(false);
-        } else {
-            if (inboundDetails.getFinalQualityCheckReportId() != null) {
-                qualityCheckReportRepo.findById(inboundDetails.getFinalQualityCheckReportId()).ifPresentOrElse(report -> dto.setFinalQualityCheckReport(qualityCheckService.mapFromQualityCheckReportEntity(report, false)), () -> {
-                    dto.setFinalQualityCheckReport(qualityCheckService.mapFromQualityCheckReportEntity(null, false));
-                });
-            } else {
-                dto.setFinalQualityCheckReport(qualityCheckService.mapFromQualityCheckReportEntity(null, false));
+        if(featureSource.isEnabled("feature.qc.use_final_qc")) {
+            if (inboundDetails.getSaudaStatus().equals(SaudaStatus.QC_FINAL_COMPLETE) && inboundDetails.getQcStartedAt() != null) {
+                dto.setFinalQualityCheckReport(qualityCheckService.mapFromQualityCheckReportEntity(null, true));
                 display.set(false);
+            } else {
+                if (inboundDetails.getFinalQualityCheckReportId() != null) {
+                    qualityCheckReportRepo.findById(inboundDetails.getFinalQualityCheckReportId()).ifPresentOrElse(report -> dto.setFinalQualityCheckReport(qualityCheckService.mapFromQualityCheckReportEntity(report, false)), () -> {
+                        dto.setFinalQualityCheckReport(qualityCheckService.mapFromQualityCheckReportEntity(null, false));
+                    });
+                } else {
+                    dto.setFinalQualityCheckReport(qualityCheckService.mapFromQualityCheckReportEntity(null, false));
+                    // In 3-QC mode, missing Final QC blocks display. In 2-QC mode, Intermediate IS the final step — skip this gate.
+                    if (useFinalQc) {
+                        display.set(false);
+                    }
+                }
             }
         }
         if (inboundDetails.getInwardWeightId() != null) {
