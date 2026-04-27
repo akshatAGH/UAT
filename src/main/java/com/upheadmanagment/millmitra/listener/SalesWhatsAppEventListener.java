@@ -1,5 +1,5 @@
 /*
- * Copyright (c) Uphead Management 2026.  All rights reserved.
+ * Copyright (c) Uphead Management 2025.  All rights reserved.
  * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
  * including photocopying, recording, or other electronic or mechanical methods.
  */
@@ -41,7 +41,7 @@ import java.util.Objects;
 @Slf4j
 @Component
 public class SalesWhatsAppEventListener extends BaseService {
-    private final String BOTPE_API_URL = "https://webhooks.botpe.in/webhook/682c7dc89c7a4c559db7a966";
+    private final String BOTPE_API_URL = "https://mimt.botpe.in";
     // Legacy URL constants kept for reference only – all traffic now flows through BOTPE_API_URL
     private final String WHATSAPP_INIT_URL = BOTPE_API_URL;
     private final String WHATSAPP_NEGOTIATE_URL = BOTPE_API_URL;

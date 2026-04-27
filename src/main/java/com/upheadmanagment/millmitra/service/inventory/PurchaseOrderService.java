@@ -92,6 +92,8 @@ public class PurchaseOrderService extends BaseService {
 
         PurchaseOrder order = PurchaseOrder.builder()
                 .invoiceNumber(dto.getInvoiceNumber())
+                .poNumber(dto.getPoNumber())
+                .poDate(dto.getPoDate())
                 .requisitionId(dto.getRequisitionId())
                 .supplier(supplier)
                 .orderDate(dto.getOrderDate())
@@ -206,6 +208,8 @@ public class PurchaseOrderService extends BaseService {
         }
 
         PartialUpdateUtil.updateIfNotNull(dto.getInvoiceNumber(), order::setInvoiceNumber);
+        PartialUpdateUtil.updateIfNotNull(dto.getPoNumber(), order::setPoNumber);
+        PartialUpdateUtil.updateIfNotNull(dto.getPoDate(), order::setPoDate);
         PartialUpdateUtil.updateIfNotNull(dto.getRequisitionId(), order::setRequisitionId);
         PartialUpdateUtil.updateIfNotNull(dto.getOrderDate(), order::setOrderDate);
         PartialUpdateUtil.updateIfNotNull(dto.getStatus(), order::setStatus);
@@ -324,6 +328,8 @@ public class PurchaseOrderService extends BaseService {
         dto.setUpdatedBy(order.getUpdatedBy());
         dto.setAssociatedMillIds(order.getAssociatedMillIds());
         dto.setInvoiceNumber(order.getInvoiceNumber());
+        dto.setPoNumber(order.getPoNumber());
+        dto.setPoDate(order.getPoDate());
         dto.setRequisitionId(order.getRequisitionId());
         dto.setOrderDate(order.getOrderDate());
         dto.setStatus(order.getStatus());

@@ -43,6 +43,7 @@ public interface PurchaseOrderRepo extends JpaRepository<PurchaseOrder, Long> {
     @Query("SELECT po FROM PurchaseOrder po WHERE po.deleted = false " +
             "AND (:search IS NULL OR (" +
             "    LOWER(po.invoiceNumber) LIKE LOWER(CONCAT('%', :search, '%')) OR " +
+            "    LOWER(po.poNumber) LIKE LOWER(CONCAT('%', :search, '%')) OR " +
             "    LOWER(po.requisitionId) LIKE LOWER(CONCAT('%', :search, '%')) OR " +
             "    LOWER(po.supplier.name) LIKE LOWER(CONCAT('%', :search, '%')))) " +
             "AND (:date IS NULL OR po.orderDate = :date) " +
@@ -60,6 +61,7 @@ public interface PurchaseOrderRepo extends JpaRepository<PurchaseOrder, Long> {
     @Query(value = "SELECT po FROM PurchaseOrder po WHERE po.deleted = false " +
             "AND (:search IS NULL OR (" +
             "    LOWER(po.invoiceNumber) LIKE LOWER(CONCAT('%', :search, '%')) OR " +
+            "    LOWER(po.poNumber) LIKE LOWER(CONCAT('%', :search, '%')) OR " +
             "    LOWER(po.requisitionId) LIKE LOWER(CONCAT('%', :search, '%')) OR " +
             "    LOWER(po.supplier.name) LIKE LOWER(CONCAT('%', :search, '%')))) " +
             "AND (:date IS NULL OR po.orderDate = :date) " +
@@ -69,6 +71,7 @@ public interface PurchaseOrderRepo extends JpaRepository<PurchaseOrder, Long> {
             countQuery = "SELECT COUNT(po) FROM PurchaseOrder po WHERE po.deleted = false " +
             "AND (:search IS NULL OR (" +
             "    LOWER(po.invoiceNumber) LIKE LOWER(CONCAT('%', :search, '%')) OR " +
+            "    LOWER(po.poNumber) LIKE LOWER(CONCAT('%', :search, '%')) OR " +
             "    LOWER(po.requisitionId) LIKE LOWER(CONCAT('%', :search, '%')) OR " +
             "    LOWER(po.supplier.name) LIKE LOWER(CONCAT('%', :search, '%')))) " +
             "AND (:date IS NULL OR po.orderDate = :date) " +
