@@ -32,6 +32,13 @@ public class PurchaseOrderDTO extends BaseDTO {
     @RequireField(message = "Invoice number is required")
     private String invoiceNumber;
 
+    /** PO number (e.g. PO-2526-001) */
+    private String poNumber;
+
+    /** Purchase Order date */
+    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd")
+    private LocalDate poDate;
+
     /** Requisition ID this PO was raised from (optional — prefill helper) */
     private String requisitionId;
 
