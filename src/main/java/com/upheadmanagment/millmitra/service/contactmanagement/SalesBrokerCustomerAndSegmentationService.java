@@ -67,6 +67,16 @@ public class SalesBrokerCustomerAndSegmentationService extends BaseService {
     private FeatureSource featureSource;
 
     /**
+     * Generates a 14-digit demo WhatsApp number based on the current timestamp.
+     * Used when no real WhatsApp number is provided during entity creation.
+     *
+     * @return A 14-digit demo number string prefixed with "9".
+     */
+    private String generateDemoWhatsappNumber() {
+        return "9" + System.currentTimeMillis();
+    }
+
+    /**
      * updatePartyLanguagePreferenceByWhatsappNumber - Updates the language preference of a party by WhatsApp number.
      * <p>
      * Logic:
@@ -97,6 +107,11 @@ public class SalesBrokerCustomerAndSegmentationService extends BaseService {
     @Transactional
     public BrokerDTO createBroker(BrokerDTO brokerDTO) {
         String baseUrl = ServletUriComponentsBuilder.fromCurrentContextPath().build().toUriString();
+        // Generate a 14-digit demo number if whatsapp number is not provided
+        if (!StringUtils.hasLength(brokerDTO.getWhatsappNumber())) {
+            brokerDTO.setWhatsappNumber(generateDemoWhatsappNumber());
+            log.info("No WhatsApp number provided for broker '{}', assigned demo number: {}", brokerDTO.getName(), brokerDTO.getWhatsappNumber());
+        }
         Broker broker = brokerRepo.findByWhatsappNumber(brokerDTO.getWhatsappNumber()).orElse(modelMapper.map(brokerDTO, Broker.class));
         broker.setSalesSupplier(true);
         broker.setLanguagePreference("en");
@@ -316,6 +331,11 @@ public class SalesBrokerCustomerAndSegmentationService extends BaseService {
     @Transactional
     public CustomerDto createCustomer(CustomerDto customerDto) {
         String baseUrl = ServletUriComponentsBuilder.fromCurrentContextPath().build().toUriString();
+        // Generate a 14-digit demo number if whatsapp number is not provided
+        if (!StringUtils.hasLength(customerDto.getWhatsappNumber())) {
+            customerDto.setWhatsappNumber(generateDemoWhatsappNumber());
+            log.info("No WhatsApp number provided for customer '{}', assigned demo number: {}", customerDto.getName(), customerDto.getWhatsappNumber());
+        }
         Customer customer = customerRepo.findByWhatsappNumber(customerDto.getWhatsappNumber()).orElse(modelMapper.map(customerDto, Customer.class));
         customer.setSalesSupplier(true);
         customer.setTallyPartyLedger(customerDto.getTallyPartyLedger());

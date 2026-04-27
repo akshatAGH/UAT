@@ -1,0 +1,375 @@
+{
+  "info": {
+    "_postman_id": "f7df9f5f-7a84-4bc4-9e56-f8aa2b97a4b1",
+    "name": "Mill Mitra - 13 Tickets APIs",
+    "description": "Combined API collection for the latest 13 implemented tickets (purchase executive pending, deal edit, shift reports, gate pass/dashboard, department-wise consumption, weight sync, sales manager scope, QC edit lock flow, production QC shift-product-wise, repackaging source + quantities, outsource stock maintenance, and PO number params).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "token", "value": "" },
+    { "key": "base_url_v1", "value": "http://localhost:8080/api/v1/mill-mitra" },
+    { "key": "base_url_v2", "value": "http://localhost:8080/api/v2/mill-mitra" },
+    { "key": "from_date", "value": "2026-04-01T00:00:00" },
+    { "key": "to_date", "value": "2026-04-30T23:59:59" },
+    { "key": "shift_id", "value": "" },
+    { "key": "sauda_book_id", "value": "1024" },
+    { "key": "report_id", "value": "501" },
+    { "key": "reference_id", "value": "8801" },
+    { "key": "mill_id", "value": "1" },
+    { "key": "outsource_main_product_id", "value": "6" },
+    { "key": "source_product_bag_mapping_id", "value": "11" },
+    { "key": "target_product_bag_mapping_id", "value": "17" },
+    { "key": "repackaging_id", "value": "1" },
+    { "key": "purchase_order_id", "value": "1" },
+    { "key": "sauda_item_id", "value": "1" },
+    { "key": "broker_id", "value": "1" },
+    { "key": "customer_id", "value": "1" },
+    { "key": "region_id", "value": "1" }
+  ],
+  "item": [
+    {
+      "name": "01. Purchase Executive Pending Transactions UI",
+      "item": [
+        {
+          "name": "Get Pending Transactions",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Process_language", "value": "en" }
+            ],
+            "url": "{{base_url_v1}}/sauda/purchase-executive/pending-transactions-ui?from-date={{from_date}}&to-date={{to_date}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "02. Deal Edit (Single Endpoint)",
+      "item": [
+        {
+          "name": "Edit Deal",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Process_language", "value": "en" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"saudaBookId\": {{sauda_book_id}},\n  \"dealPrice\": 2701,\n  \"truckCount\": 12,\n  \"quantity\": 255.75,\n  \"expectedDeliveryDate\": \"2026-04-18T00:00:00.000\",\n  \"negotiatedPrice\": 2696,\n  \"negotiatedTruckCount\": 11\n}"
+            },
+            "url": "{{base_url_v1}}/sauda/deal/edit"
+          }
+        }
+      ]
+    },
+    {
+      "name": "03. Shift-wise Shooting/Electric",
+      "item": [
+        {
+          "name": "Get Shooting Report",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Process_language", "value": "en" }
+            ],
+            "url": "{{base_url_v1}}/shooting-report/get-shooting-report?fromDate={{from_date}}&toDate={{to_date}}&shiftId={{shift_id}}"
+          }
+        },
+        {
+          "name": "Create/Update Shooting Report",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Process_language", "value": "en" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"shiftId\": \"{{shift_id}}\",\n  \"millDetails\": [],\n  \"bagDetails\": []\n}" },
+            "url": "{{base_url_v1}}/shooting-report/create"
+          }
+        }
+      ]
+    },
+    {
+      "name": "04. Gate Pass + Parked Vehicles",
+      "item": [
+        {
+          "name": "Get Gate Pass List",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Process_language", "value": "en" }
+            ],
+            "url": "{{base_url_v1}}/gate-pass/get"
+          }
+        },
+        {
+          "name": "Get Purchase Dashboard",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Process_language", "value": "en" }
+            ],
+            "url": "{{base_url_v1}}/dashboard/purchase/get-purchase-dashboard?millId={{mill_id}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "05. Production Consumption Department-wise",
+      "item": [
+        {
+          "name": "Create Inventory Usage (Production)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Process_language", "value": "en" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"purpose\": \"Shift usage\",\n  \"employeeName\": \"Ravi Kumar\",\n  \"department\": \"Mechanical\",\n  \"inventoryRequestDTO\": [\n    {\n      \"stockKeepingUnit\": \"BAG-50KG-001\",\n      \"usedQuantity\": 12,\n      \"quantity\": 12,\n      \"millId\": {{mill_id}},\n      \"forWhom\": \"Line-1\"\n    }\n  ]\n}"
+            },
+            "url": "{{base_url_v1}}/consumption-report/create-inventory-usage"
+          }
+        },
+        {
+          "name": "Get Department/User Master",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Process_language", "value": "en" }
+            ],
+            "url": "{{base_url_v1}}/inventory-actions/get-user-information"
+          }
+        }
+      ]
+    },
+    {
+      "name": "06. Weight Sync / Inward Visibility",
+      "item": [
+        {
+          "name": "Sync Weight",
+          "request": {
+            "method": "POST",
+            "header": [ { "key": "Content-Type", "value": "application/json" } ],
+            "body": { "mode": "raw", "raw": "{\n  \"truckNumber\": \"UP34Y7651\",\n  \"grossWeight\": 1352321,\n  \"tareWeight\": 21321,\n  \"timestamp\": \"2026-04-11T13:19:40\"\n}" },
+            "url": "http://localhost:8080/api/v1/sync/weight"
+          }
+        }
+      ]
+    },
+    {
+      "name": "07. Sales Manager Order Scope",
+      "item": [
+        {
+          "name": "Get Orders (role scoped)",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": "{{base_url_v2}}/features/order/get-all"
+          }
+        }
+      ]
+    },
+    {
+      "name": "08. Purchase QC Edit + Claim Lock",
+      "item": [
+        {
+          "name": "Get Purchase QC Report",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Process_language", "value": "en" }
+            ],
+            "url": "{{base_url_v1}}/QcService/Quality_Check/report?id={{report_id}}"
+          }
+        },
+        {
+          "name": "Submit Purchase QC Edit",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Process_language", "value": "en" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"qualityCheckReport\": {\n    \"id\": {{report_id}},\n    \"referenceId\": {{reference_id}},\n    \"elementId\": 9\n  },\n  \"userAnswers\": [\n    {\n      \"questionId\": 101,\n      \"answer\": \"12.0\",\n      \"accessKey\": \"moisture\"\n    }\n  ]\n}" },
+            "url": "{{base_url_v1}}/QcService/Quality_Check/submit"
+          }
+        }
+      ]
+    },
+    {
+      "name": "09. Production QC Shift-Product Wise + Edit",
+      "item": [
+        {
+          "name": "Get Production QC Form",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Process_language", "value": "en" }
+            ],
+            "url": "{{base_url_v2}}/ProductionQcService/Quality_Check/get-form"
+          }
+        },
+        {
+          "name": "Submit/Update Production QC",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Process_language", "value": "en" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"qualityCheckReport\": {\n    \"id\": {{report_id}},\n    \"referenceId\": {{reference_id}},\n    \"elementId\": 9,\n    \"productBagMappingId\": {{target_product_bag_mapping_id}},\n    \"shiftId\": \"{{shift_id}}\"\n  },\n  \"userAnswers\": [\n    {\n      \"questionId\": 101,\n      \"answer\": \"12.5\",\n      \"accessKey\": \"moisture\"\n    }\n  ]\n}" },
+            "url": "{{base_url_v2}}/ProductionQcService/Quality_Check/submit"
+          }
+        },
+        {
+          "name": "Get by Reference/Shift/Product",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Process_language", "value": "en" }
+            ],
+            "url": "{{base_url_v2}}/ProductionQcService/Quality_Check/get-by-reference-id?referenceId={{reference_id}}&shiftId={{shift_id}}&productBagMappingIds={{target_product_bag_mapping_id}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "10. Repackaging Source Flexibility",
+      "item": [
+        {
+          "name": "Create Repackaging (Internal/Branded Source)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Process_language", "value": "en" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"fromProductBagMapping\": {\n    \"id\": {{source_product_bag_mapping_id}}\n  },\n  \"toProductBagMapping\": {\n    \"id\": {{target_product_bag_mapping_id}}\n  },\n  \"mainProductQuantity\": 120,\n  \"repackagedQuantity\": 118,\n  \"inventoryAdjustment\": -2\n}" },
+            "url": "{{base_url_v1}}/repackaging/create"
+          }
+        },
+        {
+          "name": "Create Repackaging (Outsource Source)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Process_language", "value": "en" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"outsourceMainProduct\": {\n    \"id\": {{outsource_main_product_id}}\n  },\n  \"toProductBagMapping\": {\n    \"id\": {{target_product_bag_mapping_id}}\n  },\n  \"mainProductQuantity\": 80,\n  \"repackagedQuantity\": 79,\n  \"inventoryAdjustment\": -1\n}" },
+            "url": "{{base_url_v1}}/repackaging/create"
+          }
+        }
+      ]
+    },
+    {
+      "name": "11. Outsource Product Stock Maintain",
+      "item": [
+        {
+          "name": "Create Direct Dispatch PO (with outsourceMainProductId)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Process_language", "value": "en" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"brokerId\": {{broker_id}},\n  \"customerId\": {{customer_id}},\n  \"contactName\": \"Demo Party\",\n  \"mobileNumber\": \"9999999999\",\n  \"address\": \"Demo Address\",\n  \"regionId\": {{region_id}},\n  \"purchaseOrderDate\": \"{{from_date}}\",\n  \"deliveryType\": \"EX_MILL\",\n  \"expectedDeliveryDate\": \"{{to_date}}\",\n  \"saudaExpiry\": \"{{to_date}}\",\n  \"productRequests\": [\n    {\n      \"id\": {{target_product_bag_mapping_id}},\n      \"outsourceMainProductId\": {{outsource_main_product_id}},\n      \"quantityPerBag\": 200,\n      \"productUnitPrice\": 2450,\n      \"freightAmount\": 0,\n      \"additionalAmount\": 0\n    }\n  ],\n  \"saudaTerm\": {\n    \"paymentDays\": 0,\n    \"advancePayment\": false,\n    \"loadingChargesState\": \"EXTRA\",\n    \"productDiscountState\": \"PERCENTAGE\",\n    \"discount\": 0,\n    \"discountUnit\": \"Percentage\"\n  },\n  \"type\": \"BAG\",\n  \"networkSauda\": false,\n  \"swapSauda\": false\n}" },
+            "url": "{{base_url_v1}}/dispatch/product-bhaav/direct-dispatch"
+          }
+        },
+        {
+          "name": "Create Delivery Challan",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Process_language", "value": "en" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"saudaId\": {{purchase_order_id}},\n  \"millId\": {{mill_id}},\n  \"challanDate\": \"{{from_date}}\",\n  \"totalQuantity\": 200,\n  \"globalQuantity\": 200,\n  \"remarks\": \"Outsource inward\",\n  \"items\": [\n    {\n      \"saudaItemId\": {{sauda_item_id}},\n      \"productId\": {{target_product_bag_mapping_id}},\n      \"quantityToDispatch\": 200\n    }\n  ]\n}" },
+            "url": "{{base_url_v2}}/challan"
+          }
+        },
+        {
+          "name": "Get Outsource Current Stock",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Process_language", "value": "en" }
+            ],
+            "url": "{{base_url_v1}}/stock-management/outsource-current-stock?outsourceMainProductId={{outsource_main_product_id}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "12. Repackaging Quantities + Adjustment Fields",
+      "item": [
+        {
+          "name": "Update Repackaging Quantities",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Process_language", "value": "en" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"id\": {{repackaging_id}},\n  \"mainProductQuantity\": 125,\n  \"repackagedQuantity\": 122,\n  \"inventoryAdjustment\": -3\n}" },
+            "url": "{{base_url_v1}}/repackaging/update"
+          }
+        }
+      ]
+    },
+    {
+      "name": "13. PO Number Params + Auto PO",
+      "item": [
+        {
+          "name": "Create PO Number Params",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Process_language", "value": "en" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"separator\": \"DASH\",\n  \"sequenceLength\": 2,\n  \"prefix\": \"\"\n}" },
+            "url": "{{base_url_v1}}/poNumberParams/create"
+          }
+        },
+        {
+          "name": "Get PO Number Params",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Process_language", "value": "en" }
+            ],
+            "url": "{{base_url_v1}}/poNumberParams/getAll"
+          }
+        }
+      ]
+    }
+  ]
+}
+

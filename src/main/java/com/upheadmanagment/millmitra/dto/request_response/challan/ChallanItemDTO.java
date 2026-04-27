@@ -22,6 +22,8 @@ public class ChallanItemDTO {
     private Long id;
     private Long saudaItemId;
     private Long productId;
+    private Long outsourceMainProductId;
+    private String outsourceProductName;
     private String productName;
     private BigDecimal unitPrice;
     private BigDecimal quantityToDispatch;

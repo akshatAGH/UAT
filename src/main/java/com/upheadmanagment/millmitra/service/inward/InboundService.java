@@ -27,6 +27,8 @@ import com.upheadmanagment.millmitra.entity.inventory.Godown;
 import com.upheadmanagment.millmitra.entity.inward.*;
 import com.upheadmanagment.millmitra.entity.inward.qc.QCClaim;
 import com.upheadmanagment.millmitra.entity.inward.qc.QualityCheckReport;
+import com.upheadmanagment.millmitra.entity.helper.QCClaimDynamicInformation;
+import com.upheadmanagment.millmitra.entity.helper.QCDynamicField;
 import com.upheadmanagment.millmitra.entity.sauda.purchase.SaudaBook;
 import com.upheadmanagment.millmitra.entity.settings.Mill;
 import com.upheadmanagment.millmitra.enums.auth.Roles;
@@ -1078,6 +1080,30 @@ public class InboundService extends BaseService {
                                 if (requestStatus == ResponseStatus.ACCEPT && !sedimentationWasAccepted) inboundDetailsRepo.claimUpdate(inboundId);
                                 qcClaimRepo.save(qcClaim);
                                 break;
+                            default:
+                                // Dynamic field — update the corresponding entry in qcDynamicFields
+                                Map<String, QCClaimDynamicInformation> dynFieldsFinal =
+                                        new HashMap<>(Objects.requireNonNullElse(qcClaim.getQcDynamicFields(), new HashMap<>()));
+                                QCClaimDynamicInformation dynInfoFinal = dynFieldsFinal.getOrDefault(
+                                        record.fieldName(), QCClaimDynamicInformation.builder().claim(true).build());
+                                if (requestStatus == ResponseStatus.COMMIT) {
+                                    dynInfoFinal.setClaimAmount(record.acceptedValue());
+                                    dynFieldsFinal.put(record.fieldName(), dynInfoFinal);
+                                    qcClaim.setQcDynamicFields(dynFieldsFinal);
+                                    qcClaimRepo.save(qcClaim);
+                                    break;
+                                }
+                                boolean dynFinalWasAccepted = ResponseStatus.ACCEPT.equals(dynInfoFinal.getClaimStatus());
+                                if (!Objects.requireNonNullElse(dynInfoFinal.getClaimAmount(), BigDecimal.ZERO).equals(record.acceptedValue()))
+                                    updated.set(true);
+                                dynInfoFinal.setClaimAmount(record.acceptedValue());
+                                dynInfoFinal.setClaimStatus(requestStatus);
+                                dynInfoFinal.setClaimPercentage(record.otherValue());
+                                if (requestStatus == ResponseStatus.ACCEPT && !dynFinalWasAccepted) inboundDetailsRepo.claimUpdate(inboundId);
+                                dynFieldsFinal.put(record.fieldName(), dynInfoFinal);
+                                qcClaim.setQcDynamicFields(dynFieldsFinal);
+                                qcClaimRepo.save(qcClaim);
+                                break;
                         }
                         // only run below notification logic for non-COMMIT
                         if (requestStatus != ResponseStatus.COMMIT) { // PATCH
@@ -1180,6 +1206,30 @@ public class InboundService extends BaseService {
                                 qcClaim.setSedimentationValueClaimStatus(requestStatus);
                                 qcClaim.setSedimentationValueClaimPercentage(record.otherValue());
                                 if (requestStatus == ResponseStatus.ACCEPT && !sedimentationWasAccepted) inboundDetailsRepo.claimUpdate(inboundId);
+                                qcClaimRepo.save(qcClaim);
+                                break;
+                            default:
+                                // Dynamic field — update the corresponding entry in qcDynamicFields
+                                Map<String, QCClaimDynamicInformation> dynFieldsInter =
+                                        new HashMap<>(Objects.requireNonNullElse(qcClaim.getQcDynamicFields(), new HashMap<>()));
+                                QCClaimDynamicInformation dynInfoInter = dynFieldsInter.getOrDefault(
+                                        record.fieldName(), QCClaimDynamicInformation.builder().claim(true).build());
+                                if (requestStatus == ResponseStatus.COMMIT) {
+                                    dynInfoInter.setClaimAmount(record.acceptedValue());
+                                    dynFieldsInter.put(record.fieldName(), dynInfoInter);
+                                    qcClaim.setQcDynamicFields(dynFieldsInter);
+                                    qcClaimRepo.save(qcClaim);
+                                    break;
+                                }
+                                boolean dynInterWasAccepted = ResponseStatus.ACCEPT.equals(dynInfoInter.getClaimStatus());
+                                if (!Objects.requireNonNullElse(dynInfoInter.getClaimAmount(), BigDecimal.ZERO).equals(record.acceptedValue()))
+                                    updated.set(true);
+                                dynInfoInter.setClaimAmount(record.acceptedValue());
+                                dynInfoInter.setClaimStatus(requestStatus);
+                                dynInfoInter.setClaimPercentage(record.otherValue());
+                                if (requestStatus == ResponseStatus.ACCEPT && !dynInterWasAccepted) inboundDetailsRepo.claimUpdate(inboundId);
+                                dynFieldsInter.put(record.fieldName(), dynInfoInter);
+                                qcClaim.setQcDynamicFields(dynFieldsInter);
                                 qcClaimRepo.save(qcClaim);
                                 break;
                         }
@@ -1365,20 +1415,7 @@ public class InboundService extends BaseService {
                         InwardWeight iw = info.inwardWeight();
                         UnloadingReport ur = info.unloadingReport();
 
-                        ClaimReport.ClaimInformation claimData = new ClaimReport.ClaimInformation(
-                                qc != null ? String.valueOf(qc.getMoistureClaimAmount()) : "--",
-                                qc != null ? String.valueOf(qc.getHectorLiterClaimAmount()) : "--",
-                                qc != null ? String.valueOf(qc.getRefractionClaimAmount()) : "--",
-                                qc != null ? String.valueOf(qc.getGlutenClaimAmount()) : "--",
-                                qc != null ? String.valueOf(qc.getSedimentationValueClaimAmount()) : "--",
-                                ur != null ? String.valueOf(ur.getDankiDamageAcceptedAmount()) : "--",
-                                ur != null ? String.valueOf(ur.getRezaAcceptedAmount()) : "--",
-                                ur != null ? String.valueOf(ur.getMixedBagsAcceptedAmount()) : "--",
-                                ur != null ? String.valueOf(ur.getPlasticBagsAcceptedAmount()) : "--",
-                                ur != null ? String.valueOf(ur.getWetBagsAcceptedAmount()) : "--",
-                                iw != null ? String.valueOf(iw.getAcceptedAmount()) : "--",
-                                iw != null ? String.valueOf(iw.getDriverClaimAmount()) : "--"
-                        );
+                        ClaimReport.ClaimInformation claimData = buildClaimInformation(qc, ur, iw);
 
                         return new ClaimReport(
                                 b.getId(),
@@ -1406,20 +1443,7 @@ public class InboundService extends BaseService {
                         InwardWeight iw = info.inwardWeight();
                         UnloadingReport ur = info.unloadingReport();
 
-                        ClaimReport.ClaimInformation claimData = new ClaimReport.ClaimInformation(
-                                qc != null ? String.valueOf(qc.getMoistureClaimAmount()) : "--",
-                                qc != null ? String.valueOf(qc.getHectorLiterClaimAmount()) : "--",
-                                qc != null ? String.valueOf(qc.getRefractionClaimAmount()) : "--",
-                                qc != null ? String.valueOf(qc.getGlutenClaimAmount()) : "--",
-                                qc != null ? String.valueOf(qc.getSedimentationValueClaimAmount()) : "--",
-                                ur != null ? String.valueOf(ur.getDankiDamageAcceptedAmount()) : "--",
-                                ur != null ? String.valueOf(ur.getRezaAcceptedAmount()) : "--",
-                                ur != null ? String.valueOf(ur.getMixedBagsAcceptedAmount()) : "--",
-                                ur != null ? String.valueOf(ur.getPlasticBagsAcceptedAmount()) : "--",
-                                ur != null ? String.valueOf(ur.getWetBagsAcceptedAmount()) : "--",
-                                iw != null ? String.valueOf(iw.getAcceptedAmount()) : "--",
-                                iw != null ? String.valueOf(iw.getDriverClaimAmount()) : "--"
-                        );
+                        ClaimReport.ClaimInformation claimData = buildClaimInformation(qc, ur, iw);
 
                         return new ClaimReport(
                                 b.getId(),
@@ -1433,6 +1457,38 @@ public class InboundService extends BaseService {
                     .collect(Collectors.toList());
         }
     }
+
+    /**
+     * buildClaimInformation
+     * <p>
+     * Builds a {@link ClaimReport.ClaimInformation} from QCClaim, UnloadingReport and InwardWeight,
+     * including dynamic QC claim fields flattened as top-level keys.
+     */
+    private ClaimReport.ClaimInformation buildClaimInformation(QCClaim qc, UnloadingReport ur, InwardWeight iw) {
+        ClaimReport.ClaimInformation ci = new ClaimReport.ClaimInformation();
+        ci.setMoistureClaimAmount(qc != null ? String.valueOf(qc.getMoistureClaimAmount()) : "--");
+        ci.setHectorLiterClaimAmount(qc != null ? String.valueOf(qc.getHectorLiterClaimAmount()) : "--");
+        ci.setRefractionClaimAmount(qc != null ? String.valueOf(qc.getRefractionClaimAmount()) : "--");
+        ci.setGlutenClaimAmount(qc != null ? String.valueOf(qc.getGlutenClaimAmount()) : "--");
+        ci.setSedimentationValueClaimAmount(qc != null ? String.valueOf(qc.getSedimentationValueClaimAmount()) : "--");
+        ci.setDankiDamageAcceptedAmount(ur != null ? String.valueOf(ur.getDankiDamageAcceptedAmount()) : "--");
+        ci.setRezaAcceptedAmount(ur != null ? String.valueOf(ur.getRezaAcceptedAmount()) : "--");
+        ci.setMixedBagsAcceptedAmount(ur != null ? String.valueOf(ur.getMixedBagsAcceptedAmount()) : "--");
+        ci.setPlasticBagsAcceptedAmount(ur != null ? String.valueOf(ur.getPlasticBagsAcceptedAmount()) : "--");
+        ci.setWetBagsAcceptedAmount(ur != null ? String.valueOf(ur.getWetBagsAcceptedAmount()) : "--");
+        ci.setAcceptedAmount(iw != null ? String.valueOf(iw.getAcceptedAmount()) : "--");
+        ci.setDriverClaimAmount(iw != null ? String.valueOf(iw.getDriverClaimAmount()) : "--");
+        if (qc != null && qc.getQcDynamicFields() != null) {
+            qc.getQcDynamicFields().forEach((key, dynInfo) -> {
+                ci.putDynamic(key + "Claim", dynInfo.isClaim());
+                ci.putDynamic(key + "ClaimAmount", dynInfo.getClaimAmount());
+                ci.putDynamic(key + "ClaimPercentage", dynInfo.getClaimPercentage());
+                ci.putDynamic(key + "ClaimStatus", dynInfo.getClaimStatus());
+            });
+        }
+        return ci;
+    }
+
 
     @Transactional
     public void godownAssign(Long inboundId, Long godownId) throws EntityNotFoundException {
@@ -1653,6 +1709,29 @@ public class InboundService extends BaseService {
                 records.add(new DynamicRecord("gluten", qualityCheckReport.getGluten(), qualityCheckReportId, FormSuffix.PERCENTAGE.getValue(), qcClaim.getGlutenClaimAmount(), Objects.requireNonNullElse(qcClaim.getGlutenClaimPercentage(), BigDecimal.ZERO), Objects.requireNonNullElse(qcClaim.getGlutenClaimStatus(), ResponseStatus.PENDING), isTrigger));
             if (qcClaim.isSedimentationValueClaim())
                 records.add(new DynamicRecord("sedimentationValue", qualityCheckReport.getSedimentationValue(), qualityCheckReportId, FormSuffix.LIQUID_MILLILITER.getValue(), qcClaim.getSedimentationValueClaimAmount(), Objects.requireNonNullElse(qcClaim.getSedimentationValueClaimPercentage(), BigDecimal.ZERO), Objects.requireNonNullElse(qcClaim.getSedimentationValueClaimStatus(), ResponseStatus.PENDING), isTrigger));
+
+            // Dynamic claim fields
+            Map<String, QCClaimDynamicInformation> dynamicClaimFields = qcClaim.getQcDynamicFields();
+            if (dynamicClaimFields != null && !dynamicClaimFields.isEmpty()) {
+                Map<String, QCDynamicField> reportDynamicFields = qualityCheckReport.getQcDynamicFields();
+                dynamicClaimFields.forEach((key, dynInfo) -> {
+                    if (dynInfo != null && dynInfo.isClaim()) {
+                        QCDynamicField reportField = reportDynamicFields != null ? reportDynamicFields.get(key) : null;
+                        BigDecimal fieldValue = reportField != null ? reportField.getValue() : null;
+                        String unitType = reportField != null && reportField.getSuffix() != null ? reportField.getSuffix().getValue() : FormSuffix.NONE.getValue();
+                        records.add(new DynamicRecord(
+                                key,
+                                fieldValue,
+                                qualityCheckReportId,
+                                unitType,
+                                dynInfo.getClaimAmount(),
+                                Objects.requireNonNullElse(dynInfo.getClaimPercentage(), BigDecimal.ZERO),
+                                Objects.requireNonNullElse(dynInfo.getClaimStatus(), ResponseStatus.PENDING),
+                                isTrigger
+                        ));
+                    }
+                });
+            }
         }
         return records;
     }

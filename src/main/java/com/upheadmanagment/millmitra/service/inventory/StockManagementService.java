@@ -7,6 +7,7 @@
 package com.upheadmanagment.millmitra.service.inventory;
 
 import com.upheadmanagment.millmitra.dto.request_response.inventory.StockStatementDTO;
+import com.upheadmanagment.millmitra.dto.request_response.inventory.RepackagingSourceStockStatementDTO;
 import com.upheadmanagment.millmitra.dto.request_response.setting.product.ProductBagMappingDTO;
 import com.upheadmanagment.millmitra.entity.inventory.StockStatement;
 import com.upheadmanagment.millmitra.entity.settings.ProductBagMapping;
@@ -55,6 +56,8 @@ public class StockManagementService extends BaseService {
     private StockStatementRepo stockStatementRepo;
     @Autowired
     private ProductBagMappingRepo productBagMappingRepo;
+    @Autowired
+    private OutsourceProductStockService outsourceProductStockService;
 
     /**
      * Get or create stock statement for a product on a specific date
@@ -222,6 +225,18 @@ public class StockManagementService extends BaseService {
         }
         
         return currentStocks;
+    }
+
+    public RepackagingSourceStockStatementDTO getCurrentOutsourceStock(Long outsourceMainProductId) throws EntityNotFoundException {
+        return outsourceProductStockService.getCurrentStock(outsourceMainProductId);
+    }
+
+    public List<RepackagingSourceStockStatementDTO> getAllCurrentOutsourceStocks() {
+        return outsourceProductStockService.getAllCurrentStocks();
+    }
+
+    public List<RepackagingSourceStockStatementDTO> getOutsourceStockByProduct(Long outsourceMainProductId) throws EntityNotFoundException {
+        return outsourceProductStockService.getStockByProduct(outsourceMainProductId);
     }
 
     /**

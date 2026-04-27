@@ -17,6 +17,7 @@ public record InventoryRequestBody(
         String purpose,
         String requisitionID,
         String department,
-        String employeeName
+        String employeeName,
+        Long millId
 ) {
 }

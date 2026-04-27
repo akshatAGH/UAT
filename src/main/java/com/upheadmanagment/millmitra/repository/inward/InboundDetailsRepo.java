@@ -27,19 +27,13 @@ import java.util.Optional;
 @Repository
 public interface InboundDetailsRepo extends JpaRepository<InboundDetails, Long> {
 
-    interface SaudaDeliveredWeightInfo {
-        Long getSaudaId();
-
-        BigDecimal getDeliveredWeight();
-    }
-
     @Query(value = """
                 SELECT new com.upheadmanagment.millmitra.repository.helper.InboundInfoWithClaim(
                     b, s, qc, iw, ur
                 )
             FROM InboundDetails b
             LEFT JOIN Shipment s ON b.shipmentId = s.id
-            LEFT JOIN QCClaim qc ON b.intermediateQualityCheckReportId = qc.id
+            LEFT JOIN QCClaim qc ON qc.qualityCheckReportId = COALESCE(b.finalQualityCheckReportId, b.intermediateQualityCheckReportId)
             LEFT JOIN InwardWeight iw ON b.inwardWeightId = iw.id
             LEFT JOIN UnloadingReport ur ON b.unloadingReportId = ur.id
             WHERE b.createdAt BETWEEN :createdAtAfter AND :createdAtBefore
@@ -54,7 +48,7 @@ public interface InboundDetailsRepo extends JpaRepository<InboundDetails, Long> 
                 )
             FROM InboundDetails b
             LEFT JOIN Shipment s ON b.shipmentId = s.id
-            LEFT JOIN QCClaim qc ON b.intermediateQualityCheckReportId = qc.id
+            LEFT JOIN QCClaim qc ON qc.qualityCheckReportId = COALESCE(b.finalQualityCheckReportId, b.intermediateQualityCheckReportId)
             LEFT JOIN InwardWeight iw ON b.inwardWeightId = iw.id
             LEFT JOIN UnloadingReport ur ON b.unloadingReportId = ur.id
             WHERE b.createdAt BETWEEN :createdAtAfter AND :createdAtBefore
@@ -69,7 +63,7 @@ public interface InboundDetailsRepo extends JpaRepository<InboundDetails, Long> 
                 )
             FROM InboundDetails b
             LEFT JOIN Shipment s ON b.shipmentId = s.id
-            LEFT JOIN QCClaim qc ON b.intermediateQualityCheckReportId = qc.id
+            LEFT JOIN QCClaim qc ON qc.qualityCheckReportId = COALESCE(b.finalQualityCheckReportId, b.intermediateQualityCheckReportId)
             LEFT JOIN InwardWeight iw ON b.inwardWeightId = iw.id
             LEFT JOIN UnloadingReport ur ON b.unloadingReportId = ur.id
             WHERE b.paymentCompletionTime BETWEEN :createdAtAfter AND :createdAtBefore
@@ -84,7 +78,7 @@ public interface InboundDetailsRepo extends JpaRepository<InboundDetails, Long> 
                 )
             FROM InboundDetails b
             LEFT JOIN Shipment s ON b.shipmentId = s.id
-            LEFT JOIN QCClaim qc ON b.intermediateQualityCheckReportId = qc.id
+            LEFT JOIN QCClaim qc ON qc.qualityCheckReportId = COALESCE(b.finalQualityCheckReportId, b.intermediateQualityCheckReportId)
             LEFT JOIN InwardWeight iw ON b.inwardWeightId = iw.id
             LEFT JOIN UnloadingReport ur ON b.unloadingReportId = ur.id
             WHERE b.paymentCompletionTime BETWEEN :createdAtAfter AND :createdAtBefore
@@ -189,7 +183,6 @@ public interface InboundDetailsRepo extends JpaRepository<InboundDetails, Long> 
             @Param("millIds") String millIds
     );
 
-
     @Query(
             value = "SELECT * FROM inbound_details b " +
                     "WHERE b.sauda_status IN :saudaStatuses " +
@@ -261,7 +254,7 @@ public interface InboundDetailsRepo extends JpaRepository<InboundDetails, Long> 
             @Param("fromDate") LocalDateTime fromDate,
             @Param("toDate") LocalDateTime toDate,
             @Param("millIds") String millIds);
-    
+
     @Query(value = """
             SELECT * FROM inbound_details b
             WHERE b.id = (
@@ -324,10 +317,10 @@ public interface InboundDetailsRepo extends JpaRepository<InboundDetails, Long> 
     /**
      * Find the InboundDetails record that holds the highest (latest) invoice number
      * within the given financial-year window.
-     *
+     * <p>
      * The invoice numbers follow the fixed-width format SAP/NW/PA{YY}/{NNNN}, so a
      * plain DESC sort on the varchar column correctly returns the highest sequence.
-     *
+     * <p>
      * Uses payment_completion_time so that payments are always attributed to the
      * correct financial year regardless of when the gate-pass was created.
      */
@@ -369,4 +362,15 @@ public interface InboundDetailsRepo extends JpaRepository<InboundDetails, Long> 
             group by b.saudaId
             """)
     List<SaudaDeliveredWeightInfo> sumDeliveredWeightBySaudaIds(@Param("saudaIds") List<Long> saudaIds);
+
+    interface SaudaDeliveredWeightInfo {
+        Long getSaudaId();
+
+        BigDecimal getDeliveredWeight();
+    }
+
+    @Modifying
+    @Transactional
+    @Query(value = "UPDATE inbound_details SET hidden = :hidden WHERE sauda_id = :saudaId", nativeQuery = true)
+    void setHiddenBySaudaId(@Param("saudaId") Long saudaId, @Param("hidden") boolean hidden);
 }

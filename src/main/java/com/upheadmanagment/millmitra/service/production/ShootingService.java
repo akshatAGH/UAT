@@ -1,5 +1,5 @@
 /*
- * Copyright (c) Uphead Management 2025.  All rights reserved.
+ * Copyright (c) Uphead Management 2026.  All rights reserved.
  * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
  * including photocopying, recording, or other electronic or mechanical methods.
  */
@@ -36,11 +36,13 @@ import org.springframework.util.StringUtils;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.util.*;
 import java.util.stream.Collectors;
 
 @Service
 public class ShootingService extends BaseService {
+    private static final String FEATURE_SHIFT_WISE_REPORT = "feature.shooting.shift_wise_shooting_report.enabled";
     @Autowired
     private ShootingRepo shootingRepo;
     @Autowired
@@ -59,8 +61,6 @@ public class ShootingService extends BaseService {
     private MassagesUtil massagesUtil;
     @Autowired
     private FeatureSource featureSource;
-
-    private static final String FEATURE_SHIFT_WISE_REPORT = "feature.shooting.shift_wise_report.enabled";
 
     /**
      * getShootingReport - Fetches shooting reports within a specified date range.
@@ -120,12 +120,12 @@ public class ShootingService extends BaseService {
      * When the feature is disabled only a single whole-day report exists and the response is a
      * single {@code ShootingDTO} (or {@code null} if none found).
      *
-     * @param fromDate            The start of the date range.
-     * @param toDate              The end of the date range.
-     * @param cron                Whether called from a cron job.
-     * @param userIDS             Optional list of user / mill IDs to filter.
-     * @param requestedShiftId    Optional shift ID filter.
-     * @param requestedShiftName  Optional shift name filter.
+     * @param fromDate           The start of the date range.
+     * @param toDate             The end of the date range.
+     * @param cron               Whether called from a cron job.
+     * @param userIDS            Optional list of user / mill IDs to filter.
+     * @param requestedShiftId   Optional shift ID filter.
+     * @param requestedShiftName Optional shift name filter.
      * @return {@code List<ShootingDTO>} when feature is ON; {@code ShootingDTO} (or {@code null}) when feature is OFF.
      */
     @SneakyThrows
@@ -150,15 +150,21 @@ public class ShootingService extends BaseService {
     public ShootingDTO createShootingInfo(ShootingDTO shootingDTO) throws InvalidArgumentException, JsonProcessingException {
         String millJson = objectMapper.writeValueAsString(Objects.requireNonNullElse(userAuthProvider.getUserDetails().getMills(), List.of()));
 
-        String shiftId = getShiftIdFromTime(LocalDateTime.now());
+        String shiftId;
         if (featureSource.isEnabled(FEATURE_SHIFT_WISE_REPORT) && StringUtils.hasLength(shootingDTO.getShiftId())) {
+            // Feature ON + client provided shiftId → validate it exists
             shiftId = shootingDTO.getShiftId().trim();
-        }
-        if (StringUtils.hasLength(shiftId)) {
             shiftIdLogRepo.findByShiftIdAndDeletedFalse(shiftId)
                     .orElseThrow(() -> new InvalidArgumentException(massagesUtil.languageProcess("global.shift.not.found", null)));
-            shootingDTO.setShiftId(shiftId);
+        } else {
+            // Feature OFF or no shiftId provided → resolve/create ShiftIdLog for current time.
+            // This mirrors ProductionService.getShiftId() so both use the exact same ShiftIdLog,
+            // preventing the mismatch that occurred when createShootingInfo() returned null and
+            // the production-report endpoint then created a fresh ShiftIdLog with a different UUID.
+            ShiftIdLog resolvedLog = findOrCreateCurrentShiftIdLog(LocalDateTime.now());
+            shiftId = resolvedLog.getShiftId();
         }
+        shootingDTO.setShiftId(shiftId);
 
         // When feature is disabled, shift must always be null (whole-day single report)
         if (!featureSource.isEnabled(FEATURE_SHIFT_WISE_REPORT)) {
@@ -177,10 +183,23 @@ public class ShootingService extends BaseService {
                 .map(e -> e.getKey().multiply(e.getValue()))
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
 
-        Shooting shooting = getShooting(shootingDTO, millIdToConsumption, bagDetailsMap);
+        if (shootingDTO.getId() != null) {
+            Shooting existing = shootingRepo.findById(shootingDTO.getId()).orElse(null);
+            if (existing == null || existing.isDeleted()) {
+                throw new InvalidArgumentException(massagesUtil.languageProcess("global.shooting.report.not.found", null));
+            }
+            mapToExistingShooting(existing, shootingDTO, millIdToConsumption, bagDetailsMap);
+            return this.mapFromShootingReport(shootingRepo.save(existing));
+        }
 
-        if (shootingRepo.existsByShiftIdAndAssociatedMillIds(shooting.getShiftId(), millJson))
-            throw new InvalidArgumentException(massagesUtil.languageProcess("global.shooting.report.exists", null));
+        Optional<Shooting> existingByScope = shootingRepo.findByShiftIdAndAssociatedMillIds(shootingDTO.getShiftId(), millJson);
+        if (existingByScope.isPresent()) {
+            Shooting shooting = existingByScope.get();
+            mapToExistingShooting(shooting, shootingDTO, millIdToConsumption, bagDetailsMap);
+            return this.mapFromShootingReport(shootingRepo.save(shooting));
+        }
+
+        Shooting shooting = getShooting(shootingDTO, millIdToConsumption, bagDetailsMap);
 
         WheatStockEntity wheatStockEntity = wheatStockRepo.findByCreatedAtBetween(LocalDateTime.now().withHour(0).withMinute(0).withSecond(0), LocalDateTime.now())
                 .orElse(WheatStockEntity.builder()
@@ -195,6 +214,22 @@ public class ShootingService extends BaseService {
         shooting = shootingRepo.save(shooting);
 
         return this.mapFromShootingReport(shooting);
+    }
+
+    private void mapToExistingShooting(Shooting shooting, ShootingDTO shootingDTO,
+                                       Map<Long, BigDecimal> millIdToConsumption,
+                                       Map<BigDecimal, BigDecimal> bagDetailsMap) {
+        shooting.setMillBagsQuantity(millIdToConsumption);
+        shooting.setWholeMeal(shootingDTO.getWholeMeal());
+        shooting.setCleaning(shootingDTO.getCleaning());
+        shooting.setShiftId(shootingDTO.getShiftId());
+        shooting.setShift(shootingDTO.getShift());
+        shooting.setLight(shootingDTO.getLight());
+        shooting.setPowerFactor(shootingDTO.getPowerFactor());
+        shooting.setShootingTime(shootingDTO.getShootingTime());
+        shooting.setDryWheatMoisture(shootingDTO.getDryWheatMoisture());
+        shooting.setWheatMoisture(shootingDTO.getWheatMoisture());
+        shooting.setBagDetails(bagDetailsMap);
     }
 
     /**
@@ -283,19 +318,65 @@ public class ShootingService extends BaseService {
     }
 
     /**
-     * getShiftIdFromTime - Retrieves the shift ID based on the provided time.
-     * Determines the shift ID for the given time using shift properties and logs.
+     * findOrCreateCurrentShiftIdLog - Finds or creates the ShiftIdLog that covers the given time.
+     * <p>
+     * This replicates the logic in {@code ProductionService.getShiftId()} so that the shooting
+     * record is always associated with the exact same ShiftIdLog UUID that the production-report
+     * endpoint will use, even when the ShiftIdLog has not been created yet.
      *
-     * @param localDateTime The time for which the shift ID is to be determined.
-     * @return String containing the shift ID, or null if not found.
+     * @param now The current date/time.
+     * @return The existing or newly-created ShiftIdLog.
      */
-    private String getShiftIdFromTime(LocalDateTime localDateTime) {
-        ShiftProperties shiftProperties = shiftPropertiesRepo.findByStatingShiftFalseAndDeletedFalse().orElse(null);
-        if (shiftProperties == null) {
-            return null;
+    private ShiftIdLog findOrCreateCurrentShiftIdLog(LocalDateTime now) {
+        return shiftIdLogRepo.findShiftLogByTime(now).orElseGet(() -> {
+            LocalDateTime startTime = computeProductionDayStart(now);
+            LocalDateTime endTime = computeProductionDayEnd(now).minusSeconds(1);
+            return shiftIdLogRepo.save(ShiftIdLog.builder()
+                    .startTime(startTime)
+                    .endTime(endTime)
+                    .build());
+        });
+    }
+
+    /**
+     * Computes the start time of the production day that contains {@code requestTime}.
+     * The production day starts at the starting shift's {@code fromHour}.
+     */
+    private LocalDateTime computeProductionDayStart(LocalDateTime requestTime) {
+        ShiftProperties starting = shiftPropertiesRepo.findByStatingShiftTrueAndDeletedFalse().orElse(null);
+        if (starting == null) return requestTime.toLocalDate().atStartOfDay();
+        LocalDateTime shiftStart = requestTime.toLocalDate().atTime(starting.getFromHour());
+        // If the request time is before today's shift start, the production day started yesterday
+        return requestTime.isBefore(shiftStart) ? shiftStart.minusDays(1) : shiftStart;
+    }
+
+    /**
+     * Computes the end time of the production day that contains {@code requestTime}.
+     * The production day ends at the non-starting shift's {@code toHour} on the appropriate date.
+     */
+    private LocalDateTime computeProductionDayEnd(LocalDateTime requestTime) {
+        ShiftProperties starting = shiftPropertiesRepo.findByStatingShiftTrueAndDeletedFalse().orElse(null);
+        ShiftProperties ending = shiftPropertiesRepo.findByStatingShiftFalseAndDeletedFalse().orElse(null);
+        if (starting == null || ending == null) {
+            return requestTime.toLocalDate().atTime(23, 59, 59).plusSeconds(1); // fallback: end of day
         }
-        localDateTime = localDateTime.toLocalDate().atTime(shiftProperties.getFromHour()).minusSeconds(1);
-        return shiftIdLogRepo.findShiftLogByTime(localDateTime).map(ShiftIdLog::getShiftId).orElse(null);
+        long startingHours = shiftDurationHours(starting.getFromHour(), starting.getToHour());
+        long endingHours = shiftDurationHours(ending.getFromHour(), ending.getToHour());
+        LocalDateTime prodDayStart = computeProductionDayStart(requestTime);
+        // Advance by the total combined shift duration, then snap to the ending shift's toHour
+        return prodDayStart.plusHours(startingHours + endingHours)
+                .toLocalDate()
+                .atTime(ending.getToHour());
+    }
+
+    /**
+     * Returns the absolute duration in whole hours between two {@link LocalTime} values.
+     * Handles overnight shifts (where {@code from} > {@code to}) by adding 24 h.
+     */
+    private long shiftDurationHours(LocalTime from, LocalTime to) {
+        long seconds = java.time.Duration.between(from, to).getSeconds();
+        if (seconds <= 0) seconds += 24L * 3600; // overnight shift
+        return seconds / 3600;
     }
 
     private Shift parseShift(String shiftName) {
