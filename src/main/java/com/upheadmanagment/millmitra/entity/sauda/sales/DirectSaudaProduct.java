@@ -33,6 +33,7 @@ public class DirectSaudaProduct extends BaseEntity {
     private PurchaseOrderInformation purchaseOrderInformationId;
 
     private Long productId;
+    private Long outsourceMainProductId;
     private BigDecimal productQuantityPerQuintal;
     private BigDecimal productQuantityPerBag;
     private BigDecimal freightAmount;

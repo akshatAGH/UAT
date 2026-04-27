@@ -8,6 +8,7 @@ package com.upheadmanagment.millmitra.repository.inward;
 
 import com.upheadmanagment.millmitra.entity.inward.qc.QualityCheckReport;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
@@ -44,4 +45,9 @@ public interface QualityCheckReportRepo extends JpaRepository<QualityCheckReport
     );
 
     List<QualityCheckReport> findByShipmentIdAndDeletedFalse(Long shipmentId);
+
+    @Modifying
+    @jakarta.transaction.Transactional
+    @Query(value = "UPDATE `quality-check-report` SET hidden = :hidden WHERE sauda_id = :saudaId", nativeQuery = true)
+    void setHiddenBySaudaId(@Param("saudaId") Long saudaId, @Param("hidden") boolean hidden);
 }

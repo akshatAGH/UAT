@@ -6,13 +6,17 @@
 
 package com.upheadmanagment.millmitra.dto.request_response.inward.qc;
 
+import com.fasterxml.jackson.annotation.JsonAnyGetter;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.databind.annotation.JsonSerialize;
 import com.upheadmanagment.millmitra.dto.request_response.BaseDTO;
+import com.upheadmanagment.millmitra.enums.production.Shift;
 import com.upheadmanagment.millmitra.serializer.BigDecimalToIntegerSerializer;
 import lombok.*;
 
 import java.math.BigDecimal;
+import java.util.Map;
 
 import static com.fasterxml.jackson.annotation.JsonInclude.Include.ALWAYS;
 
@@ -28,8 +32,6 @@ public class QualityCheckReportDTO extends BaseDTO {
     private Long batchNumber;
     private Long elementId;
     private boolean claim;
-    //    @JsonInclude(value = JsonInclude.Include.NON_NULL)
-//    private List<QCAmount> suggestedAmounts;
     @JsonSerialize(using = BigDecimalToIntegerSerializer.class)
     private BigDecimal claimAmount;
 
@@ -51,10 +53,30 @@ public class QualityCheckReportDTO extends BaseDTO {
 
     private Long purchaseOrderId;
     private Long referenceId;
+    private Long productBagMappingId;
+    private String shiftId;
+    private Shift shift;
 
     private String sedimentationValue;
     private String sedimentationValueLimit;
 
     @JsonInclude(value = JsonInclude.Include.NON_NULL)
     private String status;
+
+    /**
+     * Dynamic QC field values keyed by {@code QualityCardView.viewElement}.
+     * Populated when {@code feature.purchase_qc.dynamic_value.enabled} is true.
+     * Serialised as flat top-level JSON properties (same level as moisture, gluten …).
+     */
+    @JsonIgnore
+    private Map<String, String> dynamicValues;
+
+    /**
+     * @return dynamic QC values as flat top-level JSON properties.
+     */
+    @JsonAnyGetter
+    @JsonInclude(value = JsonInclude.Include.NON_EMPTY)
+    public Map<String, String> getDynamicValuesFlat() {
+        return dynamicValues;
+    }
 }

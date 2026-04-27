@@ -17,13 +17,18 @@ import com.upheadmanagment.millmitra.dto.request_response.setting.production.Tim
 import com.upheadmanagment.millmitra.entity.production.Adjustment;
 import com.upheadmanagment.millmitra.entity.settings.ProductBagMapping;
 import com.upheadmanagment.millmitra.entity.settings.production.ProductionLine;
+import com.upheadmanagment.millmitra.entity.settings.production.ShiftIdLog;
+import com.upheadmanagment.millmitra.entity.settings.production.ShiftProperties;
 import com.upheadmanagment.millmitra.entity.settings.production.TimeFormat;
+import com.upheadmanagment.millmitra.enums.production.Shift;
 import com.upheadmanagment.millmitra.repository.production.*;
+import com.upheadmanagment.millmitra.repository.setting.ShiftPropertiesRepo;
 import com.upheadmanagment.millmitra.security.auth.UserAuthProvider;
 import com.upheadmanagment.millmitra.service.production.qc.ProductionQualityCheckService;
 import com.upheadmanagment.millmitra.utils.LanguageDetect;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import com.upheadmanagment.millmitra.utils.sauda.sales.ProductHelper;
+import com.upheadmanagment.millmitra.utils.sauda.sales.SalesSaudaHelper;
 import lombok.SneakyThrows;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -34,6 +39,7 @@ import org.springframework.util.StringUtils;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
 import java.util.stream.Collectors;
@@ -59,7 +65,7 @@ public class ProductionReportHelper {
     public static final String TYPE_KGS = "kgs";
     public static final String TYPE_PERCENTAGE = "PERCENTAGE";
 
-    private static final String FEATURE_SHIFT_WISE_REPORT = "feature.shooting.shift_wise_report.enabled";
+    private static final String FEATURE_SHIFT_WISE_REPORT = "feature.shooting.shift_wise_shooting_report.enabled";
 
     @Autowired
     private ProductionLineRepo productionLineRepo;
@@ -74,6 +80,9 @@ public class ProductionReportHelper {
     private ProductHelper productHelper;
 
     @Autowired
+    private SalesSaudaHelper salesSaudaHelper;
+
+    @Autowired
     private AdjustmentRepo adjustmentRepo;
     @Autowired
     private ShootingRepo shootingRepo;
@@ -83,6 +92,10 @@ public class ProductionReportHelper {
     private FeatureSource featureSource;
     @Autowired
     private ReprocessingRepo reprocessingRepo;
+    @Autowired
+    private ShiftIdLogRepo shiftIdLogRepo;
+    @Autowired
+    private ShiftPropertiesRepo shiftPropertiesRepo;
     @Autowired
     private ProductionQualityCheckService productionQualityCheckService;
     @Autowired
@@ -237,22 +250,25 @@ public class ProductionReportHelper {
     }
 
     /**
-     * Calculates value based on type (kgs, percentage, or quantity)
+     * Calculates value based on type (kgs, percentage, or quantity).
+     * KG weight is derived via {@link SalesSaudaHelper#getWeightInKg} so that
+     * {@code noPerUnit} (packets-per-bag) is included in the calculation.
      *
-     * @param type        The type of calculation (kgs, PERCENTAGE, or other)
-     * @param quantity    The quantity value
-     * @param bagWeight   The bag weight
-     * @param totalAmount The total amount for percentage calculation
+     * @param type              The type of calculation (kgs, PERCENTAGE, or other)
+     * @param quantity          The quantity value (in bags)
+     * @param productBagMapping The product bag mapping (supplies bagWeight + noPerUnit)
+     * @param totalAmount       The total amount (in KG) for percentage calculation
      * @return Calculated BigDecimal value
      */
-    public BigDecimal calculateValueByType(String type, BigDecimal quantity, Double bagWeight, BigDecimal totalAmount) {
+    public BigDecimal calculateValueByType(String type, BigDecimal quantity, ProductBagMapping productBagMapping, BigDecimal totalAmount) {
+        BigDecimal bw = productBagMapping.getBagWeight() != null ? BigDecimal.valueOf(productBagMapping.getBagWeight()) : null;
         if (type.equalsIgnoreCase(TYPE_KGS)) {
-            return quantity.multiply(BigDecimal.valueOf(bagWeight));
+            return salesSaudaHelper.getWeightInKg(quantity, bw, productBagMapping.getNoPerUnit());
         } else if (type.equalsIgnoreCase(TYPE_PERCENTAGE)) {
             if (totalAmount.compareTo(BigDecimal.ZERO) == 0) {
                 return BigDecimal.ZERO;
             }
-            return quantity.multiply(BigDecimal.valueOf(bagWeight))
+            return salesSaudaHelper.getWeightInKg(quantity, bw, productBagMapping.getNoPerUnit())
                     .divide(totalAmount, 3, RoundingMode.DOWN)
                     .multiply(BigDecimal.valueOf(100));
         }
@@ -260,22 +276,25 @@ public class ProductionReportHelper {
     }
 
     /**
-     * Calculates adjustment value based on type
+     * Calculates adjustment value based on type.
+     * KG weight is derived via {@link SalesSaudaHelper#getWeightInKg} so that
+     * {@code noPerUnit} (packets-per-bag) is included in the calculation.
      *
-     * @param type            The type of calculation
-     * @param quantity        The quantity value
-     * @param bagWeight       The bag weight
-     * @param totalAdjustment The total adjustment for percentage calculation
+     * @param type              The type of calculation
+     * @param quantity          The quantity value (in bags)
+     * @param productBagMapping The product bag mapping (supplies bagWeight + noPerUnit)
+     * @param totalAdjustment   The total adjustment (in KG) for percentage calculation
      * @return Calculated BigDecimal value
      */
-    public BigDecimal calculateAdjustmentValue(String type, BigDecimal quantity, Double bagWeight, BigDecimal totalAdjustment) {
+    public BigDecimal calculateAdjustmentValue(String type, BigDecimal quantity, ProductBagMapping productBagMapping, BigDecimal totalAdjustment) {
+        BigDecimal bw = productBagMapping.getBagWeight() != null ? BigDecimal.valueOf(productBagMapping.getBagWeight()) : null;
         if (type.equalsIgnoreCase(TYPE_KGS)) {
-            return quantity.multiply(BigDecimal.valueOf(bagWeight));
+            return salesSaudaHelper.getWeightInKg(quantity, bw, productBagMapping.getNoPerUnit());
         } else if (type.equalsIgnoreCase(TYPE_PERCENTAGE)) {
             if (totalAdjustment.compareTo(BigDecimal.ZERO) == 0) {
                 return quantity;
             }
-            return quantity.multiply(BigDecimal.valueOf(bagWeight))
+            return salesSaudaHelper.getWeightInKg(quantity, bw, productBagMapping.getNoPerUnit())
                     .divide(totalAdjustment, 3, RoundingMode.DOWN)
                     .multiply(BigDecimal.valueOf(100));
         }
@@ -296,14 +315,15 @@ public class ProductionReportHelper {
         if (quantity == null) {
             return DEFAULT_VALUE;
         }
+        BigDecimal bw = productBagMapping.getBagWeight() != null ? BigDecimal.valueOf(productBagMapping.getBagWeight()) : null;
         if (type.equalsIgnoreCase(TYPE_KGS)) {
-            return String.valueOf(quantity.multiply(BigDecimal.valueOf(productBagMapping.getBagWeight())));
+            return String.valueOf(salesSaudaHelper.getWeightInKg(quantity, bw, productBagMapping.getNoPerUnit()));
         } else if (type.equalsIgnoreCase(TYPE_PERCENTAGE)) {
             BigDecimal totalAmount = totalAmountSupplier.get();
             if (totalAmount.compareTo(BigDecimal.ZERO) == 0) {
                 return "0";
             }
-            return String.valueOf(quantity.multiply(BigDecimal.valueOf(productBagMapping.getBagWeight()))
+            return String.valueOf(salesSaudaHelper.getWeightInKg(quantity, bw, productBagMapping.getNoPerUnit())
                     .divide(totalAmount, 3, RoundingMode.DOWN)
                     .multiply(BigDecimal.valueOf(100)));
         }
@@ -324,16 +344,17 @@ public class ProductionReportHelper {
         if (quantity == null) {
             return DEFAULT_VALUE;
         }
+        BigDecimal bw = productBagMapping.getBagWeight() != null ? BigDecimal.valueOf(productBagMapping.getBagWeight()) : null;
         if (type.equalsIgnoreCase(TYPE_KGS)) {
             return String.valueOf(com.upheadmanagment.millmitra.serializer.BigDecimalFormat.format(
-                    quantity.multiply(BigDecimal.valueOf(productBagMapping.getBagWeight()))));
+                    salesSaudaHelper.getWeightInKg(quantity, bw, productBagMapping.getNoPerUnit())));
         } else if (type.equalsIgnoreCase(TYPE_PERCENTAGE)) {
             BigDecimal totalAmount = totalAmountSupplier.get();
             if (totalAmount.compareTo(BigDecimal.ZERO) == 0) {
                 return String.valueOf(com.upheadmanagment.millmitra.serializer.BigDecimalFormat.format(quantity));
             }
             return String.valueOf(com.upheadmanagment.millmitra.serializer.BigDecimalFormat.format(
-                    quantity.multiply(BigDecimal.valueOf(productBagMapping.getBagWeight()))
+                    salesSaudaHelper.getWeightInKg(quantity, bw, productBagMapping.getNoPerUnit())
                             .divide(totalAmount, 3, RoundingMode.DOWN)
                             .multiply(BigDecimal.valueOf(100))));
         }
@@ -369,7 +390,7 @@ public class ProductionReportHelper {
         return DateTimeFormatter.ofPattern(DISPLAY_FORMAT);
     }
 
-    // ==================== GLOBAL METHODS FOR EXTRA FIELDS (Shift Independent) ====================
+// ==================== GLOBAL METHODS FOR EXTRA FIELDS (Shift Independent) ====================
 
     /**
      * Builds adjustment footer rows for a shift.
@@ -391,7 +412,7 @@ public class ProductionReportHelper {
                         .findByShiftIdAndProductAndProductionLineAndDeletedFalse(shiftId, productBagMapping, productionLine)
                         .orElse(Adjustment.builder().quantity(BigDecimal.ZERO).build());
                 total.add(calculateAdjustmentValue(type, adjustment.getQuantity(),
-                        productBagMapping.getBagWeight(), totalAdjustment));
+                        productBagMapping, totalAdjustment));
             });
 
             adjustmentInfo.add(FooterInformation.builder()
@@ -417,8 +438,11 @@ public class ProductionReportHelper {
                 .map(ProductBagMapping::getId)
                 .collect(Collectors.toSet());
         BigDecimal totalAdjustment = adjustmentRepo.findAllByShiftIdAndDeletedFalse(shiftId).stream()
-                .filter(a -> productIds.contains(a.getProduct().getId()))
-                .map(Adjustment::getQuantity)
+                .filter(a -> a.getProduct() != null && productIds.contains(a.getProduct().getId()) && a.getQuantity() != null)
+                .map(a -> {
+                    BigDecimal bgBD = a.getProduct().getBagWeight() != null ? BigDecimal.valueOf(a.getProduct().getBagWeight()) : null;
+                    return salesSaudaHelper.getWeightInKg(a.getQuantity(), bgBD, a.getProduct().getNoPerUnit());
+                })
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
         return buildAdjustmentInformation(productBagMappings, productionLines, shiftId, type, totalAdjustment);
     }
@@ -450,19 +474,73 @@ public class ProductionReportHelper {
      * so that the {@code shootingReport} JSON key always carries an array on the client side.
      * When the feature is {@code false} the value is a single {@code ShootingDTO} or {@code null},
      * preserving the existing whole-day-report behaviour.
+     * <p>
+     * In both cases the DTO is enriched with {@code consumptionFrom}, {@code consumptionTo},
+     * and {@code shiftName} from the corresponding {@link ShiftIdLog} / {@link ShiftProperties}.
      */
     @SneakyThrows
     public Object getGlobalShootingReportWithMills(String shiftId, List<Long> millIds) {
         String millJson = objectMapper.writeValueAsString(Objects.requireNonNullElse(millIds, List.of()));
+
+        // Fetch the ShiftIdLog once so we can enrich consumptionFrom/To and shiftName
+        ShiftIdLog shiftIdLog = shiftIdLogRepo.findByShiftIdAndDeletedFalse(shiftId).orElse(null);
+        List<ShiftProperties> configuredShifts = featureSource.isEnabled(FEATURE_SHIFT_WISE_REPORT)
+                ? shiftPropertiesRepo.findAllByDeletedFalse()
+                : List.of();
+
         if (featureSource.isEnabled(FEATURE_SHIFT_WISE_REPORT)) {
             return shootingRepo.findAllByShiftIdAndAssociatedMillIds(shiftId, millJson)
                     .stream()
-                    .map(shootingService::mapFromShootingReport)
+                    .map(shooting -> enrichShootingDTO(shootingService.mapFromShootingReport(shooting), shiftIdLog, configuredShifts))
                     .collect(Collectors.toList());
         }
         return shootingRepo.findByShiftIdAndAssociatedMillIds(shiftId, millJson)
-                .map(shootingService::mapFromShootingReport)
+                .map(shooting -> enrichShootingDTO(shootingService.mapFromShootingReport(shooting), shiftIdLog, configuredShifts))
                 .orElse(null);
+    }
+
+    /**
+     * Enriches a {@link ShootingDTO} with consumption window and shift name derived from
+     * the {@link ShiftIdLog} and configured {@link ShiftProperties}.
+     */
+    private ShootingDTO enrichShootingDTO(ShootingDTO dto, ShiftIdLog shiftIdLog,
+                                          List<ShiftProperties> configuredShifts) {
+        if (shiftIdLog == null) return dto;
+        dto.setConsumptionFrom(shiftIdLog.getStartTime());
+        dto.setConsumptionTo(shiftIdLog.getEndTime());
+        if (!configuredShifts.isEmpty()) {
+            Shift mappedShift = resolveShiftFromShiftIdLog(shiftIdLog, configuredShifts);
+            dto.setShiftName(mappedShift != null ? mappedShift.name() : null);
+        }
+        return dto;
+    }
+
+    /**
+     * Resolves the {@link Shift} for a given {@link ShiftIdLog} by matching its start time
+     * against the configured shift windows.
+     */
+    private Shift resolveShiftFromShiftIdLog(ShiftIdLog shiftIdLog, List<ShiftProperties> configuredShifts) {
+        LocalDateTime startTime = shiftIdLog.getStartTime();
+        if (startTime == null) return null;
+        return configuredShifts.stream()
+                .filter(sp -> isTimeInShiftWindow(startTime.toLocalTime(), sp.getFromHour(), sp.getToHour()))
+                .map(ShiftProperties::getShift)
+                .findFirst()
+                .orElse(null);
+    }
+
+    /**
+     * Returns {@code true} when {@code reportTime} falls within the shift window
+     * [{@code fromHour}, {@code toHour}). Handles overnight (cross-midnight) shifts.
+     */
+    private boolean isTimeInShiftWindow(LocalTime reportTime, LocalTime fromHour, LocalTime toHour) {
+        if (reportTime == null || fromHour == null || toHour == null) return false;
+        if (fromHour.equals(toHour)) return true;
+        if (fromHour.isBefore(toHour)) {
+            return !reportTime.isBefore(fromHour) && reportTime.isBefore(toHour);
+        }
+        // Overnight shift: fromHour > toHour
+        return !reportTime.isBefore(fromHour) || reportTime.isBefore(toHour);
     }
 
     /**
@@ -475,10 +553,17 @@ public class ProductionReportHelper {
     }
 
     /**
-     * Gets global quality check information for a reference ID.
+     * Gets quality check information for a shift/reference scoped to current header products.
+     *
+     * This enables product-wise QC cards in production tables while preserving old behavior
+     * through feature gating inside ProductionQualityCheckService.
      */
-    public List<ElementTemplateDTO> getGlobalQualityCheckInformation(Long referenceId) {
-        return productionQualityCheckService.getQCReportByReferenceId(referenceId);
+    public List<ElementTemplateDTO> getGlobalQualityCheckInformation(Long referenceId, String shiftId,
+                                                                     List<ProductBagMapping> productBagMappings) {
+        List<Long> productBagMappingIds = productBagMappings.stream()
+                .map(ProductBagMapping::getId)
+                .toList();
+        return productionQualityCheckService.getQCReportByReferenceId(referenceId, shiftId, productBagMappingIds);
     }
 
     /**
@@ -493,7 +578,7 @@ public class ProductionReportHelper {
         tableDTO.setAdjustmentRequest(getGlobalAdjustmentRequest(shiftId, localDateTime, productBagMappings));
         tableDTO.setShootingReport(getGlobalShootingReportWithMills(shiftId, millIds));
         tableDTO.setReprocessing(getGlobalReprocessing(shiftId));
-        tableDTO.setQualityCheckInformation(getGlobalQualityCheckInformation(referenceId));
+        tableDTO.setQualityCheckInformation(getGlobalQualityCheckInformation(referenceId, shiftId, productBagMappings));
     }
 
     /**
@@ -527,7 +612,10 @@ public class ProductionReportHelper {
         BigDecimal totalAdjustment = adjustmentRepo.findAllByShiftIdAndDeletedFalse(shiftId).stream()
                 .filter(a -> productIds.contains(a.getProduct().getId()))
                 .filter(a -> Objects.nonNull(a.getQuantity()))
-                .map(a -> a.getQuantity().multiply(BigDecimal.valueOf(a.getProduct().getBagWeight())))
+                .map(a -> {
+                    BigDecimal bgBD = a.getProduct().getBagWeight() != null ? BigDecimal.valueOf(a.getProduct().getBagWeight()) : null;
+                    return salesSaudaHelper.getWeightInKg(a.getQuantity(), bgBD, a.getProduct().getNoPerUnit());
+                })
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
 
         ShiftReportDTO adjustmentBodyRow = new ShiftReportDTO();
@@ -541,7 +629,7 @@ public class ProductionReportHelper {
                         .findByShiftIdAndProductAndProductionLineAndDeletedFalse(shiftId, productBagMapping, productionLine)
                         .orElse(Adjustment.builder().quantity(BigDecimal.ZERO).build());
                 adjustmentInfo.add(String.valueOf(calculateAdjustmentValue(
-                        type, adjustment.getQuantity(), productBagMapping.getBagWeight(), totalAdjustment)));
+                        type, adjustment.getQuantity(), productBagMapping, totalAdjustment)));
             });
             productDetails.add(ProductDetailsDTO.builder()
                     .products(useLocalizedWeight

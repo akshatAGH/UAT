@@ -10,6 +10,7 @@ import java.math.BigDecimal;
 
 public record DirectProductRequest(
         Long id,
+        Long outsourceMainProductId,
         BigDecimal quantityPerUnit,
         BigDecimal quantityPerBag,
         BigDecimal productUnitPrice,

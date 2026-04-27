@@ -68,7 +68,12 @@ public class InventoryActionController {
     public ResponseEntity<Object> inventoryConsumptionRequest(@RequestBody InventoryRequestBody requestBody) {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
-        response.setData(inventoryActionService.inventoryConsumptionRequest(requestBody.inventoryRequestDTO(), requestBody.purpose(), requestBody.employeeName(), requestBody.department()));
+        response.setData(inventoryActionService.inventoryConsumptionRequest(
+                requestBody.inventoryRequestDTO(),
+                requestBody.purpose(),
+                requestBody.employeeName(),
+                requestBody.department()
+        ));
         response.setMessage(massagesUtil.languageProcess(successMessage, null));
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
