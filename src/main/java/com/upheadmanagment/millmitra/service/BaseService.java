@@ -1407,8 +1407,8 @@ public class BaseService {
                         } else {
                             dynamicValues.put(key, null);
                         }
-                        // limit — always include the configured limit for the key
-                        dynamicValues.put(key + "Limit", collectLimit(key));
+                        // limit — only include when the value exceeds the configured margin (mirrors static field behaviour)
+                        dynamicValues.put(key + "Limit", dynField != null ? computeDynamicLimit(key, dynField.getValue()) : null);
                     }
                     response.setDynamicValues(dynamicValues);
                 }

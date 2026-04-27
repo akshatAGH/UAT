@@ -27,6 +27,8 @@ import java.util.List;
 @Entity
 @Table(name = "purchase_order", indexes = {
         @Index(name = "idx_po_invoice_number", columnList = "invoiceNumber", unique = true),
+        @Index(name = "idx_po_po_number", columnList = "poNumber"),
+        @Index(name = "idx_po_po_date", columnList = "poDate"),
         @Index(name = "idx_po_requisition_id", columnList = "requisitionId"),
         @Index(name = "idx_po_supplier_id", columnList = "supplier_id"),
         @Index(name = "idx_po_order_date", columnList = "orderDate")
@@ -40,9 +42,15 @@ public class PurchaseOrder extends BaseEntity {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    /** Unique invoice / PO number */
+    /** Unique invoice / Bill number */
     @Column(nullable = false, unique = true)
     private String invoiceNumber;
+
+    /** Purchase Order number (e.g. PO-2526-001) */
+    private String poNumber;
+
+    /** Purchase Order date */
+    private LocalDate poDate;
 
     /** Back-reference to the requisition group this PO was raised from */
     private String requisitionId;
