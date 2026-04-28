@@ -79,7 +79,13 @@ public class PurchaseOrderDTO extends BaseDTO {
     /** Computed CGST amount (read-only) */
     private BigDecimal cgstAmount;
 
-    /** totalAmount + sgstAmount + cgstAmount (read-only) */
+    /** IGST % (e.g. 18 for 18%) — used for inter-state purchases instead of SGST+CGST */
+    private BigDecimal igstPercentage;
+
+    /** Computed IGST amount (read-only) */
+    private BigDecimal igstAmount;
+
+    /** totalAmount + sgstAmount + cgstAmount + igstAmount (read-only) */
     private BigDecimal totalWithGst;
 }
 

@@ -150,5 +150,25 @@ public class PurchaseOrderController implements BaseController {
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
         return ResponseEntity.ok(response);
     }
+
+    /**
+     * Returns one row per distinct inventory item showing the data from the
+     * <b>most recent</b> Purchase Order for that item.
+     *
+     * <p>Each row contains: inventoryId, inventoryName, stockKeepingUnit,
+     * lastPricePerUnit, quantity, quantityUnit, totalPrice, orderDate (date of purchase),
+     * and the supplier.</p>
+     *
+     * @return list grouped by inventory with latest purchase details
+     * @apiNote {@code GET /api/v1/mill-mitra/inventory/purchase-orders/report/stock}
+     */
+    @GetMapping("/report/stock")
+    public ResponseEntity<Object> getInventoryReport() {
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        response.setStatus(HttpStatus.OK.value());
+        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+        response.setData(purchaseOrderService.getPurchaseOrderInventoryReport());
+        return ResponseEntity.ok(response);
+    }
 }
 

@@ -66,8 +66,17 @@ public class WeightSyncService {
                 request.getTruckNumber(), request.getGrossWeight(),
                 request.getTareWeight(), request.getTimestamp());
 
+        boolean hasGross = request.getGrossWeight() != null
+                && request.getGrossWeight().compareTo(BigDecimal.ZERO) != 0;
         boolean hasTare = request.getTareWeight() != null
                 && request.getTareWeight().compareTo(BigDecimal.ZERO) != 0;
+
+        // Both gross and tare received together → store directly without merge lookup
+        if (hasGross && hasTare) {
+            log.info("Both gross and tare weights present in single payload for truck={}; inserting directly",
+                    request.getTruckNumber());
+            return insertNew(request);
+        }
 
         if (hasTare) {
             return handleTareWeight(request);

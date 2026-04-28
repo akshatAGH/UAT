@@ -89,7 +89,15 @@ public class PurchaseOrder extends BaseEntity {
     @Column(precision = 15, scale = 2)
     private BigDecimal cgstAmount;
 
-    /** totalAmount + sgstAmount + cgstAmount */
+    /** IGST percentage applied (e.g. 18 for 18%) — used for inter-state purchases instead of SGST+CGST */
+    @Column(precision = 5, scale = 2)
+    private BigDecimal igstPercentage;
+
+    /** Computed IGST amount = totalAmount * igstPercentage / 100 */
+    @Column(precision = 15, scale = 2)
+    private BigDecimal igstAmount;
+
+    /** totalAmount + sgstAmount + cgstAmount + igstAmount */
     @Column(precision = 15, scale = 2)
     private BigDecimal totalWithGst;
 

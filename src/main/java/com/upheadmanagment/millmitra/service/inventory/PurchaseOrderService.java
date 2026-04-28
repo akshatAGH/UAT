@@ -10,6 +10,7 @@ import com.upheadmanagment.millmitra.dto.helper.ContainWithPageInformation;
 import com.upheadmanagment.millmitra.dto.helper.Pagination;
 import com.upheadmanagment.millmitra.dto.request_response.inventory.InventorySupplierDTO;
 import com.upheadmanagment.millmitra.dto.request_response.inventory.PurchaseOrderDTO;
+import com.upheadmanagment.millmitra.dto.request_response.inventory.PurchaseOrderInventoryReportDTO;
 import com.upheadmanagment.millmitra.dto.request_response.inventory.PurchaseOrderItemDTO;
 import com.upheadmanagment.millmitra.entity.inventory.*;
 import com.upheadmanagment.millmitra.enums.inventory.InventoryEnums;
@@ -18,6 +19,7 @@ import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.repository.inventory.InventoryRepo;
 import com.upheadmanagment.millmitra.repository.inventory.InventoryRequestRepo;
 import com.upheadmanagment.millmitra.repository.inventory.InventorySupplierRepo;
+import com.upheadmanagment.millmitra.repository.inventory.PurchaseOrderItemRepo;
 import com.upheadmanagment.millmitra.repository.inventory.PurchaseOrderRepo;
 import com.upheadmanagment.millmitra.service.BaseService;
 import com.upheadmanagment.millmitra.utils.PartialUpdateUtil;
@@ -46,6 +48,8 @@ public class PurchaseOrderService extends BaseService {
     @Autowired
     private PurchaseOrderRepo purchaseOrderRepo;
 
+    @Autowired
+    private PurchaseOrderItemRepo purchaseOrderItemRepo;
 
     @Autowired
     private InventorySupplierRepo inventorySupplierRepo;
@@ -101,6 +105,7 @@ public class PurchaseOrderService extends BaseService {
                         ? dto.getStatus() : InventoryEnums.PurchaseOrderStatus.DRAFT)
                 .sgstPercentage(nullSafe(dto.getSgstPercentage()))
                 .cgstPercentage(nullSafe(dto.getCgstPercentage()))
+                .igstPercentage(nullSafe(dto.getIgstPercentage()))
                 .notes(dto.getNotes())
                 .items(new ArrayList<>())
                 .build();
@@ -216,6 +221,7 @@ public class PurchaseOrderService extends BaseService {
         PartialUpdateUtil.updateIfNotNull(dto.getNotes(), order::setNotes);
         PartialUpdateUtil.updateIfNotNull(dto.getSgstPercentage(), order::setSgstPercentage);
         PartialUpdateUtil.updateIfNotNull(dto.getCgstPercentage(), order::setCgstPercentage);
+        PartialUpdateUtil.updateIfNotNull(dto.getIgstPercentage(), order::setIgstPercentage);
 
         if (dto.getSupplierId() != null) {
             InventorySupplier supplier = inventorySupplierRepo
@@ -260,6 +266,57 @@ public class PurchaseOrderService extends BaseService {
     }
 
     // ────────────────────────────────────────────────────────────────────────
+    // Report
+    // ────────────────────────────────────────────────────────────────────────
+
+    /**
+     * Returns one entry per distinct inventory item showing the details from the
+     * <b>most recent</b> Purchase Order line for that item (latest {@code orderDate},
+     * tie-broken by highest item id).
+     *
+     * <p>Fields returned per row: inventoryId, inventoryName, stockKeepingUnit,
+     * lastPricePerUnit, quantity, quantityUnit, totalPrice, orderDate, supplier.</p>
+     *
+     * @return list of {@link PurchaseOrderInventoryReportDTO}, one per inventory item
+     * @apiNote {@code GET /api/v1/mill-mitra/inventory/purchase-orders/report/stock}
+     */
+    @Transactional(readOnly = true)
+    public List<PurchaseOrderInventoryReportDTO> getPurchaseOrderInventoryReport() {
+        log.info("Fetching purchase order inventory report (latest price per inventory)");
+
+        List<PurchaseOrderItem> latestItems = purchaseOrderItemRepo.findLatestItemPerInventory();
+
+        return latestItems.stream()
+                .map(item -> {
+                    PurchaseOrderInventoryReportDTO dto = new PurchaseOrderInventoryReportDTO();
+
+                    if (item.getInventory() != null) {
+                        dto.setInventoryId(item.getInventory().getId());
+                        dto.setInventoryName(item.getInventory().getName());
+                        dto.setStockKeepingUnit(item.getInventory().getStockKeepingUnit());
+                    }
+
+                    dto.setLastPricePerUnit(item.getPricePerUnit());
+                    dto.setQuantity(item.getQuantity());
+                    dto.setQuantityUnit(item.getQuantityUnit());
+                    dto.setTotalPrice(item.getTotalPrice());
+
+                    if (item.getPurchaseOrder() != null) {
+                        dto.setOrderDate(item.getPurchaseOrder().getOrderDate());
+
+                        if (item.getPurchaseOrder().getSupplier() != null) {
+                            dto.setSupplier(modelMapper.map(
+                                    item.getPurchaseOrder().getSupplier(),
+                                    InventorySupplierDTO.class));
+                        }
+                    }
+
+                    return dto;
+                })
+                .collect(Collectors.toList());
+    }
+
+    // ────────────────────────────────────────────────────────────────────────
     // Private helpers
     // ────────────────────────────────────────────────────────────────────────
 
@@ -301,15 +358,19 @@ public class PurchaseOrderService extends BaseService {
                 ? order.getTotalAmount() : BigDecimal.ZERO;
         BigDecimal sgstPct = nullSafe(order.getSgstPercentage());
         BigDecimal cgstPct = nullSafe(order.getCgstPercentage());
+        BigDecimal igstPct = nullSafe(order.getIgstPercentage());
 
         BigDecimal sgst = base.multiply(sgstPct)
                 .divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP);
         BigDecimal cgst = base.multiply(cgstPct)
                 .divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP);
+        BigDecimal igst = base.multiply(igstPct)
+                .divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP);
 
         order.setSgstAmount(sgst);
         order.setCgstAmount(cgst);
-        order.setTotalWithGst(base.add(sgst).add(cgst));
+        order.setIgstAmount(igst);
+        order.setTotalWithGst(base.add(sgst).add(cgst).add(igst));
     }
 
     private BigDecimal nullSafe(BigDecimal val) {
@@ -337,8 +398,10 @@ public class PurchaseOrderService extends BaseService {
         dto.setTotalAmount(order.getTotalAmount());
         dto.setSgstPercentage(order.getSgstPercentage());
         dto.setCgstPercentage(order.getCgstPercentage());
+        dto.setIgstPercentage(order.getIgstPercentage());
         dto.setSgstAmount(order.getSgstAmount());
         dto.setCgstAmount(order.getCgstAmount());
+        dto.setIgstAmount(order.getIgstAmount());
         dto.setTotalWithGst(order.getTotalWithGst());
 
         if (order.getSupplier() != null) {
