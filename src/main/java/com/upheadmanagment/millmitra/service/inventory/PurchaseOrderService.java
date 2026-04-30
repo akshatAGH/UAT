@@ -271,22 +271,35 @@ public class PurchaseOrderService extends BaseService {
 
     /**
      * Returns one entry per distinct inventory item showing the details from the
-     * <b>most recent</b> Purchase Order line for that item (latest {@code orderDate},
-     * tie-broken by highest item id).
+     * <b>most recent</b> Purchase Order line for that item within the optional date range.
+     * Supports keyword search (inventory name / supplier name) and pagination.
      *
      * <p>Fields returned per row: inventoryId, inventoryName, stockKeepingUnit,
      * lastPricePerUnit, quantity, quantityUnit, totalPrice, orderDate, supplier.</p>
      *
-     * @return list of {@link PurchaseOrderInventoryReportDTO}, one per inventory item
+     * @param page      0-based page number (0 = first page); ignored when {@code size} = 0
+     * @param size      page size; 0 = return all results without pagination
+     * @param search    optional keyword (inventory name or supplier name)
+     * @param fromDate  optional range start (yyyy-MM-dd)
+     * @param toDate    optional range end (yyyy-MM-dd)
+     * @return list or paginated wrapper of {@link PurchaseOrderInventoryReportDTO}
      * @apiNote {@code GET /api/v1/mill-mitra/inventory/purchase-orders/report/stock}
      */
     @Transactional(readOnly = true)
-    public List<PurchaseOrderInventoryReportDTO> getPurchaseOrderInventoryReport() {
-        log.info("Fetching purchase order inventory report (latest price per inventory)");
+    public Object getPurchaseOrderInventoryReport(int page, int size,
+                                                   String search,
+                                                   String fromDate, String toDate) {
+        log.info("Fetching PO inventory report — page:{} size:{} search:{} from:{} to:{}",
+                page, size, search, fromDate, toDate);
 
-        List<PurchaseOrderItem> latestItems = purchaseOrderItemRepo.findLatestItemPerInventory();
+        LocalDate from   = StringUtils.hasText(fromDate) ? LocalDate.parse(fromDate) : null;
+        LocalDate to     = StringUtils.hasText(toDate)   ? LocalDate.parse(toDate)   : null;
+        String    keyword = StringUtils.hasText(search)  ? search                    : null;
 
-        return latestItems.stream()
+        List<PurchaseOrderItem> latestItems =
+                purchaseOrderItemRepo.findLatestItemPerInventoryFiltered(from, to, keyword);
+
+        List<PurchaseOrderInventoryReportDTO> mapped = latestItems.stream()
                 .map(item -> {
                     PurchaseOrderInventoryReportDTO dto = new PurchaseOrderInventoryReportDTO();
 
@@ -314,6 +327,19 @@ public class PurchaseOrderService extends BaseService {
                     return dto;
                 })
                 .collect(Collectors.toList());
+
+        if (size > 0) {
+            long total       = mapped.size();
+            int  totalPages  = (int) Math.ceil((double) total / size);
+            int  fromIndex   = Math.min(page * size, (int) total);
+            int  toIndex     = Math.min(fromIndex + size, (int) total);
+            List<PurchaseOrderInventoryReportDTO> pageContent = mapped.subList(fromIndex, toIndex);
+
+            return new ContainWithPageInformation(pageContent,
+                    new Pagination(page, total, totalPages));
+        }
+
+        return mapped;
     }
 
     // ────────────────────────────────────────────────────────────────────────
