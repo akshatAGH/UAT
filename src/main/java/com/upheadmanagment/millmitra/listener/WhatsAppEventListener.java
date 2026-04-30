@@ -7,12 +7,14 @@
 package com.upheadmanagment.millmitra.listener;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.upheadmanagment.millmitra.dto.request_response.botpe.BotPeRequireField;
 import com.upheadmanagment.millmitra.dto.request_response.setting.MillDTO;
 import com.upheadmanagment.millmitra.entity.auth.UserMill;
 import com.upheadmanagment.millmitra.entity.notification.SMSRecord;
 import com.upheadmanagment.millmitra.entity.sauda.purchase.BhaavBook;
 import com.upheadmanagment.millmitra.entity.sauda.purchase.SaudaBook;
 import com.upheadmanagment.millmitra.entity.settings.Mill;
+import com.upheadmanagment.millmitra.entity.settings.purchase.State;
 import com.upheadmanagment.millmitra.enums.purchase.SaudaTermEnums;
 import com.upheadmanagment.millmitra.event.purchase.*;
 import com.upheadmanagment.millmitra.repository.auth.UserMillRepo;
@@ -56,6 +58,13 @@ public class WhatsAppEventListener extends BaseService {
     private final String WHATSAPP_DIRECT_ACCEPT_URL = BOTPE_API_URL;
     private final String WHATSAPP_REJECT_URL = BOTPE_API_URL;
 
+    // ── Static requireField arrays sent with every Purchase Init / Nego call ──
+    private static final List<BotPeRequireField> PURCHASE_REQUIRE_FIELD = List.of(
+            new BotPeRequireField("truck",  1,    null, "no"),
+            new BotPeRequireField("quantiy", 1,   null, "mt"),
+            new BotPeRequireField("price",  null, null, "rs")
+    );
+
     @Autowired
     private BrokerRepo brokerRepo;
     @Autowired
@@ -86,19 +95,15 @@ public class WhatsAppEventListener extends BaseService {
     @Async
     @EventListener
     public void handleWhatsAppNetworkMessageEvent(WhatsAppNetworkMessageEvent event) {
-        // Outgoing payload – all original fields preserved + new BotPe integration fields
+        // Outgoing payload – BotPe Purchase Init format
         record WpRequestBody(
-                String id,
+                Long mobileNumber,
                 String event_type,
                 String source,
-                String name,
-                String phone,
-                String bhavId,
-                String bhaav,
-                String location,
-                String date,
-                String deliveryType,
-                String mill
+                String requirementId,
+                BigDecimal price,
+                String state,
+                List<BotPeRequireField> requireField
         ) {
         }
         SMSRecord smsRecord = smsRecordRepo.findByBhaavId(event.getBhaavBook().getId())
@@ -117,18 +122,15 @@ public class WhatsAppEventListener extends BaseService {
             BigDecimal price = event.getBhaavBook().getState().equals(broker.getAssociatedState()) ? event.getBhaavBook().getPrice() : event.getBhaavBook().getPriceBook().get(broker.getAssociatedState());
             smsRecord.setBrokerIds(updateList(smsRecord.getBrokerIds(), broker.getId()));
             String formattedPhone = broker.getWhatsappNumber().length() > 10 && broker.getWhatsappNumber().contains("91") ? broker.getWhatsappNumber() : "91" + broker.getWhatsappNumber();
+            String stateName = stateRepo.findById(broker.getAssociatedState()).orElseGet(() -> State.builder().build()).getStateName();
             HttpEntity<WpRequestBody> requestEntity = new HttpEntity<>(new WpRequestBody(
-                    requirementId,
+                    Long.parseLong(formattedPhone),
+                    "init",
                     "purchase",
-                    "millmitra",
-                    broker.getName(),
-                    formattedPhone,
                     requirementId,
-                    BigDecimalFormat.format(price),
-                    "",
-                    LocalDate.now().toString(),
-                    SaudaTermEnums.Freight.EX_WAREHOUSE.name(),
-                    StringUtils.hasLength(location) ? location : "--"
+                    price,
+                    stateName,
+                    PURCHASE_REQUIRE_FIELD
             ), headers);
             log.info("Initial WhatsApp API Request Body [URL: {}]: {}", BOTPE_API_URL, requestEntity.getBody());
             ResponseEntity<JsonNode> responseEntity = whatsAppTemplate.exchange(BOTPE_API_URL, HttpMethod.POST, requestEntity, JsonNode.class);
@@ -142,18 +144,15 @@ public class WhatsAppEventListener extends BaseService {
             BigDecimal price = event.getBhaavBook().getState().equals(party.getAssociatedState()) ? event.getBhaavBook().getPrice() : event.getBhaavBook().getPriceBook().get(party.getAssociatedState());
             smsRecord.setPartiesIds(updateList(smsRecord.getPartiesIds(), party.getId()));
             String formattedPhone = party.getWhatsappNumber().length() > 10 && party.getWhatsappNumber().contains("91") ? party.getWhatsappNumber() : "91" + party.getWhatsappNumber();
+            String stateName = stateRepo.findById(party.getAssociatedState()).orElseGet(() -> State.builder().build()).getStateName();
             HttpEntity<WpRequestBody> requestEntity = new HttpEntity<>(new WpRequestBody(
-                    requirementId,
+                    Long.parseLong(formattedPhone),
+                    "init",
                     "purchase",
-                    "millmitra",
-                    party.getName(),
-                    formattedPhone,
                     requirementId,
-                    BigDecimalFormat.format(price),
-                    "",
-                    LocalDate.now().toString(),
-                    SaudaTermEnums.Freight.EX_WAREHOUSE.name(),
-                    StringUtils.hasLength(location) ? location : "--"
+                    price,
+                    stateName,
+                    PURCHASE_REQUIRE_FIELD
             ), headers);
             log.info("Initial WhatsApp API Request Body [URL: {}]: {}", BOTPE_API_URL, requestEntity.getBody());
             ResponseEntity<JsonNode> responseEntity = whatsAppTemplate.exchange(BOTPE_API_URL, HttpMethod.POST, requestEntity, JsonNode.class);
@@ -179,22 +178,23 @@ public class WhatsAppEventListener extends BaseService {
 
         // All original fields preserved + new BotPe integration fields
         record WpRequestBody(
-                String id,
+                Long mobileNumber,
                 String event_type,
                 String source,
-                String name,
-                String phone,
-                String bhavId,
-                String millQuoteTruck,
-                String millQuotePrice,
-                String reason,
-                String count
+                String requirementId,
+                BigDecimal price,
+                int count,
+                String state,
+                List<BotPeRequireField> requireField
         ) {
         }
 
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_JSON);
         String requirementId = generateRequirementId(event.getBhaavResponse().getBhaavBookId(), event.getBhaavResponse().getCreatedAt());
+        BigDecimal effectivePrice = Objects.requireNonNullElse(event.getBhaavResponse().getOfficerNegotiatedPrice(),
+                Objects.requireNonNullElse(event.getBhaavResponse().getBrokerRequestPrice(),
+                        Objects.requireNonNullElse(event.getBhaavResponse().getPriceBookBasePrice(), BigDecimal.ZERO)));
         if (Objects.nonNull(event.getSendTo().brokerId()))
             brokerRepo.findById(event.getSendTo().brokerId()).ifPresent(broker -> {
                 if (isDemoWhatsappNumber(broker.getWhatsappNumber())) {
@@ -202,20 +202,16 @@ public class WhatsAppEventListener extends BaseService {
                     return;
                 }
                 String formattedPhone = broker.getWhatsappNumber().length() > 10 && broker.getWhatsappNumber().contains("91") ? broker.getWhatsappNumber() : "91" + broker.getWhatsappNumber();
+                String stateName = stateRepo.findById(broker.getAssociatedState()).orElseGet(() -> State.builder().build()).getStateName();
                 HttpEntity<WpRequestBody> requestEntity = new HttpEntity<>(new WpRequestBody(
-                        requirementId,
-                        "negotiation",
-                        "millmitra",
-                        broker.getName(),
-                        formattedPhone,
-                        requirementId,
-                        String.valueOf(event.getBhaavResponse().getOfficerNegotiatedTruck() == 0 ? event.getBhaavResponse().getBrokerRequestTruck() : event.getBhaavResponse().getOfficerNegotiatedTruck()),
-                        BigDecimalFormat.format(
-                                Objects.requireNonNullElse(event.getBhaavResponse().getOfficerNegotiatedPrice(),
-                                        Objects.requireNonNullElse(event.getBhaavResponse().getBrokerRequestPrice(),
-                                                Objects.requireNonNullElse(event.getBhaavResponse().getPriceBookBasePrice(), BigDecimal.ZERO)))),
+                        Long.parseLong(formattedPhone),
                         "nego",
-                        String.valueOf(event.getBhaavResponse().getNegotiationCount())
+                        "purchase",
+                        requirementId,
+                        effectivePrice,
+                        event.getBhaavResponse().getNegotiationCount(),
+                        stateName,
+                        PURCHASE_REQUIRE_FIELD
                 ), headers);
                 log.info("Negotiation WhatsApp API Request Body [URL: {}]: {}", BOTPE_API_URL, requestEntity.getBody());
                 ResponseEntity<JsonNode> responseEntity = whatsAppTemplate.exchange(BOTPE_API_URL, HttpMethod.POST, requestEntity, JsonNode.class);
@@ -228,20 +224,16 @@ public class WhatsAppEventListener extends BaseService {
                     return;
                 }
                 String formattedPhone = party.getWhatsappNumber().length() > 10 && party.getWhatsappNumber().contains("91") ? party.getWhatsappNumber() : "91" + party.getWhatsappNumber();
+                String stateName = stateRepo.findById(party.getAssociatedState()).orElseGet(() -> State.builder().build()).getStateName();
                 HttpEntity<WpRequestBody> requestEntity = new HttpEntity<>(new WpRequestBody(
-                        requirementId,
-                        "negotiation",
-                        "millmitra",
-                        party.getName(),
-                        formattedPhone,
-                        requirementId,
-                        String.valueOf(event.getBhaavResponse().getOfficerNegotiatedTruck() == 0 ? event.getBhaavResponse().getBrokerRequestTruck() : event.getBhaavResponse().getOfficerNegotiatedTruck()),
-                        BigDecimalFormat.format(
-                                Objects.requireNonNullElse(event.getBhaavResponse().getOfficerNegotiatedPrice(),
-                                        Objects.requireNonNullElse(event.getBhaavResponse().getBrokerRequestPrice(),
-                                                Objects.requireNonNullElse(event.getBhaavResponse().getPriceBookBasePrice(), BigDecimal.ZERO)))),
+                        Long.parseLong(formattedPhone),
                         "nego",
-                        String.valueOf(event.getBhaavResponse().getNegotiationCount())
+                        "purchase",
+                        requirementId,
+                        effectivePrice,
+                        event.getBhaavResponse().getNegotiationCount(),
+                        stateName,
+                        PURCHASE_REQUIRE_FIELD
                 ), headers);
                 log.info("Negotiation WhatsApp API Request Body [URL: {}]: {}", BOTPE_API_URL, requestEntity.getBody());
                 ResponseEntity<JsonNode> responseEntity = whatsAppTemplate.exchange(BOTPE_API_URL, HttpMethod.POST, requestEntity, JsonNode.class);

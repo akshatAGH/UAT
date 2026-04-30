@@ -27,5 +27,7 @@ public interface ProductionQualityCheckReportRepo extends JpaRepository<Producti
 
     List<ProductionQualityCheckReport> findAllByReferenceIdAndShiftIdAndProductBagMappingIdInAndDeletedFalse(Long referenceId, String shiftId, List<Long> productBagMappingIds);
 
+    List<ProductionQualityCheckReport> findAllByReferenceIdAndShiftIdAndProductBagMappingIdIsNullAndDeletedFalse(Long referenceId, String shiftId);
+
     Optional<ProductionQualityCheckReport> findByReferenceIdAndShiftIdAndProductBagMappingIdAndDeletedFalse(Long referenceId, String shiftId, Long productBagMappingId);
 }
