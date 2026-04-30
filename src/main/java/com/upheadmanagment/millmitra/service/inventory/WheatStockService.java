@@ -523,7 +523,7 @@ public class WheatStockService extends BaseService {
                     stockStatementDTO.get().setProductBagMapping(productBagMapping);
 
                     optional.ifPresent(stockStatement -> {
-                                if (stockStatement.getCreatedAt().toLocalDate() == finalRequestDate.toLocalDate()) {
+                                if (stockStatement.getCreatedAt().toLocalDate().equals(finalRequestDate.toLocalDate())) {
                                     stockStatementDTO.set(modelMapper.map(stockStatement, StockStatementDTO.class));
                                 } else {
                                     BigDecimal openingStock = Objects.requireNonNullElse(stockStatement.getOpening(), BigDecimal.ZERO)
