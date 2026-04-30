@@ -30,6 +30,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -301,6 +302,32 @@ public class ProductionController {
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
         response.setData(wheatStockService.getWheatStockSummery(requestDate, null));
+        return new ResponseEntity<>(response, HttpStatus.OK);
+    }
+
+    /**
+     * Retrieves an aggregated wheat stock summary for a date range.
+     * <p>
+     * wheatStock is aggregated: opening = closing just before fromDate;
+     * received/consumed/adjustment = sums across all daily records in range;
+     * productionConsumed = total from production tables in range;
+     * closing = opening + received − consumed − productionConsumed + adjustment.
+     * productStocks = latest stock per product as of toDate.
+     * reprocessing / hessianBag / hdpeBag = all records within the range.
+     *
+     * @param fromDate start date (inclusive, yyyy-MM-dd); defaults to today when omitted
+     * @param toDate   end date (inclusive, yyyy-MM-dd); defaults to fromDate when omitted
+     * @return ResponseEntity containing a GlobalResponse with the range wheat stock summary
+     * @apiNote {@code GET /api/v1/mill-mitra/production/get-wheat-stock-summary/range?fromDate=2026-04-01&toDate=2026-04-30}
+     */
+    @GetMapping("/get-wheat-stock-summary/range")
+    public ResponseEntity<Object> getWheatStockSummaryByRange(
+            @RequestParam(name = "fromDate", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fromDate,
+            @RequestParam(name = "toDate", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate toDate) throws JsonProcessingException {
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        response.setStatus(HttpStatus.OK.value());
+        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+        response.setData(wheatStockService.getWheatStockSummeryByDateRange(fromDate, toDate));
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 

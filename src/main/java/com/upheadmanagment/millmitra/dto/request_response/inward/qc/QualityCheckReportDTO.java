@@ -6,6 +6,7 @@
 
 package com.upheadmanagment.millmitra.dto.request_response.inward.qc;
 
+import com.fasterxml.jackson.annotation.JsonAlias;
 import com.fasterxml.jackson.annotation.JsonAnyGetter;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonInclude;
@@ -55,6 +56,7 @@ public class QualityCheckReportDTO extends BaseDTO {
     private Long referenceId;
     private Long productBagMappingId;
     private String shiftId;
+    @JsonAlias("shiftType")
     private Shift shift;
 
     private String sedimentationValue;
