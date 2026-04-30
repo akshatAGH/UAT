@@ -26,15 +26,18 @@ import java.util.Optional;
 /**
  * Service for handling weight sync data received from weighbridge machines.
  *
- * <p><b>Tare-weight merge logic:</b><br>
- * When the incoming payload carries a {@code tareWeight} (non-null / non-zero), the service
- * searches for an existing record that matches the same {@code truckNumber} and whose
- * {@code timestamp} falls on the same calendar day <em>or</em> the previous calendar day
- * relative to the incoming timestamp, and whose {@code tareWeight} is still null or zero.
- * If such a record is found, its tare weight is updated in place instead of inserting a
- * new row.  If no matching record exists, a new row is inserted normally.
- *
- * <p>Gross-weight pushes always create a new record.
+ * <p><b>Merge logic (bidirectional):</b><br>
+ * <ul>
+ *   <li><b>Gross first, tare second:</b> when a tare-weight payload arrives, the service searches
+ *       for an existing gross-weight record for the same truck within the same-or-previous calendar
+ *       day where {@code tareWeight} is still null/zero, and updates it in place.</li>
+ *   <li><b>Tare first, gross second:</b> when a gross-weight payload arrives, the service searches
+ *       for an existing tare-weight record for the same truck within the same-or-previous calendar
+ *       day where {@code grossWeight} is still null/zero, and updates it in place.</li>
+ *   <li><b>Both together:</b> if both weights are present in a single payload, a new row is inserted
+ *       directly without any merge lookup.</li>
+ *   <li><b>No matching record:</b> a new row is always inserted as a fallback.</li>
+ * </ul>
  *
  * @author SUNIT MAL
  * @since 11-03-26
@@ -66,20 +69,71 @@ public class WeightSyncService {
                 request.getTruckNumber(), request.getGrossWeight(),
                 request.getTareWeight(), request.getTimestamp());
 
+        boolean hasGross = request.getGrossWeight() != null
+                && request.getGrossWeight().compareTo(BigDecimal.ZERO) != 0;
         boolean hasTare = request.getTareWeight() != null
                 && request.getTareWeight().compareTo(BigDecimal.ZERO) != 0;
+
+        // Both gross and tare received together → store directly without merge lookup
+        if (hasGross && hasTare) {
+            log.info("Both gross and tare weights present in single payload for truck={}; inserting directly",
+                    request.getTruckNumber());
+            return insertNew(request);
+        }
 
         if (hasTare) {
             return handleTareWeight(request);
         }
 
-        // Gross-weight push (or payload with no tare) → always insert a new record
+        if (hasGross) {
+            // Gross-weight push → try to merge into an existing tare-only row first
+            return handleGrossWeight(request);
+        }
+
+        // Payload has neither weight (edge case) → insert as-is
         return insertNew(request);
     }
 
     // ------------------------------------------------------------------
     // private helpers
     // ------------------------------------------------------------------
+
+    /**
+     * Gross-weight path:
+     * Look for an existing tare-weight record for the same truck on the same day
+     * or 1 day prior where gross is still missing, then update it.
+     * Fall back to a new insert if nothing is found.
+     */
+    private WeightSync handleGrossWeight(WeightSyncRequest request) {
+        LocalDateTime incomingTs = request.getTimestamp();
+        LinkageIds linkageIds = resolveLinkageIds(request.getTruckNumber(), incomingTs);
+
+        // search window: start of previous day → end of current day
+        LocalDateTime windowStart = incomingTs.toLocalDate().minusDays(1).atStartOfDay();
+        LocalDateTime windowEnd   = incomingTs.toLocalDate().plusDays(1).atStartOfDay(); // exclusive upper bound
+
+        Optional<WeightSync> existing = weightSyncRepo.findPendingGrossRecord(
+                request.getTruckNumber(), windowStart, windowEnd);
+
+        if (existing.isPresent()) {
+            WeightSync record = existing.get();
+            log.info("Gross merge: updating existing WeightSync id={} (truck={}) with grossWeight={}",
+                    record.getId(), record.getTruckNumber(), request.getGrossWeight());
+            record.setGrossWeight(request.getGrossWeight());
+            if (record.getShipmentId() == null) {
+                record.setShipmentId(linkageIds.shipmentId());
+            }
+            if (record.getInwardId() == null) {
+                record.setInwardId(linkageIds.inwardId());
+            }
+            WeightSync saved = weightSyncRepo.save(record);
+            log.info("WeightSync id={} updated with gross weight", saved.getId());
+            return saved;
+        }
+
+        log.info("No pending tare-weight record found for truck={}; inserting new gross-only row", request.getTruckNumber());
+        return insertNew(request);
+    }
 
     /**
      * Tare-weight path:

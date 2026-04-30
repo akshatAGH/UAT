@@ -161,7 +161,10 @@ public class ProductionQualityCheckService {
         return reports.stream()
                 .map(report -> {
                     try {
-                        return formDataService.collectFormWithAnswer(report.getElementId(), report.getId());
+                        ElementTemplateDTO elementTemplateDTO = formDataService.collectFormWithAnswer(report.getElementId(), report.getId());
+                        elementTemplateDTO.setShiftId(shiftId);
+                        elementTemplateDTO.setShift(report.getShift());
+                        return elementTemplateDTO;
                     } catch (EntityNotFoundException e) {
                         log.error("Error fetching form for report id: {}", report.getId(), e);
                         return null;
@@ -176,7 +179,23 @@ public class ProductionQualityCheckService {
             return productionQualityCheckReportRepo.findAllByReferenceIdAndDeletedFalse(referenceId);
         }
         if (productBagMappingIds != null && !productBagMappingIds.isEmpty()) {
-            return productionQualityCheckReportRepo.findAllByReferenceIdAndShiftIdAndProductBagMappingIdInAndDeletedFalse(referenceId, shiftId.trim(), productBagMappingIds);
+            String trimmedShiftId = shiftId.trim();
+            List<ProductionQualityCheckReport> productScopedReports =
+                    productionQualityCheckReportRepo.findAllByReferenceIdAndShiftIdAndProductBagMappingIdInAndDeletedFalse(
+                            referenceId, trimmedShiftId, productBagMappingIds);
+            List<ProductionQualityCheckReport> legacyReports =
+                    productionQualityCheckReportRepo.findAllByReferenceIdAndShiftIdAndProductBagMappingIdIsNullAndDeletedFalse(
+                            referenceId, trimmedShiftId);
+            if (legacyReports.isEmpty()) {
+                return productScopedReports;
+            }
+            if (productScopedReports.isEmpty()) {
+                return legacyReports;
+            }
+            java.util.ArrayList<ProductionQualityCheckReport> mergedReports = new java.util.ArrayList<>(productScopedReports.size() + legacyReports.size());
+            mergedReports.addAll(productScopedReports);
+            mergedReports.addAll(legacyReports);
+            return mergedReports;
         }
         return productionQualityCheckReportRepo.findAllByReferenceIdAndShiftIdAndDeletedFalse(referenceId, shiftId.trim());
     }
