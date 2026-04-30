@@ -257,10 +257,11 @@ public class WheatStockService extends BaseService {
                 ? moistureEntry.getMoisturePercentage()
                 : BigDecimal.ZERO;
 
-        BigDecimal closingBeforeMoisture = openingStock
-                .add(received)
-                .subtract(totalConsumed)
-                .add(adjustment);
+//        BigDecimal closingBeforeMoisture = openingStock
+//                .add(received)
+//                .subtract(totalConsumed)
+//                .add(adjustment);
+        BigDecimal closingBeforeMoisture = totalConsumed;
 
         BigDecimal moistureDeductionKg = closingBeforeMoisture.compareTo(BigDecimal.ZERO) > 0
                 ? closingBeforeMoisture.multiply(moisturePercentage).divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP)
