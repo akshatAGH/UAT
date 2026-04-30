@@ -257,10 +257,11 @@ public class WheatStockService extends BaseService {
                 ? moistureEntry.getMoisturePercentage()
                 : BigDecimal.ZERO;
 
-        BigDecimal closingBeforeMoisture = openingStock
-                .add(received)
-                .subtract(totalConsumed)
-                .add(adjustment);
+//        BigDecimal closingBeforeMoisture = openingStock
+//                .add(received)
+//                .subtract(totalConsumed)
+//                .add(adjustment);
+        BigDecimal closingBeforeMoisture = totalConsumed;
 
         BigDecimal moistureDeductionKg = closingBeforeMoisture.compareTo(BigDecimal.ZERO) > 0
                 ? closingBeforeMoisture.multiply(moisturePercentage).divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP)
@@ -322,10 +323,40 @@ public class WheatStockService extends BaseService {
         }
         Long juteBag = collectAllJuteBag(unloadingReports);
         Long plasticBag = collectAllPlasticBag(unloadingReports);
+
+        WheatStockEntityDTO wheatStock = getWheatStock(requestDate, millIds);
+        List<StockStatementDTO> productStocks = getStockStatement(requestDate, millIds);
+        List<ReprocessingDTO> reprocessing = getReprocessing(requestDate, millIds);
+
+        if (!requestDate.toLocalDate().isEqual(LocalDate.now())) {
+            if (wheatStock != null) {
+                wheatStock.setOpening(wheatStock.getClosing());
+                wheatStock.setReceived(BigDecimal.ZERO);
+                wheatStock.setConsumed(BigDecimal.ZERO);
+                wheatStock.setAdjustment(BigDecimal.ZERO);
+                wheatStock.setProductionConsumed(BigDecimal.ZERO);
+                wheatStock.setTotal(BigDecimal.ZERO);
+                wheatStock.setClosing(BigDecimal.ZERO);
+            }
+            if (productStocks != null) {
+                productStocks.forEach(stock -> {
+                    stock.setOpening(stock.getClosing());
+                    stock.setProduction(BigDecimal.ZERO);
+                    stock.setRepackagingIn(BigDecimal.ZERO);
+                    stock.setDispatch(BigDecimal.ZERO);
+                    stock.setAdjustment(BigDecimal.ZERO);
+                    stock.setClosing(BigDecimal.ZERO);
+                });
+            }
+            juteBag = 0L;
+            plasticBag = 0L;
+            reprocessing = Collections.emptyList();
+        }
+
         return WheatStockSummeryDTO.builder()
-                .wheatStock(getWheatStock(requestDate, millIds))
-                .productStocks(getStockStatement(requestDate, millIds))
-                .reprocessing(getReprocessing(requestDate, millIds))
+                .wheatStock(wheatStock)
+                .productStocks(productStocks)
+                .reprocessing(reprocessing)
                 .hessianBag(juteBag)
                 .hdpeBag(plasticBag)
                 .build();
