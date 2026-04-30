@@ -50,7 +50,51 @@ public interface WeightSyncRepo extends JpaRepository<WeightSync, Long> {
             @Param("until") LocalDateTime until
     );
 
-    Optional<WeightSync> findByInwardIdAndDeletedFalse(Long id);
+    /**
+     * Finds the most recent tare-weight record for a truck where:
+     * <ul>
+     *   <li>truck number matches</li>
+     *   <li>timestamp is within the given window</li>
+     *   <li>gross weight is still null or zero (not yet filled)</li>
+     * </ul>
+     * Used to merge an incoming gross-weight push into an existing tare-weight row.
+     */
+    @Query("""
+            SELECT w FROM WeightSync w
+            WHERE w.truckNumber = :truckNumber
+              AND w.timestamp >= :from
+              AND w.timestamp < :until
+              AND (w.grossWeight IS NULL OR w.grossWeight = 0)
+              AND w.tareWeight IS NOT NULL
+            ORDER BY w.timestamp DESC
+            LIMIT 1
+            """)
+    Optional<WeightSync> findPendingGrossRecord(
+            @Param("truckNumber") String truckNumber,
+            @Param("from") LocalDateTime from,
+            @Param("until") LocalDateTime until
+    );
+
+    /**
+     * Finds the best WeightSync record for a given inwardId where deleted = false.
+     * <p>Priority rules (to handle cases where multiple rows share the same inwardId):
+     * <ol>
+     *   <li>Prefer the row that has <b>both</b> grossWeight and tareWeight present (non-null / non-zero).</li>
+     *   <li>Among ties, return the most recently created row.</li>
+     * </ol>
+     */
+    @Query("""
+            SELECT w FROM WeightSync w
+            WHERE w.inwardId = :inwardId
+              AND w.deleted = false
+            ORDER BY
+              CASE WHEN (w.grossWeight IS NOT NULL AND w.grossWeight <> 0
+                         AND w.tareWeight IS NOT NULL  AND w.tareWeight <> 0)
+                   THEN 0 ELSE 1 END ASC,
+              w.createdAt DESC
+            LIMIT 1
+            """)
+    Optional<WeightSync> findByInwardIdAndDeletedFalse(@Param("inwardId") Long inwardId);
 
     Optional<WeightSync> findTopByTruckNumberIgnoreCaseAndTimestampGreaterThanEqualAndTareWeightGreaterThanAndDeletedFalseOrderByTimestampDesc(
             String truckNumber,

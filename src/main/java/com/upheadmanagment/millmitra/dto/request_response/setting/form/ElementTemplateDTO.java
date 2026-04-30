@@ -6,7 +6,11 @@
 
 package com.upheadmanagment.millmitra.dto.request_response.setting.form;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.upheadmanagment.millmitra.dto.request_response.BaseDTO;
+import com.upheadmanagment.millmitra.enums.production.Shift;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -20,6 +24,9 @@ import java.util.List;
 @NoArgsConstructor
 public class ElementTemplateDTO extends BaseDTO {
 
+    private String shiftId;
+
+    private Shift shift;
     private String elementType;
     private String version;
     private String parentVersion;

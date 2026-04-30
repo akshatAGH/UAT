@@ -8,10 +8,7 @@ package com.upheadmanagment.millmitra.service.inventory;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.upheadmanagment.millmitra.dto.request_response.inventory.MonthlyWheatStockSummaryDTO;
-import com.upheadmanagment.millmitra.dto.request_response.inventory.StockStatementDTO;
-import com.upheadmanagment.millmitra.dto.request_response.inventory.WheatStockEntityDTO;
-import com.upheadmanagment.millmitra.dto.request_response.inventory.WheatStockSummeryDTO;
+import com.upheadmanagment.millmitra.dto.request_response.inventory.*;
 import com.upheadmanagment.millmitra.dto.request_response.production.ReprocessingDTO;
 import com.upheadmanagment.millmitra.dto.request_response.setting.product.ProductBagMappingDTO;
 import com.upheadmanagment.millmitra.entity.inventory.MonthlyWheatMoisture;
@@ -20,10 +17,6 @@ import com.upheadmanagment.millmitra.entity.inventory.WheatProductionConsumption
 import com.upheadmanagment.millmitra.entity.inventory.WheatStockEntity;
 import com.upheadmanagment.millmitra.entity.inward.UnloadingReport;
 import com.upheadmanagment.millmitra.entity.production.Reprocessing;
-import com.upheadmanagment.millmitra.entity.production.ShiftReport;
-import com.upheadmanagment.millmitra.entity.production.SmallPackingShiftReport;
-import com.upheadmanagment.millmitra.entity.production.SmallPackingTotalShiftReport;
-import com.upheadmanagment.millmitra.entity.settings.production.ShiftIdLog;
 import com.upheadmanagment.millmitra.repository.inventory.MonthlyWheatMoistureRepo;
 import com.upheadmanagment.millmitra.repository.inventory.StockStatementRepo;
 import com.upheadmanagment.millmitra.repository.inventory.WheatProductionConsumptionRepo;
@@ -256,10 +249,11 @@ public class WheatStockService extends BaseService {
                 ? moistureEntry.getMoisturePercentage()
                 : BigDecimal.ZERO;
 
-        BigDecimal closingBeforeMoisture = openingStock
-                .add(received)
-                .subtract(totalConsumed)
-                .add(adjustment);
+//        BigDecimal closingBeforeMoisture = openingStock
+//                .add(received)
+//                .subtract(totalConsumed)
+//                .add(adjustment);
+        BigDecimal closingBeforeMoisture = totalConsumed;
 
         BigDecimal moistureDeductionKg = closingBeforeMoisture.compareTo(BigDecimal.ZERO) > 0
                 ? closingBeforeMoisture.multiply(moisturePercentage).divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP)
@@ -327,6 +321,98 @@ public class WheatStockService extends BaseService {
                 .reprocessing(getReprocessing(requestDate, millIds))
                 .hessianBag(juteBag)
                 .hdpeBag(plasticBag)
+                .build();
+    }
+
+    /**
+     * Retrieves a per-day wheat stock summary list across a date range.
+     * <p>
+     * <ul>
+     *   <li><b>wheatStock</b> – one {@link WheatStockEntityDTO} per calendar day in [fromDate, toDate].
+     *       Each day's opening equals the true closing of the previous day;
+     *       received / consumed / adjustment come from that day's {@link WheatStockEntity} (zero if absent);
+     *       productionConsumed is computed from production tables for that day;
+     *       closing = opening + received − consumed − productionConsumed + adjustment.</li>
+     *   <li><b>productStocks</b> – latest stock statement per product as of {@code toDate}.</li>
+     *   <li><b>reprocessing</b> – all reprocessing records created within the range.</li>
+     *   <li><b>hessianBag / hdpeBag</b> – totals from all unloading reports in range.</li>
+     * </ul>
+     *
+     * @param fromDate start date (inclusive); defaults to today when null
+     * @param toDate   end date (inclusive); defaults to {@code fromDate} when null
+     * @return {@link WheatStockRangeSummaryDTO}
+     */
+    public WheatStockRangeSummaryDTO getWheatStockSummeryByDateRange(LocalDate fromDate, LocalDate toDate) throws JsonProcessingException {
+        if (fromDate == null) fromDate = LocalDate.now();
+        if (toDate == null) toDate = fromDate;
+
+        LocalDateTime rangeStart = fromDate.atStartOfDay();
+        LocalDateTime rangeEnd = toDate.atTime(23, 59, 59);
+
+        // Build per-day wheat stock entries
+        // Running opening starts as the true closing just before fromDate
+        BigDecimal runningOpening = computeClosingBeforeDate(rangeStart);
+
+        List<WheatStockEntityDTO> wheatStockList = new ArrayList<>();
+        LocalDate cursor = fromDate;
+        while (!cursor.isAfter(toDate)) {
+            LocalDateTime dayStart = cursor.atStartOfDay();
+            LocalDateTime dayEnd = cursor.atTime(23, 59, 59);
+
+            List<WheatStockEntity> dayEntries = wheatStockRepo.findAllByCreatedAtBetweenAndDeletedFalse(dayStart, dayEnd);
+
+            BigDecimal received, manualConsumed, adjustment;
+            if (!dayEntries.isEmpty()) {
+                WheatStockEntity ws = dayEntries.get(0);
+                received = Objects.requireNonNullElse(ws.getReceived(), BigDecimal.ZERO);
+                manualConsumed = Objects.requireNonNullElse(ws.getConsumed(), BigDecimal.ZERO);
+                adjustment = Objects.requireNonNullElse(ws.getAdjustment(), BigDecimal.ZERO);
+            } else {
+                received = BigDecimal.ZERO;
+                manualConsumed = BigDecimal.ZERO;
+                adjustment = BigDecimal.ZERO;
+            }
+
+            BigDecimal productionConsumed = computeProductionConsumedFromTables(cursor, cursor);
+            BigDecimal total = runningOpening.add(received);
+            BigDecimal closing = total
+                    .subtract(manualConsumed)
+                    .subtract(productionConsumed)
+                    .add(adjustment);
+
+            WheatStockEntityDTO dayDTO = WheatStockEntityDTO.builder()
+                    .opening(runningOpening)
+                    .received(received)
+                    .consumed(manualConsumed)
+                    .adjustment(adjustment)
+                    .productionConsumed(productionConsumed)
+                    .total(total)
+                    .closing(closing)
+                    .build();
+            wheatStockList.add(dayDTO);
+
+            // Next day's opening = this day's closing
+            runningOpening = closing;
+            cursor = cursor.plusDays(1);
+        }
+
+        // Unloading reports – bag counts across full range
+        List<UnloadingReport> unloadingReports = unloadingReportRepo
+                .findAllByCreatedAtBetweenAndDeletedFalse(rangeStart, rangeEnd);
+
+        // Reprocessing – all records within range
+        List<ReprocessingDTO> reprocessingList = reprocessingRepo
+                .findAllByCreatedAtBetweenAndDeletedFalse(rangeStart, rangeEnd)
+                .stream().map(this::mapFromEntity).toList();
+
+        return WheatStockRangeSummaryDTO.builder()
+                .fromDate(fromDate)
+                .toDate(toDate)
+                .wheatStock(wheatStockList)
+                .productStocks(getStockStatement(toDate.atTime(23, 59, 59), null))
+                .reprocessing(reprocessingList)
+                .hessianBag(collectAllJuteBag(unloadingReports))
+                .hdpeBag(collectAllPlasticBag(unloadingReports))
                 .build();
     }
 
@@ -418,6 +504,7 @@ public class WheatStockService extends BaseService {
         List<ProductBagMappingDTO> productBagMappingDTO = productBagMappingRepo.findAllByDeletedFalse().stream().map(super::mapFromProductBagMapping).toList();
         Map<Long, StockStatement> latestStockMap = stockStatementRepo.findLatestStockStatementsForAllProductsByDate(requestDate.withHour(23).withMinute(59).withSecond(59)).stream()
                 .collect(Collectors.toMap(StockStatement::getProductBagMappingId, stockStatement -> stockStatement));
+        LocalDateTime finalRequestDate = requestDate;
         return productBagMappingDTO.stream().map(
                 productBagMapping -> {
                     Optional<StockStatement> optional = latestStockMap.containsKey(productBagMapping.getId()) ?
@@ -432,12 +519,23 @@ public class WheatStockService extends BaseService {
                             .dispatch(BigDecimal.ZERO)
                             .build());
 
-                    optional.ifPresent(stockStatement ->
-                            stockStatementDTO.set(modelMapper.map(stockStatement, StockStatementDTO.class))
-                    );
-
                     stockStatementDTO.get().setProductBagMappingId(productBagMapping.getId());
                     stockStatementDTO.get().setProductBagMapping(productBagMapping);
+
+                    optional.ifPresent(stockStatement -> {
+                                if (stockStatement.getCreatedAt().toLocalDate() == finalRequestDate.toLocalDate()) {
+                                    stockStatementDTO.set(modelMapper.map(stockStatement, StockStatementDTO.class));
+                                } else {
+                                    BigDecimal openingStock = Objects.requireNonNullElse(stockStatement.getOpening(), BigDecimal.ZERO)
+                                            .add(Objects.requireNonNullElse(stockStatement.getProduction(), BigDecimal.ZERO))
+                                            .add(Objects.requireNonNullElse(stockStatement.getRepackagingIn(), BigDecimal.ZERO))
+                                            .subtract(Objects.requireNonNullElse(stockStatement.getDispatch(), BigDecimal.ZERO))
+                                            .add(Objects.requireNonNullElse(stockStatement.getAdjustment(), BigDecimal.ZERO));
+                                    stockStatementDTO.get().setOpening(openingStock);
+                                }
+                            }
+                    );
+
                     stockStatementDTO.get().setClosing(
                             Objects.requireNonNullElse(stockStatementDTO.get().getOpening(), BigDecimal.ZERO)
                                     .add(Objects.requireNonNullElse(stockStatementDTO.get().getProduction(), BigDecimal.ZERO))

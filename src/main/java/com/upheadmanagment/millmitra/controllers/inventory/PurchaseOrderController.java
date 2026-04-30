@@ -150,5 +150,36 @@ public class PurchaseOrderController implements BaseController {
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
         return ResponseEntity.ok(response);
     }
+
+    /**
+     * Returns one row per distinct inventory item showing the data from the
+     * <b>most recent</b> Purchase Order for that item within the optional date range.
+     *
+     * <p>Each row contains: inventoryId, inventoryName, stockKeepingUnit,
+     * lastPricePerUnit, quantity, quantityUnit, totalPrice, orderDate (date of purchase),
+     * and the supplier.</p>
+     *
+     * @param page     0-based page number (default 0)
+     * @param size     page size; 0 = no pagination (default 0)
+     * @param search   optional keyword — matches inventory name or supplier name
+     * @param fromDate optional range start date (yyyy-MM-dd)
+     * @param toDate   optional range end date (yyyy-MM-dd)
+     * @return list or paginated wrapper grouped by inventory with latest purchase details
+     * @apiNote {@code GET /api/v1/mill-mitra/inventory/purchase-orders/report/stock}
+     */
+    @GetMapping("/report/stock")
+    public ResponseEntity<Object> getInventoryReport(
+            @RequestParam(name = "page", defaultValue = "0", required = false) int page,
+            @RequestParam(name = "size", defaultValue = "0", required = false) int size,
+            @RequestParam(name = "search", required = false) String search,
+            @RequestParam(name = "fromDate", required = false) String fromDate,
+            @RequestParam(name = "toDate", required = false) String toDate) {
+
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        response.setStatus(HttpStatus.OK.value());
+        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+        response.setData(purchaseOrderService.getPurchaseOrderInventoryReport(page, size, search, fromDate, toDate));
+        return ResponseEntity.ok(response);
+    }
 }
 
