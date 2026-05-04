@@ -66,6 +66,19 @@ public interface InventoryRepo extends JpaRepository<Inventory, Long> {
     Page<Inventory> collectAllBySearching(@Param("search") String search, Pageable pageable);
 
 
+    @Query("""
+                SELECT i FROM Inventory i
+                WHERE i.deleted = false
+                  AND TRIM(LOWER(i.name)) = TRIM(LOWER(:name))
+                  AND TRIM(LOWER(i.category)) = TRIM(LOWER(:category))
+                  AND TRIM(LOWER(i.productSpecs)) = TRIM(LOWER(:productSpecs))
+            """)
+    Optional<Inventory> findByNaturalKey(
+            @Param("name") String name,
+            @Param("category") String category,
+            @Param("productSpecs") String productSpecs
+    );
+
     List<Inventory> findAllByDeletedFalseAndNameContainingIgnoreCaseOrCategoryContainingIgnoreCase(String search, String search1);
 
     Page<Inventory> findAllByDeletedFalseAndNameContainingIgnoreCaseOrCategoryContainingIgnoreCase(
