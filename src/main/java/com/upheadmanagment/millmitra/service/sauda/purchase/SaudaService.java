@@ -99,6 +99,7 @@ public class SaudaService extends BaseService {
     private NotificationServicePurchase notificationServicePurchase;
     @Autowired
     private MailSender mailNotifier;
+    @Autowired
     private BhaavResponseRepo bhaavResponseRepo;
     @Autowired
     private BrokerRepo brokerRepo;
