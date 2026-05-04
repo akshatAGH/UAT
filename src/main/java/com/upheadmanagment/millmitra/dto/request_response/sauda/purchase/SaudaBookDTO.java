@@ -86,4 +86,10 @@ public class SaudaBookDTO extends BaseDTO {
     private Integer negotiatedTruckCount;
 
     private SaudaTermDTO saudaTerm;
+
+    /**
+     * {@code true} when this sauda has been modified via the editDeal API.
+     * Rendered as an "Edited" badge in the bhaav-book / sauda list UI.
+     */
+    private boolean edited;
 }

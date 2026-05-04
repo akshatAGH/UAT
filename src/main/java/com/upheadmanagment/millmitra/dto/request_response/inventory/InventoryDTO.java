@@ -38,6 +38,9 @@ public class InventoryDTO extends BaseDTO {
     /** HSN (Harmonised System of Nomenclature) code. Defaults to 1000001 if not provided. */
     private String hsnCode = "1000001";
 
+    /** Mill ID for scoping stock quantity during batch creation. */
+    private Long millId;
+
     @JsonInclude(JsonInclude.Include.NON_NULL)
     private List<InventoryRequestDTO> storeRequests;
 
