@@ -376,11 +376,16 @@ public class InventoryService extends BaseService {
     }
 
     /**
-     * Retrieves all inventory items.
+     * Retrieves all inventory items with their current closing stock.
      *
-     * @return List of all inventory DTOs.
+     * @param count   max records to return (0 = no limit)
+     * @param search  optional search term
+     * @param millId  optional mill filter; if null, stock is summed across the caller's
+     *                connected mills (ADMIN sees all mills)
+     * @return List of inventory DTOs with {@code stockQuantity} set to the closing stock.
      */
-    public List<InventoryDTO> getAllInventory(int count, String search) {
+    public List<InventoryDTO> getAllInventory(int count, String search, Long millId) {
+        List<Long> mills = resolveMills(millId);
         List<Inventory> inventories;
 
         if (StringUtils.hasLength(search)) {
@@ -404,6 +409,22 @@ public class InventoryService extends BaseService {
                     inventoryDTO.setName(LanguageDetect.getFieldValue(inventory, "name"));
                     inventoryDTO.setProductSpecs(LanguageDetect.getFieldValue(inventory, "productSpecs"));
                     inventoryDTO.setMake(Objects.requireNonNullElse(LanguageDetect.getListFieldValue(inventory, "make"), List.of()));
+
+                    // Compute closing stock across resolved mills
+                    BigDecimal closingStock = BigDecimal.ZERO;
+                    for (Long mId : mills) {
+                        InventoryStockReport lastReport = inventoryStockReportRepo
+                                .findLastInventoryStock(inventory.getId(), mId)
+                                .orElse(InventoryStockReport.builder().build());
+                        BigDecimal millClosing = Objects.requireNonNullElse(lastReport.getOpeningStock(), BigDecimal.ZERO)
+                                .add(Objects.requireNonNullElse(lastReport.getReceivedStock(), BigDecimal.ZERO))
+                                .subtract(Objects.requireNonNullElse(lastReport.getIssuedStock(), BigDecimal.ZERO))
+                                .subtract(Objects.requireNonNullElse(lastReport.getPaltiStock(), BigDecimal.ZERO))
+                                .add(Objects.requireNonNullElse(lastReport.getUnusedStock(), BigDecimal.ZERO))
+                                .add(Objects.requireNonNullElse(lastReport.getExcessStock(), BigDecimal.ZERO));
+                        closingStock = closingStock.add(millClosing);
+                    }
+                    inventoryDTO.setStockQuantity(closingStock);
                     return inventoryDTO;
                 })
                 .collect(Collectors.toList());
