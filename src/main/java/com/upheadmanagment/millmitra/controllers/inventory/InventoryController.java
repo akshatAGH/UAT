@@ -107,10 +107,12 @@ public class InventoryController {
      * @since 21-07-25
      */
     @GetMapping("/product/info")
-    public ResponseEntity<Object> getProductInfo() throws JsonProcessingException {
+    public ResponseEntity<Object> getProductInfo(
+            @RequestParam(value = "millId", required = false) Long millId
+    ) throws JsonProcessingException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
-        response.setData(inventoryService.getProductInfo());
+        response.setData(inventoryService.getProductInfo(millId));
         response.setMessage(massagesUtil.languageProcess(successMessage, null));
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
@@ -126,10 +128,12 @@ public class InventoryController {
      * @since 21-07-25
      */
     @GetMapping("/info")
-    public ResponseEntity<Object> getInventoryInfo() throws JsonProcessingException {
+    public ResponseEntity<Object> getInventoryInfo(
+            @RequestParam(value = "millId", required = false) Long millId
+    ) throws JsonProcessingException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
-        response.setData(inventoryService.getInventoryInformation());
+        response.setData(inventoryService.getInventoryInformation(millId));
         response.setMessage(massagesUtil.languageProcess(successMessage, null));
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
@@ -144,10 +148,12 @@ public class InventoryController {
      * @since 21-07-25
      */
     @GetMapping("/production/info")
-    public ResponseEntity<Object> getInventoryInfoForProduction() {
+    public ResponseEntity<Object> getInventoryInfoForProduction(
+            @RequestParam(value = "millId", required = false) Long millId
+    ) {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
-        response.setData(inventoryService.getInventoryInformationForProduction());
+        response.setData(inventoryService.getInventoryInformationForProduction(millId));
         response.setMessage(massagesUtil.languageProcess(successMessage, null));
         return new ResponseEntity<>(response, HttpStatus.OK);
     }

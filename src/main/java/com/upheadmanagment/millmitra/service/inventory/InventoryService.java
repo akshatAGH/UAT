@@ -61,11 +61,13 @@ public class InventoryService extends BaseService {
      * Retrieves inventory information grouped by category and product name.
      * Supports multi-language retrieval of category and product names.
      *
+     * @param millId optional mill ID filter; if null, sums stock across all user mills
      * @return List of categories with products and their specifications.
      */
     @SneakyThrows
-    public List<Category> getInventoryInformationForProduction() {
-        String millJson = objectMapper.writeValueAsString(Objects.requireNonNullElse(userAuthProvider.getUserDetails().getMills(), List.of()));
+    public List<Category> getInventoryInformationForProduction(Long millId) {
+        List<Long> mills = resolveMills(millId);
+        String millJson = objectMapper.writeValueAsString(mills);
         List<Inventory> inventories = inventoryRepo.findAllByDeletedFalse();
 
         Map<String, Map<String, List<Inventory>>> groupedData = inventories.stream().filter(inventory -> inventory.getCategory().trim().equalsIgnoreCase("Bag"))
@@ -125,10 +127,12 @@ public class InventoryService extends BaseService {
      * Retrieves inventory information grouped by category and product name.
      * Supports multi-language retrieval of category and product names.
      *
+     * @param millId optional mill ID filter; if null, sums stock across all user mills
      * @return List of categories with products and their specifications.
      */
-    public List<Category> getInventoryInformation() throws JsonProcessingException {
-        String millJson = objectMapper.writeValueAsString(Objects.requireNonNullElse(userAuthProvider.getUserDetails().getMills(), List.of()));
+    public List<Category> getInventoryInformation(Long millId) throws JsonProcessingException {
+        List<Long> mills = resolveMills(millId);
+        String millJson = objectMapper.writeValueAsString(mills);
         List<Inventory> inventories = inventoryRepo.findAllByDeletedFalse();
 
         Map<String, Map<String, List<Inventory>>> groupedData = inventories.stream()
@@ -327,10 +331,11 @@ public class InventoryService extends BaseService {
      * Retrieves inventory information for a specific category.
      * Supports multi-language retrieval of product names and specifications.
      *
+     * @param millId optional mill ID filter; if null, sums stock across all user mills
      * @return List of inventory products belonging to the specified category.
      */
-    public List<InventoryProduct> getProductInfo() {
-        List<Long> millIds = Objects.requireNonNullElse(userAuthProvider.getUserDetails().getMills(), List.of());
+    public List<InventoryProduct> getProductInfo(Long millId) {
+        List<Long> millIds = resolveMills(millId);
         List<Inventory> inventories = inventoryRepo.findAllByDeletedFalse();
 
         Map<String, List<Inventory>> groupedData = inventories.stream()
@@ -344,8 +349,8 @@ public class InventoryService extends BaseService {
                     .map(inventory -> {
                         // Aggregate stock from all mills
                         BigDecimal closingStock = BigDecimal.ZERO;
-                        for (Long millId : millIds) {
-                            InventoryStockReport lastInventoryStock = inventoryStockReportRepo.findLastInventoryStock(inventory.getId(), millId)
+                        for (Long mId : millIds) {
+                            InventoryStockReport lastInventoryStock = inventoryStockReportRepo.findLastInventoryStock(inventory.getId(), mId)
                                     .orElse(InventoryStockReport.builder().build());
                             BigDecimal millClosingStock = Objects.requireNonNullElse(lastInventoryStock.getOpeningStock(), BigDecimal.ZERO)
                                     .add(Objects.requireNonNullElse(lastInventoryStock.getReceivedStock(), BigDecimal.ZERO))
@@ -439,40 +444,105 @@ public class InventoryService extends BaseService {
     }
 
     /**
-     * Creates multiple inventory record in batch.
+     * Creates multiple inventory records in batch.
+     * If a product with the same name + category + productSpecs already exists,
+     * the stockQuantity is added to the opening stock of the specified mill(s)
+     * instead of creating a duplicate inventory entry.
+     * When {@code millId} is absent in a DTO, the quantity is applied to ALL user mills.
      *
-     * @param inventoryDTOList List of inventory DTOs.
-     * @return List of created inventory DTOs.
+     * @param inventoryDTOList List of inventory DTOs (each may carry a {@code millId} field).
+     * @return List of created or updated inventory DTOs.
      */
     @Transactional
     public List<InventoryDTO> createBatchInventory(List<InventoryDTO> inventoryDTOList) {
         List<InventoryDTO> inventoryDtos = new ArrayList<>();
         inventoryDTOList.forEach(inventoryDTO -> {
             try {
-                Inventory inventory = modelMapper.map(inventoryDTO, Inventory.class);
-                if (!StringUtils.hasText(inventory.getHsnCode())) {
-                    inventory.setHsnCode("1000001");
-                }
-                Inventory newInventory = inventoryRepo.save(inventory);
+                String nameKey     = Objects.requireNonNullElse(inventoryDTO.getName(), "").trim();
+                String categoryKey = Objects.requireNonNullElse(inventoryDTO.getCategory(), "").trim();
+                String specsKey    = Objects.requireNonNullElse(inventoryDTO.getProductSpecs(), "").trim();
 
-                // Create stock report for each mill
-                List<Long> userMills = userAuthProvider.getUserDetails().getMills();
-                if (userMills != null && !userMills.isEmpty()) {
+                // Determine target mills: explicit millId → single mill; absent → all user mills
+                Long explicitMillId = inventoryDTO.getMillId();
+                List<Long> targetMills;
+                if (explicitMillId != null) {
+                    targetMills = List.of(explicitMillId);
+                } else {
+                    targetMills = Objects.requireNonNullElse(
+                            userAuthProvider.getUserDetails().getMills(), List.<Long>of());
+                }
+
+                BigDecimal stockQty = Objects.requireNonNullElse(inventoryDTO.getStockQuantity(), BigDecimal.ZERO);
+
+                // Check if product already exists by natural key (name + category + productSpecs)
+                Optional<Inventory> existingInventoryOpt = inventoryRepo.findByNaturalKey(nameKey, categoryKey, specsKey);
+
+                if (existingInventoryOpt.isPresent()) {
+                    // Product exists — update opening stock for each target mill
+                    Inventory existingInventory = existingInventoryOpt.get();
+
+                    for (Long millId : targetMills) {
+                        Optional<InventoryStockReport> latestStockOpt =
+                                inventoryStockReportRepo.findLastInventoryStock(existingInventory.getId(), millId);
+
+                        if (latestStockOpt.isPresent()) {
+                            InventoryStockReport stockReport = latestStockOpt.get();
+                            stockReport.setOpeningStock(
+                                    Objects.requireNonNullElse(stockReport.getOpeningStock(), BigDecimal.ZERO).add(stockQty)
+                            );
+                            inventoryStockReportRepo.save(stockReport);
+                        } else {
+                            // No stock report for this mill yet — create one
+                            InventoryStockReport newStockReport = InventoryStockReport.builder()
+                                    .inventory(existingInventory)
+                                    .millId(millId)
+                                    .openingStock(stockQty)
+                                    .build();
+                            inventoryStockReportRepo.save(newStockReport);
+                        }
+                    }
+                    inventoryStockReportRepo.flush();
+                    inventoryDtos.add(mapFromInventoryEntity(existingInventory));
+                    log.info("Inventory '{}' already exists (id={}); updated stock for mills {}",
+                            nameKey, existingInventory.getId(), targetMills);
+                } else {
+                    // New product — create inventory entity
+                    Inventory inventory = modelMapper.map(inventoryDTO, Inventory.class);
+                    if (!StringUtils.hasText(inventory.getHsnCode())) {
+                        inventory.setHsnCode("1000001");
+                    }
+                    Inventory newInventory = inventoryRepo.save(inventory);
+
+                    // Collect all mills that need a stock report entry
+                    List<Long> millsToInit = new ArrayList<>(targetMills);
+                    // Ensure remaining user mills also get a zero-stock entry
+                    List<Long> userMills = Objects.requireNonNullElse(
+                            userAuthProvider.getUserDetails().getMills(), List.<Long>of());
                     for (Long millId : userMills) {
+                        if (!millsToInit.contains(millId)) {
+                            millsToInit.add(millId);
+                        }
+                    }
+
+                    for (Long millId : millsToInit) {
+                        // targetMills all receive the full quantity; extra mills get zero
+                        BigDecimal qty = targetMills.contains(millId) ? stockQty : BigDecimal.ZERO;
                         InventoryStockReport inventoryStockReport = InventoryStockReport.builder()
                                 .inventory(newInventory)
                                 .millId(millId)
-                                .openingStock(Objects.requireNonNullElse(inventoryDTO.getStockQuantity(), BigDecimal.ZERO))
+                                .openingStock(qty)
                                 .build();
                         inventoryStockReportRepo.save(inventoryStockReport);
                     }
                     inventoryStockReportRepo.flush();
+
+                    newInventory.setStockKeepingUnit(createSKUKey(newInventory));
+                    newInventory.setQuantityType(Objects.requireNonNullElse(
+                            newInventory.getQuantityType(), InventoryEnums.QuantityType.NONE));
+                    inventoryDtos.add(mapFromInventoryEntity(inventoryRepo.save(newInventory)));
                 }
-                newInventory.setStockKeepingUnit(createSKUKey(newInventory));
-                newInventory.setQuantityType(Objects.requireNonNullElse(newInventory.getQuantityType(), InventoryEnums.QuantityType.NONE));
-                inventoryDtos.add(mapFromInventoryEntity(inventoryRepo.save(newInventory)));
             } catch (Exception e) {
-                log.error("Error creating inventory {} : {}", inventoryDTO.getName(), e.getMessage());
+                log.error("Error creating/updating inventory {} : {}", inventoryDTO.getName(), e.getMessage());
                 throw new RuntimeException(massagesUtil.languageProcess("inventory.creation.error", null));
             }
         });
@@ -519,6 +589,25 @@ public class InventoryService extends BaseService {
     }
 
     /**
+     * Resolves the list of mill IDs to use for stock queries.
+     * <ul>
+     *   <li>Explicit {@code millId} → singleton list of that mill.</li>
+     *   <li>ADMIN (no explicit mill) → ALL active mills in the system.</li>
+     *   <li>Other roles (no explicit mill) → only the mills the current user is connected to.</li>
+     * </ul>
+     */
+    private List<Long> resolveMills(Long millId) {
+        if (millId != null) {
+            return List.of(millId);
+        }
+        boolean isAdmin = userAuthProvider.getUserDetails().getRoles().contains(Roles.ADMIN.name());
+        if (isAdmin) {
+            return millRepo.findAllMillIds();
+        }
+        return Objects.requireNonNullElse(userAuthProvider.getUserDetails().getMills(), List.of());
+    }
+
+    /**
      * Generates a unique Stock Keeping Unit (SKU) key.
      *
      * @param inventory The inventory entity.
@@ -530,7 +619,8 @@ public class InventoryService extends BaseService {
 
     public List<InventoryDTO> stockUpdateReport(int count, String search) {
 
-        List<Long> millIds = userAuthProvider.getUserDetails().getMills();
+        // For ADMIN show all mills; for other roles, show only user-connected mills
+        List<Long> millIds = resolveMills(null);
 
         Pageable pageable = count > 0 ? Pageable.ofSize(count) : Pageable.unpaged();
         List<Inventory> inventories;
@@ -558,7 +648,7 @@ public class InventoryService extends BaseService {
                                             InventoryEnums.ApprovalStatus.FULL_DELIVERED,
                                             InventoryEnums.ApprovalStatus.CANCEL_DELIVERED
                                     ).contains(request.getRequestStatus()) &&
-                                    containsMillIds(request.getAssociatedMillIds(), millIds)
+                                    containsRequisitionMills(request.getMillIds(), millIds)
                             ).map(request -> {
                                 InventoryRequestDTO dto = super.mapFromInventoryRequest(request);
                                 if (InventoryEnums.ApprovalStatus.CANCEL_DELIVERED.equals(request.getRequestStatus())) {
@@ -569,7 +659,8 @@ public class InventoryService extends BaseService {
                             .toList();
 
                     List<InventoryRequestDTO> consumeRequests = inventory.getInventoryRequests().stream()
-                            .filter(request -> request.getType() == InventoryEnums.StockType.USED && containsMillIds(request.getAssociatedMillIds(), millIds))
+                            .filter(request -> request.getType() == InventoryEnums.StockType.USED
+                                    && containsRequisitionMills(request.getMillIds(), millIds))
                             .map(super::mapFromInventoryRequest)
                             .toList();
                     mapped.setStoreRequests(storeRequests);
@@ -579,15 +670,27 @@ public class InventoryService extends BaseService {
                 .collect(Collectors.toList());
     }
 
-    private boolean containsMillIds(List<Long> requestMillIds, List<Long> userMillIds) {
-        if (userAuthProvider.getUserDetails().getRoles().contains(Roles.ADMIN.name()))
-            return true;
+    /**
+     * Checks whether the mill(s) explicitly associated with a requisition overlap with the
+     * caller's allowed mill list.
+     * <p>
+     * Uses {@code request.getMillIds()} — the mill(s) selected at requisition-creation time —
+     * rather than the BaseEntity {@code associatedMillIds}, so stock updates and deliveries
+     * are always scoped to the mill that was chosen when the requisition was raised.
+     *
+     * @param requestMillIds the mill IDs stored on the requisition (may be null / empty)
+     * @param userMillIds    the mills the current user (or ADMIN) can see
+     */
+    private boolean containsRequisitionMills(List<Long> requestMillIds, List<Long> userMillIds) {
+        if (requestMillIds == null || requestMillIds.isEmpty()) {
+            // Fall back to associatedMillIds check via the same user-mill list
+            return false;
+        }
         for (Long millId : userMillIds) {
             if (requestMillIds.contains(millId)) {
                 return true;
             }
         }
         return false;
-//        return true;
     }
 }
