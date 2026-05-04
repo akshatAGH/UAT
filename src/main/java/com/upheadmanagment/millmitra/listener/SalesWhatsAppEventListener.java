@@ -12,6 +12,7 @@ import com.upheadmanagment.millmitra.dto.request_response.sauda.sales.ProductBha
 import com.upheadmanagment.millmitra.dto.request_response.setting.MillDTO;
 import com.upheadmanagment.millmitra.dto.request_response.setting.product.ProductBagMappingDTO;
 import com.upheadmanagment.millmitra.entity.notification.SalesSMSRecord;
+import com.upheadmanagment.millmitra.entity.sauda.sales.ProductBhaavBook;
 import com.upheadmanagment.millmitra.entity.settings.ProductBagMapping;
 import com.upheadmanagment.millmitra.enums.sales.DeliveryType;
 import com.upheadmanagment.millmitra.event.sales.*;
@@ -29,10 +30,8 @@ import org.springframework.web.client.RestTemplate;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
-import java.util.ArrayList;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Objects;
+import java.util.*;
+import java.util.stream.Collectors;
 
 /**
  * Listener for handling various WhatsApp-related sale events.
@@ -86,13 +85,40 @@ public class SalesWhatsAppEventListener extends BaseService {
                         .customerIds(new ArrayList<>()).build());
 
         String requirementId = generateRequirementId(event.getProductBhaavBook().getId(), event.getProductBhaavBook().getCreatedAt());
+
+        // ── Build bhaavInformaton (product list with prices) ─────────────────
+        record BotPeBhaavInfo(String product_id, String product_name, String product_rate) {}
+        ProductBhaavBook productBhaavBook = event.getProductBhaavBook();
+        Map<Long, BigDecimal> priceMap = Objects.requireNonNullElse(productBhaavBook.getProductPriceListPerQuintal(), Map.of());
+        List<BotPeBhaavInfo> bhaavInformaton = productBagMappingRepo.findAllById(productBhaavBook.getProductIds())
+                .stream()
+                .map(mapping -> {
+                    ProductBagMappingDTO dto = super.mapFromProductBagMapping(mapping);
+                    BigDecimal rate = priceMap.getOrDefault(mapping.getId(), BigDecimal.ZERO);
+                    return new BotPeBhaavInfo(
+                            String.valueOf(mapping.getId()),
+                            dto.getProductSKU(),
+                            BigDecimalFormat.format(rate)
+                    );
+                })
+                .collect(Collectors.toList());
+
+        // ── Build regionList ──────────────────────────────────────────────────
+        record BotPeRegionItem(Long id, String regionName, String regionNameHindi) {}
+        List<BotPeRegionItem> regionList = regionRepo.findAllByDeletedFalse()
+                .stream()
+                .map(r -> new BotPeRegionItem(r.getId(), r.getRegionName(), r.getRegionNameHindi()))
+                .collect(Collectors.toList());
+
         // All original fields preserved + new BotPe integration fields
         record WpRequestBody(
                 Long mobileNumber,
                 String event_type,
                 String source,
                 String requirementId,
-                List<BotPeRequireField> requireField
+                List<BotPeRequireField> requireField,
+                List<BotPeBhaavInfo> bhaavInformaton,
+                List<BotPeRegionItem> regionList
         ) {
         }
 
@@ -111,7 +137,9 @@ public class SalesWhatsAppEventListener extends BaseService {
                     "init",
                     "sales",
                     requirementId,
-                    SALES_INIT_REQUIRE_FIELD
+                    SALES_INIT_REQUIRE_FIELD,
+                    bhaavInformaton,
+                    regionList
             ), headers);
             log.info("Initial WhatsApp API Request Body [URL: {}]: {}", BOTPE_API_URL, requestEntity.getBody());
             ResponseEntity<JsonNode> responseEntity = whatsAppTemplate.exchange(BOTPE_API_URL, HttpMethod.POST, requestEntity, JsonNode.class);
@@ -129,7 +157,9 @@ public class SalesWhatsAppEventListener extends BaseService {
                     "init",
                     "sales",
                     requirementId,
-                    SALES_INIT_REQUIRE_FIELD
+                    SALES_INIT_REQUIRE_FIELD,
+                    bhaavInformaton,
+                    regionList
             ), headers);
             log.info("Initial WhatsApp API Request Body [URL: {}]: {}", BOTPE_API_URL, requestEntity.getBody());
             ResponseEntity<JsonNode> responseEntity = whatsAppTemplate.exchange(BOTPE_API_URL, HttpMethod.POST, requestEntity, JsonNode.class);

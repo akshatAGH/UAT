@@ -74,24 +74,26 @@ public class InventoryController {
     }
 
     /**
-     * Retrieves all inventory record with optional pagination and search functionality.
+     * Retrieves all inventory record with optional pagination, search and mill filter.
      *
-     * @param count  the number of record to retrieve (default is 0, which means no limit)
-     * @param search the search term to filter inventory record (default is an empty string)
-     * @return ResponseEntity containing a GlobalResponse with the list of inventory record
-     * @implNote This endpoint retrieves all inventory record, allowing for pagination and search.
-     * @apiNote {@code GET /api/v1/mill-mitra/inventory/all?count={count}&search={search}}
+     * @param count  the number of records to retrieve (default 0 = no limit)
+     * @param search optional search term
+     * @param millId optional mill ID filter; if omitted, stock is summed across the
+     *               caller's connected mills (ADMIN sees all mills)
+     * @return ResponseEntity containing a GlobalResponse with the list of inventory records
+     * @apiNote {@code GET /api/v1/mill-mitra/inventory/all?count={count}&search={search}&millId={millId}}
      * @author SUNIT MAL
      * @since 21-07-25
      */
     @GetMapping("/all") // TODO : ADMIN USE
     public ResponseEntity<Object> getAllInventory(
-            @RequestParam(value = "count", required = false, defaultValue = "0") int count,
-            @RequestParam(value = "search", required = false, defaultValue = "") String search
+            @RequestParam(value = "count",  required = false, defaultValue = "0") int count,
+            @RequestParam(value = "search", required = false, defaultValue = "") String search,
+            @RequestParam(value = "millId", required = false) Long millId
     ) {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
-        response.setData(inventoryService.getAllInventory(count, search));
+        response.setData(inventoryService.getAllInventory(count, search, millId));
         response.setMessage(massagesUtil.languageProcess(successMessage, null));
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
@@ -107,10 +109,12 @@ public class InventoryController {
      * @since 21-07-25
      */
     @GetMapping("/product/info")
-    public ResponseEntity<Object> getProductInfo() throws JsonProcessingException {
+    public ResponseEntity<Object> getProductInfo(
+            @RequestParam(value = "millId", required = false) Long millId
+    ) throws JsonProcessingException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
-        response.setData(inventoryService.getProductInfo());
+        response.setData(inventoryService.getProductInfo(millId));
         response.setMessage(massagesUtil.languageProcess(successMessage, null));
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
@@ -126,10 +130,12 @@ public class InventoryController {
      * @since 21-07-25
      */
     @GetMapping("/info")
-    public ResponseEntity<Object> getInventoryInfo() throws JsonProcessingException {
+    public ResponseEntity<Object> getInventoryInfo(
+            @RequestParam(value = "millId", required = false) Long millId
+    ) throws JsonProcessingException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
-        response.setData(inventoryService.getInventoryInformation());
+        response.setData(inventoryService.getInventoryInformation(millId));
         response.setMessage(massagesUtil.languageProcess(successMessage, null));
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
@@ -144,10 +150,12 @@ public class InventoryController {
      * @since 21-07-25
      */
     @GetMapping("/production/info")
-    public ResponseEntity<Object> getInventoryInfoForProduction() {
+    public ResponseEntity<Object> getInventoryInfoForProduction(
+            @RequestParam(value = "millId", required = false) Long millId
+    ) {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
-        response.setData(inventoryService.getInventoryInformationForProduction());
+        response.setData(inventoryService.getInventoryInformationForProduction(millId));
         response.setMessage(massagesUtil.languageProcess(successMessage, null));
         return new ResponseEntity<>(response, HttpStatus.OK);
     }

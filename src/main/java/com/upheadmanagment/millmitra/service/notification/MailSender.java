@@ -186,6 +186,110 @@ public class MailSender {
     }
 
     /**
+     * Sends a purchase sauda edited notification email to a Purchase Head.
+     *
+     * @param email            The email address of the Purchase Head.
+     * @param recipientName    The name of the recipient.
+     * @param saudaId          The unique sauda ID.
+     * @param truckCount       The (updated) number of trucks.
+     * @param pricePerQuintal  The (updated) price per quintal.
+     * @param stateName        The state name.
+     * @param millName         The mill name.
+     * @param expectedDelivery The (updated) expected delivery date.
+     * @param editorName       The name of the user who made the edit.
+     */
+    @Async
+    public void sendPurchaseSaudaEditedEmail(String email, String recipientName, String saudaId,
+                                             int truckCount, BigDecimal pricePerQuintal,
+                                             String stateName, String millName,
+                                             LocalDateTime expectedDelivery, String editorName) {
+        if (!StringUtils.hasLength(email)) {
+            log.warn("Cannot send sauda-edited email - email is empty for recipient: {}", recipientName);
+            return;
+        }
+        try {
+            MimeMessage message = mailSender.createMimeMessage();
+            MimeMessageHelper helper = new MimeMessageHelper(message, true);
+
+            DateTimeFormatter formatter = DateTimeFormatter.ofPattern("dd-MM-yyyy");
+            String deliveryDate = expectedDelivery != null ? expectedDelivery.format(formatter) : "To be confirmed";
+            String editDate = LocalDateTime.now().format(formatter);
+
+            helper.setTo(email);
+            helper.setSubject("Purchase Sauda Edited - " + saudaId);
+            helper.setText(buildPurchaseSaudaEditedEmailBody(recipientName, saudaId, truckCount,
+                    pricePerQuintal, stateName, millName, deliveryDate, editDate, editorName), true);
+
+            log.info("Sending purchase sauda edited email to: {} for sauda: {}", email, saudaId);
+            mailSender.send(message);
+            log.info("Successfully sent purchase sauda edited email to: {}", email);
+        } catch (Exception e) {
+            log.error("Error sending purchase sauda edited email to {}: {}", email, e.getMessage(), e);
+        }
+    }
+
+    /**
+     * Builds the HTML email body for purchase sauda edit notification.
+     */
+    private String buildPurchaseSaudaEditedEmailBody(String recipientName, String saudaId,
+                                                     int truckCount, BigDecimal pricePerQuintal,
+                                                     String stateName, String millName,
+                                                     String deliveryDate, String editDate,
+                                                     String editorName) {
+        return String.format("""
+                        <html>
+                        <body style="font-family: Arial, sans-serif; line-height: 1.6; color: #333;">
+                            <div style="max-width: 600px; margin: 0 auto; padding: 20px;">
+                                <h2 style="color: #c0392b;">Purchase Sauda Edited</h2>
+                                <p>Dear <strong>%s</strong>,</p>
+                                <p>Please be informed that the following purchase sauda has been <strong>edited</strong>. The updated details are shown below:</p>
+                        
+                                <table style="width: 100%%; border-collapse: collapse; margin: 20px 0;">
+                                    <tr style="background-color: #f5f5f5;">
+                                        <td style="padding: 10px; border: 1px solid #ddd;"><strong>Sauda ID</strong></td>
+                                        <td style="padding: 10px; border: 1px solid #ddd;">%s</td>
+                                    </tr>
+                                    <tr>
+                                        <td style="padding: 10px; border: 1px solid #ddd;"><strong>Number of Trucks</strong></td>
+                                        <td style="padding: 10px; border: 1px solid #ddd;">%d</td>
+                                    </tr>
+                                    <tr style="background-color: #f5f5f5;">
+                                        <td style="padding: 10px; border: 1px solid #ddd;"><strong>Price per Quintal</strong></td>
+                                        <td style="padding: 10px; border: 1px solid #ddd;">₹%s</td>
+                                    </tr>
+                                    <tr>
+                                        <td style="padding: 10px; border: 1px solid #ddd;"><strong>State</strong></td>
+                                        <td style="padding: 10px; border: 1px solid #ddd;">%s</td>
+                                    </tr>
+                                    <tr style="background-color: #f5f5f5;">
+                                        <td style="padding: 10px; border: 1px solid #ddd;"><strong>Mill</strong></td>
+                                        <td style="padding: 10px; border: 1px solid #ddd;">%s</td>
+                                    </tr>
+                                    <tr>
+                                        <td style="padding: 10px; border: 1px solid #ddd;"><strong>Expected Delivery Date</strong></td>
+                                        <td style="padding: 10px; border: 1px solid #ddd;">%s</td>
+                                    </tr>
+                                    <tr style="background-color: #f5f5f5;">
+                                        <td style="padding: 10px; border: 1px solid #ddd;"><strong>Edited By</strong></td>
+                                        <td style="padding: 10px; border: 1px solid #ddd;">%s</td>
+                                    </tr>
+                                    <tr>
+                                        <td style="padding: 10px; border: 1px solid #ddd;"><strong>Edit Date</strong></td>
+                                        <td style="padding: 10px; border: 1px solid #ddd;">%s</td>
+                                    </tr>
+                                </table>
+                        
+                                <p>If you have any questions, please contact the relevant team immediately.</p>
+                        
+                                <p>Best Regards,<br><strong>Mill Mitra Team</strong></p>
+                            </div>
+                        </body>
+                        </html>
+                        """, recipientName, saudaId, truckCount, pricePerQuintal.toString(),
+                stateName, millName, deliveryDate, editorName, editDate);
+    }
+
+    /**
      * Builds the HTML email body for purchase sauda notification.
      */
     private String buildPurchaseSaudaEmailBody(String recipientName, String saudaId, int truckCount,
