@@ -67,6 +67,7 @@ import com.upheadmanagment.millmitra.utils.PartialUpdateUtil;
 import jakarta.transaction.Transactional;
 import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
+import com.upheadmanagment.millmitra.service.notification.MailSender;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
@@ -96,6 +97,8 @@ public class SaudaService extends BaseService {
     private ModelMapper modelMapper;
     @Autowired
     private NotificationServicePurchase notificationServicePurchase;
+    @Autowired
+    private MailSender mailNotifier;
     @Autowired
     private BhaavResponseRepo bhaavResponseRepo;
     @Autowired
@@ -1041,6 +1044,9 @@ public class SaudaService extends BaseService {
             saudaBook.setStatus(SaudaStatus.CLOSED);
         }
 
+        // Mark as edited so the bhaav-book UI can render the "Edited" badge
+        saudaBook.setEdited(true);
+
         saudaBook = saudaBookRepo.save(saudaBook);
 
         if (Objects.nonNull(saudaBook.getBhaavResponseId())) {
@@ -1069,6 +1075,52 @@ public class SaudaService extends BaseService {
                 }
             }
             bhaavResponseRepo.save(bhaavResponse);
+        }
+
+        // Notify all Purchase Heads about the edit (fire-and-forget, never rolls back the tx)
+        try {
+            final SaudaBook savedSauda = saudaBook;
+            String stateName = stateRepo.findById(Objects.requireNonNullElse(savedSauda.getState(), 0L))
+                    .map(State::getStateName).orElse("--");
+            String millName = "--";
+            if (savedSauda.getBhaavId() != null) {
+                millName = bhaavBookRepo.findById(savedSauda.getBhaavId())
+                        .map(bhaav -> millRepo.findAllById(
+                                        Objects.requireNonNullElse(bhaav.getMillIds(), List.of()))
+                                .stream()
+                                .map(m -> m.getMillName())
+                                .filter(n -> n != null && !n.isEmpty())
+                                .collect(Collectors.joining(", ")))
+                        .filter(n -> !n.isEmpty())
+                        .orElse("--");
+            }
+            User editor = userAuthProvider.getUser();
+            String editorName = (editor != null && StringUtils.hasLength(editor.getFirstName()))
+                    ? (editor.getFirstName() + " " + Objects.requireNonNullElse(editor.getLastName(), "")).trim()
+                    : "System";
+            final String finalStateName = stateName;
+            final String finalMillName  = millName;
+            final String finalEditorName = editorName;
+            userRepo.findAllByActiveRoleAndDeletedFalse(Roles.PURCHASE_HEAD).forEach(head -> {
+                if (StringUtils.hasLength(head.getEmail())) {
+                    String headName = (Objects.requireNonNullElse(head.getFirstName(), "") + " "
+                            + Objects.requireNonNullElse(head.getLastName(), "")).trim();
+                    mailNotifier.sendPurchaseSaudaEditedEmail(
+                            head.getEmail(),
+                            headName,
+                            savedSauda.getSaudaId(),
+                            savedSauda.getTruck(),
+                            Objects.requireNonNullElse(savedSauda.getPrice(), BigDecimal.ZERO),
+                            finalStateName,
+                            finalMillName,
+                            savedSauda.getExpectedDeliveryDate(),
+                            finalEditorName
+                    );
+                }
+            });
+        } catch (Exception e) {
+            log.error("Failed to send purchase sauda edit notification emails for sauda {}: {}",
+                    saudaBook.getSaudaId(), e.getMessage());
         }
 
         return mapToSaudaBookEntity(saudaBook);

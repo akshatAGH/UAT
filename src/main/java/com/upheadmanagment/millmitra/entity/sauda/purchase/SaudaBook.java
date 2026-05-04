@@ -64,4 +64,12 @@ public class SaudaBook extends BaseEntity {
     @Builder.Default
     @Column(nullable = false)
     private boolean hidden = false;
+
+    /**
+     * Set to {@code true} automatically whenever {@code editDeal()} modifies this sauda.
+     * Surfaced in the bhaav-book UI as an "Edited" badge.
+     */
+    @Builder.Default
+    @Column(nullable = false)
+    private boolean edited = false;
 }

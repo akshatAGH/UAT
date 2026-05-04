@@ -362,15 +362,19 @@ public class WheatStockService extends BaseService {
             List<WheatStockEntity> dayEntries = wheatStockRepo.findAllByCreatedAtBetweenAndDeletedFalse(dayStart, dayEnd);
 
             BigDecimal received, manualConsumed, adjustment;
+            Long entityId = null;
+            LocalDateTime entityCreatedAt = null;
             if (!dayEntries.isEmpty()) {
                 WheatStockEntity ws = dayEntries.get(0);
-                received = Objects.requireNonNullElse(ws.getReceived(), BigDecimal.ZERO);
-                manualConsumed = Objects.requireNonNullElse(ws.getConsumed(), BigDecimal.ZERO);
-                adjustment = Objects.requireNonNullElse(ws.getAdjustment(), BigDecimal.ZERO);
+                received        = Objects.requireNonNullElse(ws.getReceived(), BigDecimal.ZERO);
+                manualConsumed  = Objects.requireNonNullElse(ws.getConsumed(), BigDecimal.ZERO);
+                adjustment      = Objects.requireNonNullElse(ws.getAdjustment(), BigDecimal.ZERO);
+                entityId        = ws.getId();
+                entityCreatedAt = ws.getCreatedAt();
             } else {
-                received = BigDecimal.ZERO;
+                received       = BigDecimal.ZERO;
                 manualConsumed = BigDecimal.ZERO;
-                adjustment = BigDecimal.ZERO;
+                adjustment     = BigDecimal.ZERO;
             }
 
             BigDecimal productionConsumed = computeProductionConsumedFromTables(cursor, cursor);
@@ -389,6 +393,9 @@ public class WheatStockService extends BaseService {
                     .total(total)
                     .closing(closing)
                     .build();
+            // Propagate DB identity fields when a persisted record exists for this day
+            if (entityId != null)        dayDTO.setId(entityId);
+            if (entityCreatedAt != null) dayDTO.setCreatedAt(entityCreatedAt);
             wheatStockList.add(dayDTO);
 
             // Next day's opening = this day's closing
