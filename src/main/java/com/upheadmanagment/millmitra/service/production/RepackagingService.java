@@ -89,7 +89,6 @@ public class RepackagingService extends BaseService {
         stockReduce(sourceReferences.fromProductBagMapping(), mainProductQuantity, now);
         outsourceProductStockService.updateRepackagingConsumption(
                 sourceReferences.outsourceMainProduct() != null ? sourceReferences.outsourceMainProduct().getId() : null,
-                sourceReferences.fromProductBagMapping() != null ? sourceReferences.fromProductBagMapping().getId() : null,
                 mainProductQuantity,
                 inventoryAdjustment,
                 now
@@ -168,7 +167,6 @@ public class RepackagingService extends BaseService {
         stockReduce(previousFromProduct, previousMainProductQuantity.negate(), eventTime);
         outsourceProductStockService.updateRepackagingConsumption(
                 previousOutsource != null ? previousOutsource.getId() : null,
-                previousFromProduct != null ? previousFromProduct.getId() : null,
                 previousMainProductQuantity.negate(),
                 previousInventoryAdjustment.negate(),
                 eventTime
@@ -182,7 +180,6 @@ public class RepackagingService extends BaseService {
         stockReduce(repackaging.getFromProductBagMapping(), currentMainProductQuantity, eventTime);
         outsourceProductStockService.updateRepackagingConsumption(
                 repackaging.getOutsourceMainProduct() != null ? repackaging.getOutsourceMainProduct().getId() : null,
-                repackaging.getFromProductBagMapping() != null ? repackaging.getFromProductBagMapping().getId() : null,
                 currentMainProductQuantity,
                 currentInventoryAdjustment,
                 eventTime
@@ -295,7 +292,6 @@ public class RepackagingService extends BaseService {
         stockReduce(repackaging.getFromProductBagMapping(), existingMainProductQuantity.negate(), eventTime);
         outsourceProductStockService.updateRepackagingConsumption(
                 repackaging.getOutsourceMainProduct() != null ? repackaging.getOutsourceMainProduct().getId() : null,
-                repackaging.getFromProductBagMapping() != null ? repackaging.getFromProductBagMapping().getId() : null,
                 existingMainProductQuantity.negate(),
                 existingInventoryAdjustment.negate(),
                 eventTime
