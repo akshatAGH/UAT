@@ -159,6 +159,7 @@ public class QualityCheckService extends BaseService {
      * <p>
      * Logic:
      * This method fetches inbound details based on sauda statuses and maps them into a structured format.
+     * Applies multi-tenancy filtering by user's assigned mills (ADMIN sees all mills).
      *
      * @param requestDate The date for which shipments are to be retrieved.
      * @return A list of shipments with their statuses and related details.
@@ -173,6 +174,7 @@ public class QualityCheckService extends BaseService {
                 SaudaStatus.QC_FINAL_COMPLETE.name(),
                 SaudaStatus.PAYMENT_COMPLETED.name(),
                 SaudaStatus.UNLOADING_COMPLETE.name());
+
         return inboundDetailsRepo.findAllBySaudaStatusesAndCreatedAtBetween(saudaStatuses, dateOnly.atStartOfDay(), dateOnly.plusDays(1).atStartOfDay()).stream().map(
                 entity -> {
                     Godown godown = entity.getGodownId() != null
