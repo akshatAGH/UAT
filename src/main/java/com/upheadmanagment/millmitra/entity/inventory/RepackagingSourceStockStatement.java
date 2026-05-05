@@ -33,13 +33,11 @@ public class RepackagingSourceStockStatement extends BaseEntity {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    private Long productBagMappingId;
     private Long outsourceMainProductId;
 
     private BigDecimal opening;
-    private BigDecimal production;
+    private BigDecimal purchase;
     private BigDecimal repackagingIn;
-    private BigDecimal dispatch;
     private BigDecimal adjustment;
     private BigDecimal closing;
 
@@ -47,12 +45,10 @@ public class RepackagingSourceStockStatement extends BaseEntity {
     @PreUpdate
     public void calculateClosing() {
         BigDecimal safeOpening = opening != null ? opening : BigDecimal.ZERO;
-        BigDecimal safeProduction = production != null ? production : BigDecimal.ZERO;
+        BigDecimal safePurchase = purchase != null ? purchase : BigDecimal.ZERO;
         BigDecimal safeRepackagingIn = repackagingIn != null ? repackagingIn : BigDecimal.ZERO;
-        BigDecimal safeDispatch = dispatch != null ? dispatch : BigDecimal.ZERO;
         BigDecimal safeAdjustment = adjustment != null ? adjustment : BigDecimal.ZERO;
 
-        this.closing = safeOpening.add(safeProduction).add(safeRepackagingIn).subtract(safeDispatch).add(safeAdjustment);
+        this.closing = safeOpening.add(safePurchase).subtract(safeRepackagingIn).add(safeAdjustment);
     }
 }
-
