@@ -171,20 +171,23 @@ public class SalesSaudaHelper {
      * @param lastUpdatedAt      The last update timestamp.
      * @return The next sequential numerical value.
      */
-    public String nextSequentialNumerical(String lastSuffixSequence, Long length, LocalDateTime lastUpdatedAt) {
-        if (!lastUpdatedAt.toLocalDate().isEqual(LocalDate.now())) {
-            lastSuffixSequence = null;
+    public String nextSequentialNumerical(
+            String lastSuffixSequence,
+            Long length,
+            LocalDateTime lastUpdatedAt
+    ) {
+        LocalDate today = LocalDate.now(ZoneId.of("Asia/Kolkata"));
+
+        // reset if previous day
+        if (lastUpdatedAt == null || !lastUpdatedAt.toLocalDate().isEqual(today)) {
+            return String.format("%0" + length + "d", 1);
         }
-        if (!StringUtils.hasLength(lastSuffixSequence)) {
-            return String.format("%0" + length + "d", 0);
-        } else {
-            Long nextValue = Long.parseLong(lastSuffixSequence) + 1;
-            if (nextValue.toString().length() >= length) {
-                return nextValue.toString().substring(nextValue.toString().length() - Math.toIntExact(length));
-            } else {
-                return String.format("%0" + length + "d", nextValue);
-            }
-        }
+
+        long nextValue = StringUtils.hasLength(lastSuffixSequence)
+                ? Long.parseLong(lastSuffixSequence) + 1
+                : 1;
+
+        return String.format("%0" + length + "d", nextValue);
     }
 
     /**
