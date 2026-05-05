@@ -674,18 +674,19 @@ public class BaseService {
             }
         }
         if (featureSource.isEnabled("feature.qc.use_final_qc")) {
-            if (inboundDetails.getSaudaStatus().equals(SaudaStatus.QC_FINAL_COMPLETE) && inboundDetails.getQcStartedAt() != null) {
+            // Prefer an already-saved final QC report (if present). Only show the "in-process"
+            // placeholder (id=-1, status=QC_STARTED) when there is no saved final report and
+            // a QC session is currently started (qcStartedAt != null).
+            if (inboundDetails.getFinalQualityCheckReportId() != null) {
+                qualityCheckReportRepo.findById(inboundDetails.getFinalQualityCheckReportId()).ifPresentOrElse(report -> dto.setFinalQualityCheckReport(this.mapFromQualityCheckReportEntity(report, false)), () -> {
+                    dto.setFinalQualityCheckReport(this.mapFromQualityCheckReportEntity(null, false));
+                });
+            } else if (inboundDetails.getSaudaStatus().equals(SaudaStatus.QC_FINAL_COMPLETE) && inboundDetails.getQcStartedAt() != null) {
                 dto.setFinalQualityCheckReport(this.mapFromQualityCheckReportEntity(null, true));
                 display.set(false);
             } else {
-                if (inboundDetails.getFinalQualityCheckReportId() != null) {
-                    qualityCheckReportRepo.findById(inboundDetails.getFinalQualityCheckReportId()).ifPresentOrElse(report -> dto.setFinalQualityCheckReport(this.mapFromQualityCheckReportEntity(report, false)), () -> {
-                        dto.setFinalQualityCheckReport(this.mapFromQualityCheckReportEntity(null, false));
-                    });
-                } else {
-                    dto.setFinalQualityCheckReport(this.mapFromQualityCheckReportEntity(null, false));
-                    display.set(false);
-                }
+                dto.setFinalQualityCheckReport(this.mapFromQualityCheckReportEntity(null, false));
+                display.set(false);
             }
         }
         if (inboundDetails.getInwardWeightId() != null) {
