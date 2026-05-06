@@ -128,21 +128,17 @@ public class DeliveryChallanService extends BaseService {
                 item.setDeliveryChallan(savedChallan);
                 item.setSaudaItemId(saudaProduct.getId());
                 item.setUnitPrice(saudaProduct.getUnitPricePerQuintal());
-                // Resolve product bag-mapping for display name + bag qty auto-calculation
+                // Resolve product bag-mapping for display name + qty auto-calculation
                 productBagMappingRepo.findByIdAndDeletedFalse(saudaProduct.getProductId())
                         .or(() -> productBagMappingRepo.findById(saudaProduct.getProductId()))
-                        .ifPresent(mapping -> {
+                        .ifPresentOrElse(mapping -> {
                             item.setProductName(productHelper.buildSku(mapping));
-                            // Auto-calculate quantityToDispatchInBags from quintal value
-                            if (itemDto.getQuantityToDispatch() != null
-                                    && mapping.getBagWeight() != null && mapping.getBagWeight() > 0) {
-                                BigDecimal bw = BigDecimal.valueOf(mapping.getBagWeight());
-                                BigDecimal npu = mapping.getNoPerUnit() != null ? mapping.getNoPerUnit() : BigDecimal.ONE;
-                                item.setQuantityToDispatch(
-                                        salesSaudaHelper.getQuintalValueFromBag(itemDto.getQuantityToDispatch(), bw, npu));
-                            }
+                            resolveAndSetQuantities(item, itemDto, mapping);
+                        }, () -> {
+                            // Product mapping not found – store raw DTO values as-is
+                            item.setQuantityToDispatch(itemDto.getQuantityToDispatch());
+                            item.setQuantityToDispatchInBags(itemDto.getQuantityToDispatchInBags());
                         });
-                item.setQuantityToDispatchInBags(itemDto.getQuantityToDispatch());
                 item.setActualDeliveredQuantity(BigDecimal.ZERO);
                 items.add(item);
             }
@@ -205,8 +201,9 @@ public class DeliveryChallanService extends BaseService {
      * {@link PurchaseOrderInformation}.  The product type (BAG / QUINTAL) is resolved
      * from {@link ProductBagMapping#getBagWeight()}: a weight &gt; 0 means BAG.
      *
-     * <p><b>Important:</b> {@code itemDto.getQuantityToDispatch()} is always in <em>Bags</em>.
-     * {@code productQuantityPerQuintal} is auto-calculated via {@code SalesSaudaHelper.getQuintalValueFromBag()}.
+     * <p><b>Priority rule:</b> {@code quantityToDispatchInBags} takes priority over
+     * {@code quantityToDispatch} (Quintal).  If only {@code quantityToDispatch} is
+     * provided it is treated as Quintal and the bag count is derived from it.
      * Both fields are always populated so that {@code subTrackDeliveredQuantity} produces
      * the correct Sauda Outstanding values.
      */
@@ -218,12 +215,29 @@ public class DeliveryChallanService extends BaseService {
         BigDecimal bw = isBag ? BigDecimal.valueOf(bagWeightDouble) : BigDecimal.ONE;
         BigDecimal npu = (pbm != null && pbm.getNoPerUnit() != null) ? pbm.getNoPerUnit() : BigDecimal.ONE;
 
-        // itemDto.getQuantityToDispatch() is in Bags (client always sends bags).
-        // productQuantityPerQuintal = getQuintalValueFromBag(bags, bagWeight, noPerUnit)
-        BigDecimal qtyInBags = itemDto.getQuantityToDispatch();
-        BigDecimal qtyInQuintal = (isBag && qtyInBags != null)
-                ? salesSaudaHelper.getQuintalValueFromBag(qtyInBags, bw, npu)
-                : qtyInBags; // for QUINTAL-type products the input IS already quintal
+        BigDecimal qtyInBags;
+        BigDecimal qtyInQuintal;
+
+        if (isBag) {
+            if (itemDto.getQuantityToDispatchInBags() != null) {
+                // quantityToDispatchInBags has priority
+                qtyInBags = itemDto.getQuantityToDispatchInBags();
+                qtyInQuintal = salesSaudaHelper.getQuintalValueFromBag(qtyInBags, bw, npu);
+            } else if (itemDto.getQuantityToDispatch() != null) {
+                // only quintal provided – derive bags
+                qtyInQuintal = itemDto.getQuantityToDispatch();
+                qtyInBags = salesSaudaHelper.getBagValueFromQuintal(qtyInQuintal, bw, npu);
+            } else {
+                qtyInBags = BigDecimal.ZERO;
+                qtyInQuintal = BigDecimal.ZERO;
+            }
+        } else {
+            // QUINTAL-type product – quantityToDispatch is the canonical value
+            qtyInQuintal = itemDto.getQuantityToDispatch() != null
+                    ? itemDto.getQuantityToDispatch()
+                    : itemDto.getQuantityToDispatchInBags(); // fallback
+            qtyInBags = itemDto.getQuantityToDispatchInBags();
+        }
 
         DirectSaudaProduct dsp = DirectSaudaProduct.builder()
                 .purchaseOrderInformationId(poi)
@@ -241,6 +255,50 @@ public class DeliveryChallanService extends BaseService {
         log.info("Open sauda {}: created new DirectSaudaProduct id={} for productId={}",
                 poi.getId(), saved.getId(), itemDto.getProductId());
         return saved;
+    }
+
+    /**
+     * Resolves and sets {@code quantityToDispatch} (Quintal) and {@code quantityToDispatchInBags}
+     * on a {@link ChallanItem} according to the following priority rules:
+     * <ol>
+     *   <li>If {@code itemDto.quantityToDispatchInBags} is provided <b>(higher priority)</b>:
+     *       stores it and auto-calculates {@code quantityToDispatch} (Quintal) from it.</li>
+     *   <li>If only {@code itemDto.quantityToDispatch} (Quintal) is provided:
+     *       stores it and auto-calculates {@code quantityToDispatchInBags} from it.</li>
+     *   <li>If both are provided: {@code quantityToDispatchInBags} wins and
+     *       {@code quantityToDispatch} is recalculated from bags based on the product mapping.</li>
+     *   <li>QUINTAL-type products (no bag weight): stores values as-is, no conversion applied.</li>
+     * </ol>
+     *
+     * @param item    the {@link ChallanItem} entity being built
+     * @param itemDto the incoming {@link ChallanItemDTO} from the request
+     * @param mapping the resolved {@link com.upheadmanagment.millmitra.entity.settings.ProductBagMapping}
+     */
+    private void resolveAndSetQuantities(ChallanItem item, ChallanItemDTO itemDto,
+                                         com.upheadmanagment.millmitra.entity.settings.ProductBagMapping mapping) {
+        boolean hasBagWeight = mapping.getBagWeight() != null && mapping.getBagWeight() > 0;
+        BigDecimal bw = hasBagWeight ? BigDecimal.valueOf(mapping.getBagWeight()) : BigDecimal.ONE;
+        BigDecimal npu = mapping.getNoPerUnit() != null ? mapping.getNoPerUnit() : BigDecimal.ONE;
+
+        BigDecimal inBags = itemDto.getQuantityToDispatchInBags();
+        BigDecimal inQuintal = itemDto.getQuantityToDispatch();
+
+        if (hasBagWeight) {
+            if (inBags != null) {
+                // quantityToDispatchInBags has priority – recalculate quintal from bags
+                item.setQuantityToDispatchInBags(inBags);
+                item.setQuantityToDispatch(salesSaudaHelper.getQuintalValueFromBag(inBags, bw, npu));
+            } else if (inQuintal != null) {
+                // only quintal provided – calculate bags from quintal
+                item.setQuantityToDispatch(inQuintal);
+                item.setQuantityToDispatchInBags(salesSaudaHelper.getBagValueFromQuintal(inQuintal, bw, npu));
+            }
+            // both null → nothing set; entity validation will catch nullable=false constraint
+        } else {
+            // QUINTAL-type product (no bag weight) – store as-is, no conversion
+            item.setQuantityToDispatch(inQuintal);
+            item.setQuantityToDispatchInBags(inBags);
+        }
     }
 
 
