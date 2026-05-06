@@ -445,7 +445,9 @@ public class DeliveryChallanService extends BaseService {
                                 item.getUnitPrice() != null ? "₹ " + BigDecimalFormat.format(item.getUnitPrice()) : "",
                                 numStyle);
                         createCell(row, 12,
-                                item.getQuantityToDispatch() != null ? BigDecimalFormat.format(item.getQuantityToDispatch()) : "",
+                                item.getQuantityToDispatchInBags() != null ? BigDecimalFormat.format(item.getQuantityToDispatchInBags()) + " Bags" : (
+                                        item.getQuantityToDispatch() != null ? BigDecimalFormat.format(item.getQuantityToDispatch()) + " Quintal" : ""
+                                        ),
                                 numStyle);
                     } else {
                         createCell(row, 10, "", dataStyle);

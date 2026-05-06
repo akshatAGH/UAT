@@ -532,6 +532,9 @@ public class WheatStockService extends BaseService {
                     optional.ifPresent(stockStatement -> {
                                 if (stockStatement.getCreatedAt().toLocalDate().equals(finalRequestDate.toLocalDate())) {
                                     stockStatementDTO.set(modelMapper.map(stockStatement, StockStatementDTO.class));
+                                    // Restore productBagMapping – modelMapper does not populate it from the entity,
+                                    // so we re-set it from the already-fetched DTO to ensure it is never null.
+                                    stockStatementDTO.get().setProductBagMapping(productBagMapping);
                                 } else {
                                     BigDecimal openingStock = Objects.requireNonNullElse(stockStatement.getOpening(), BigDecimal.ZERO)
                                             .add(Objects.requireNonNullElse(stockStatement.getProduction(), BigDecimal.ZERO))
