@@ -6,6 +6,7 @@
 
 package com.upheadmanagment.millmitra.dto.request_response.production;
 
+import com.fasterxml.jackson.annotation.JsonFormat;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -19,6 +20,8 @@ import java.time.LocalDateTime;
 @AllArgsConstructor
 public class ProductionShiftWindowDTO {
     private String shiftId;
+    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ss.SSS")
     private LocalDateTime fromTime;
+    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ss.SSS")
     private LocalDateTime toTime;
 }
