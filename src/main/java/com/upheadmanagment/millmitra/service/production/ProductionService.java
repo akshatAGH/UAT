@@ -202,6 +202,51 @@ public class ProductionService {
     }
 
     /**
+     * Returns current and immediately previous shift windows for the present time.
+     * Logic is intentionally aligned with getProductionDetails() shift resolution.
+     */
+    public ProductionCurrentAndPreviousShiftDTO getCurrentAndPreviousShiftDetails() throws AppException {
+        LocalTime currentTime = LocalDateTime.now().toLocalTime().withSecond(0)
+                .atOffset(ZoneOffset.ofHoursMinutes(5, 30)).toLocalTime();
+
+        TimeFormat timeFormat = timeFormatRepo.findFirstByToHourBeforeOrderByToHourDesc(currentTime)
+                .orElseThrow(() -> new AppException(massagesUtil.languageProcess("global.time.format.not.found", null)));
+
+        ShiftProperties shiftProperties = this.findShiftProperties(timeFormat.getFromHour().getHour());
+        if (shiftProperties == null) {
+            throw new AppException(massagesUtil.languageProcess("global.shift.not.found", null));
+        }
+
+        ShiftIdLog currentShiftLog = getShiftId(LocalDate.now().atTime(currentTime), shiftProperties);
+        ProductionShiftWindowDTO currentShift = ProductionShiftWindowDTO.builder()
+                .shiftId(currentShiftLog.getShiftId())
+                .fromTime(currentShiftLog.getStartTime())
+                .toTime(currentShiftLog.getEndTime())
+                .build();
+
+        LocalDateTime previousShiftTime = currentShiftLog.getStartTime().minusSeconds(1);
+        ShiftIdLog previousShiftLog = shiftIdLogRepo.findShiftLogByTime(previousShiftTime).orElse(null);
+        if (previousShiftLog == null) {
+            ShiftProperties previousShiftProperties = this.findShiftProperties(previousShiftTime.toLocalTime().getHour());
+            if (previousShiftProperties == null) {
+                throw new AppException(massagesUtil.languageProcess("global.shift.not.found", null));
+            }
+            previousShiftLog = getShiftId(previousShiftTime, previousShiftProperties);
+        }
+
+        ProductionShiftWindowDTO previousShift = ProductionShiftWindowDTO.builder()
+                .shiftId(previousShiftLog.getShiftId())
+                .fromTime(previousShiftLog.getStartTime())
+                .toTime(previousShiftLog.getEndTime())
+                .build();
+
+        return ProductionCurrentAndPreviousShiftDTO.builder()
+                .currentShift(currentShift)
+                .previousShift(previousShift)
+                .build();
+    }
+
+    /**
      * createProductionDetails - Creates production details for a shift.
      * Logic: Validates and saves production details, including downtime and shift reports.
      *
