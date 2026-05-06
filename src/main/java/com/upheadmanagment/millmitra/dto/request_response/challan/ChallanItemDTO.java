@@ -6,7 +6,6 @@
 
 package com.upheadmanagment.millmitra.dto.request_response.challan;
 
-import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -27,8 +26,18 @@ public class ChallanItemDTO {
     private String productName;
     private BigDecimal unitPrice;
     private BigDecimal quantityToDispatch;
-    /** Auto-calculated from {@code quantityToDispatch} (Quintal) by the server. */
-    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    /**
+     * Quantity in Bags.
+     * <p>
+     * <b>Priority rule (create challan):</b>
+     * <ul>
+     *   <li>If {@code quantityToDispatchInBags} is provided, it takes priority and
+     *       {@code quantityToDispatch} (Quintal) is auto-calculated from it.</li>
+     *   <li>If only {@code quantityToDispatch} is provided, this field is auto-calculated.</li>
+     *   <li>If both are provided, {@code quantityToDispatchInBags} wins and
+     *       {@code quantityToDispatch} is recalculated.</li>
+     * </ul>
+     */
     private BigDecimal quantityToDispatchInBags;
     private BigDecimal actualDeliveredQuantity;
     private String type;
