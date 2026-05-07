@@ -9,6 +9,7 @@ package com.upheadmanagment.millmitra.dto.request_response.inventory;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.upheadmanagment.millmitra.dto.request_response.BaseDTO;
 import com.upheadmanagment.millmitra.dto.request_response.setting.product.OutsourceMainProductDTO;
+import com.upheadmanagment.millmitra.dto.request_response.setting.product.ProductBagMappingDTO;
 import lombok.*;
 
 import java.math.BigDecimal;
@@ -21,13 +22,18 @@ import java.math.BigDecimal;
 public class RepackagingSourceStockStatementDTO extends BaseDTO {
 
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    private ProductBagMappingDTO productBagMapping;
+
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     private OutsourceMainProductDTO outsourceMainProduct;
 
+    private Long productBagMappingId;
     private Long outsourceMainProductId;
 
     private BigDecimal opening;
-    private BigDecimal purchase;
+    private BigDecimal production;
     private BigDecimal repackagingIn;
+    private BigDecimal dispatch;
     private BigDecimal adjustment;
 
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
@@ -37,7 +43,10 @@ public class RepackagingSourceStockStatementDTO extends BaseDTO {
     private BigDecimal openingQuantity;
 
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
-    private BigDecimal purchaseQuantity;
+    private BigDecimal repackedQuantity;
+
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    private BigDecimal usedQuantity;
 
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     private BigDecimal inventoryAdjustmentQuantity;
@@ -48,3 +57,4 @@ public class RepackagingSourceStockStatementDTO extends BaseDTO {
     private String productName;
     private String productSKU;
 }
+

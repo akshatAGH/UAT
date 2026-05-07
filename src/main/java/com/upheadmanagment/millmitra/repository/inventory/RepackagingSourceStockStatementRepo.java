@@ -17,13 +17,23 @@ import java.util.Optional;
 @Repository
 public interface RepackagingSourceStockStatementRepo extends JpaRepository<RepackagingSourceStockStatement, Long> {
 
+    Optional<RepackagingSourceStockStatement> findFirstByProductBagMappingIdAndCreatedAtBetweenAndDeletedFalseOrderByCreatedAtDesc(
+            Long productBagMappingId,
+            LocalDateTime createdAtAfter,
+            LocalDateTime createdAtBefore
+    );
+
     Optional<RepackagingSourceStockStatement> findFirstByOutsourceMainProductIdAndCreatedAtBetweenAndDeletedFalseOrderByCreatedAtDesc(
             Long outsourceMainProductId,
             LocalDateTime createdAtAfter,
             LocalDateTime createdAtBefore
     );
 
+    Optional<RepackagingSourceStockStatement> findFirstByProductBagMappingIdAndDeletedFalseOrderByCreatedAtDesc(Long productBagMappingId);
+
     Optional<RepackagingSourceStockStatement> findFirstByOutsourceMainProductIdAndDeletedFalseOrderByCreatedAtDesc(Long outsourceMainProductId);
 
     List<RepackagingSourceStockStatement> findAllByOutsourceMainProductIdAndDeletedFalseOrderByCreatedAtDesc(Long outsourceMainProductId);
 }
+
+

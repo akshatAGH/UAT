@@ -39,5 +39,7 @@ public interface DispatchDeliveryRepo extends JpaRepository<DispatchDelivery, Lo
 
     Optional<DispatchDelivery> findByIdAndDeletedFalse(Long id);
 
+    Optional<DispatchDelivery> findTopByProductSaudaResponseIdAndDeletedFalseOrderByCreatedAtDescIdDesc(Long productSaudaResponseId);
+
     List<DispatchDelivery> findAllByCreatedAtBetweenAndDeletedFalse(LocalDateTime from, LocalDateTime to);
 }

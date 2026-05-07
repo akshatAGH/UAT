@@ -11,6 +11,7 @@ import com.upheadmanagment.millmitra.annotation.HasRole;
 import com.upheadmanagment.millmitra.controllers.BaseController;
 import com.upheadmanagment.millmitra.dto.request_response.GlobalResponse;
 import com.upheadmanagment.millmitra.dto.request_response.production.AdjustmentRequestDTO;
+import com.upheadmanagment.millmitra.dto.request_response.production.ProductionCurrentAndPreviousShiftDTO;
 import com.upheadmanagment.millmitra.dto.request_response.production.ProductionDetailsDTO;
 import com.upheadmanagment.millmitra.dto.request_response.production.ReprocessingDTO;
 import com.upheadmanagment.millmitra.enums.production.Shift;
@@ -264,6 +265,22 @@ public class ProductionController {
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
         response.setData(productionService.getProductionDetails());
+        return new ResponseEntity<>(response, HttpStatus.OK);
+    }
+
+    /**
+     * Retrieves current and previous shift window details for the current time.
+     *
+     * @return ResponseEntity containing current shift and previous shift id with time windows
+     * @throws AppException if shift resolution fails
+     * @apiNote {@code GET /api/v1/mill-mitra/production/get-shift-details}
+     */
+    @GetMapping("/get-shift-details")
+    public ResponseEntity<Object> getCurrentAndPreviousShiftDetails() throws AppException {
+        GlobalResponse<ProductionCurrentAndPreviousShiftDTO> response = new GlobalResponse<>();
+        response.setStatus(HttpStatus.OK.value());
+        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+        response.setData(productionService.getCurrentAndPreviousShiftDetails());
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 

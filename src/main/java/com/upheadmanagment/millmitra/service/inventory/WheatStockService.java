@@ -366,15 +366,15 @@ public class WheatStockService extends BaseService {
             LocalDateTime entityCreatedAt = null;
             if (!dayEntries.isEmpty()) {
                 WheatStockEntity ws = dayEntries.get(0);
-                received        = Objects.requireNonNullElse(ws.getReceived(), BigDecimal.ZERO);
-                manualConsumed  = Objects.requireNonNullElse(ws.getConsumed(), BigDecimal.ZERO);
-                adjustment      = Objects.requireNonNullElse(ws.getAdjustment(), BigDecimal.ZERO);
-                entityId        = ws.getId();
+                received = Objects.requireNonNullElse(ws.getReceived(), BigDecimal.ZERO);
+                manualConsumed = Objects.requireNonNullElse(ws.getConsumed(), BigDecimal.ZERO);
+                adjustment = Objects.requireNonNullElse(ws.getAdjustment(), BigDecimal.ZERO);
+                entityId = ws.getId();
                 entityCreatedAt = ws.getCreatedAt();
             } else {
-                received       = BigDecimal.ZERO;
+                received = BigDecimal.ZERO;
                 manualConsumed = BigDecimal.ZERO;
-                adjustment     = BigDecimal.ZERO;
+                adjustment = BigDecimal.ZERO;
             }
 
             BigDecimal productionConsumed = computeProductionConsumedFromTables(cursor, cursor);
@@ -394,7 +394,7 @@ public class WheatStockService extends BaseService {
                     .closing(closing)
                     .build();
             // Propagate DB identity fields when a persisted record exists for this day
-            if (entityId != null)        dayDTO.setId(entityId);
+            if (entityId != null) dayDTO.setId(entityId);
             if (entityCreatedAt != null) dayDTO.setCreatedAt(entityCreatedAt);
             wheatStockList.add(dayDTO);
 
@@ -503,6 +503,7 @@ public class WheatStockService extends BaseService {
         return wheatStockEntityDTO;
     }
 
+
     /**
      * Retrieves the stock statement for the specified date and mills.
      */
@@ -532,6 +533,9 @@ public class WheatStockService extends BaseService {
                     optional.ifPresent(stockStatement -> {
                                 if (stockStatement.getCreatedAt().toLocalDate().equals(finalRequestDate.toLocalDate())) {
                                     stockStatementDTO.set(modelMapper.map(stockStatement, StockStatementDTO.class));
+                                    // Restore productBagMapping – modelMapper does not populate it from the entity,
+                                    // so we re-set it from the already-fetched DTO to ensure it is never null.
+                                    stockStatementDTO.get().setProductBagMapping(productBagMapping);
                                 } else {
                                     BigDecimal openingStock = Objects.requireNonNullElse(stockStatement.getOpening(), BigDecimal.ZERO)
                                             .add(Objects.requireNonNullElse(stockStatement.getProduction(), BigDecimal.ZERO))

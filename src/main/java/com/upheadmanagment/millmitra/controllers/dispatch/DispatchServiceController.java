@@ -10,6 +10,7 @@ import com.upheadmanagment.millmitra.controllers.BaseController;
 import com.upheadmanagment.millmitra.dto.request_response.GlobalResponse;
 import com.upheadmanagment.millmitra.dto.request_response.dispatch.DeliveryLogDTO;
 import com.upheadmanagment.millmitra.dto.request_response.dispatch.DispatchDeliveryDTO;
+import com.upheadmanagment.millmitra.dto.request_response.dispatch.LinkChallanDispatchRequest;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
@@ -207,6 +208,22 @@ public class DispatchServiceController {
         response.setData(dispatchDeliveryService.dispatchUpdate(deliveryLogDTO));
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess(successMessage));
+        return new ResponseEntity<>(response, HttpStatus.OK);
+    }
+
+    /**
+     * Manually link an existing challan with an existing dispatch.
+     *
+     * @apiNote {@code PUT /api/v1/mill-mitra/dispatchDeliveryService/link-challan}
+     */
+    @PutMapping("/link-challan")
+    @TrackFeature("DISPATCH_DELIVERY_LINK_CHALLAN")
+    public ResponseEntity<Object> linkChallanWithDispatch(@RequestBody LinkChallanDispatchRequest request)
+            throws EntityNotFoundException, InvalidArgumentException {
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        response.setData(dispatchDeliveryService.linkChallanOnDispatchManually(request.getDispatchId(), request.getChallanId()));
+        response.setStatus(HttpStatus.OK.value());
+        response.setMessage(massagesUtil.languageProcess(successMessage, null));
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 }

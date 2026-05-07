@@ -86,9 +86,9 @@ public class RepackagingService extends BaseService {
 
         LocalDateTime now = LocalDateTime.now();
         stockUpdate(toProductBagMapping, repackagedQuantity, now);
-        stockReduce(sourceReferences.fromProductBagMapping(), mainProductQuantity, now);
         outsourceProductStockService.updateRepackagingConsumption(
                 sourceReferences.outsourceMainProduct() != null ? sourceReferences.outsourceMainProduct().getId() : null,
+                sourceReferences.fromProductBagMapping() != null ? sourceReferences.fromProductBagMapping().getId() : null,
                 mainProductQuantity,
                 inventoryAdjustment,
                 now
@@ -164,9 +164,9 @@ public class RepackagingService extends BaseService {
 
         LocalDateTime eventTime = Objects.requireNonNullElse(repackaging.getCreatedAt(), LocalDateTime.now());
         stockUpdate(previousToProduct, previousRepackagedQuantity.negate(), eventTime);
-        stockReduce(previousFromProduct, previousMainProductQuantity.negate(), eventTime);
         outsourceProductStockService.updateRepackagingConsumption(
                 previousOutsource != null ? previousOutsource.getId() : null,
+                previousFromProduct != null ? previousFromProduct.getId() : null,
                 previousMainProductQuantity.negate(),
                 previousInventoryAdjustment.negate(),
                 eventTime
@@ -177,9 +177,9 @@ public class RepackagingService extends BaseService {
         BigDecimal currentInventoryAdjustment = Objects.requireNonNullElse(repackaging.getInventoryAdjustment(), BigDecimal.ZERO);
 
         stockUpdate(repackaging.getToProductBagMapping(), currentRepackagedQuantity, eventTime);
-        stockReduce(repackaging.getFromProductBagMapping(), currentMainProductQuantity, eventTime);
         outsourceProductStockService.updateRepackagingConsumption(
                 repackaging.getOutsourceMainProduct() != null ? repackaging.getOutsourceMainProduct().getId() : null,
+                repackaging.getFromProductBagMapping() != null ? repackaging.getFromProductBagMapping().getId() : null,
                 currentMainProductQuantity,
                 currentInventoryAdjustment,
                 eventTime
@@ -289,9 +289,9 @@ public class RepackagingService extends BaseService {
         BigDecimal existingInventoryAdjustment = Objects.requireNonNullElse(repackaging.getInventoryAdjustment(), BigDecimal.ZERO);
         LocalDateTime eventTime = Objects.requireNonNullElse(repackaging.getCreatedAt(), LocalDateTime.now());
         stockUpdate(repackaging.getToProductBagMapping(), existingRepackagedQuantity.negate(), eventTime);
-        stockReduce(repackaging.getFromProductBagMapping(), existingMainProductQuantity.negate(), eventTime);
         outsourceProductStockService.updateRepackagingConsumption(
                 repackaging.getOutsourceMainProduct() != null ? repackaging.getOutsourceMainProduct().getId() : null,
+                repackaging.getFromProductBagMapping() != null ? repackaging.getFromProductBagMapping().getId() : null,
                 existingMainProductQuantity.negate(),
                 existingInventoryAdjustment.negate(),
                 eventTime
@@ -336,41 +336,6 @@ public class RepackagingService extends BaseService {
         stockStatementRepo.save(stockStatement);
     }
 
-
-    /**
-     * stockReduce - Reduces the stock statement for a source ProductBagMapping used in repackaging.
-     * Logic: Increases the dispatch field (which reduces closing stock) for the fromProductBagMapping
-     * on the given date. Pass a negated amount to reverse a previous reduction.
-     *
-     * @param fromProductBagMapping The source product bag mapping entity.
-     * @param amount                The quantity to deduct (positive = reduce stock, negative = restore stock).
-     * @param localDateTime         The date and time of the repackaging event.
-     */
-    private void stockReduce(ProductBagMapping fromProductBagMapping, BigDecimal amount, LocalDateTime localDateTime) {
-        if (fromProductBagMapping == null || amount == null || BigDecimal.ZERO.compareTo(amount) == 0) {
-            return;
-        }
-        StockStatement stockStatement = stockStatementRepo.findByProductBagMappingIdAndCreatedAtBetweenAndDeletedFalse(
-                fromProductBagMapping.getId(), localDateTime.toLocalDate().atStartOfDay(), localDateTime.withHour(23).withMinute(59).withSecond(59)
-        ).orElseGet(() -> {
-            StockStatement latest = stockStatementRepo.findLatestByProductBagMappingIdAndDeletedFalse(fromProductBagMapping.getId()).orElse(
-                    StockStatement.builder().opening(BigDecimal.ZERO).build()
-            );
-            BigDecimal openingStock = Objects.requireNonNullElse(latest.getOpening(), BigDecimal.ZERO)
-                    .add(Objects.requireNonNullElse(latest.getProduction(), BigDecimal.ZERO))
-                    .add(Objects.requireNonNullElse(latest.getRepackagingIn(), BigDecimal.ZERO))
-                    .subtract(Objects.requireNonNullElse(latest.getDispatch(), BigDecimal.ZERO))
-                    .add(Objects.requireNonNullElse(latest.getAdjustment(), BigDecimal.ZERO));
-            return StockStatement.builder()
-                    .opening(openingStock)
-                    .productBagMappingId(fromProductBagMapping.getId())
-                    .dispatch(BigDecimal.ZERO)
-                    .build();
-        });
-        BigDecimal currentDispatch = Objects.requireNonNullElse(stockStatement.getDispatch(), BigDecimal.ZERO);
-        stockStatement.setDispatch(currentDispatch.add(amount));
-        stockStatementRepo.save(stockStatement);
-    }
 
     private SourceReferences resolveSourceReferences(RepackagingDTO request) throws EntityNotFoundException {
         OutsourceMainProduct outsourceMainProduct = null;
