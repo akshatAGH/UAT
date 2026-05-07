@@ -364,28 +364,40 @@ public class DispatchDeliveryService extends BaseService {
                     .orElse(challans.get(0));
         }
 
-        // Build productId → dispatched bags map ONLY for this dispatch
-        List<DeliveryLog> logs = deliveryLogRepo.findAllByDispatchDeliveryId(dispatchDelivery.getId());
+        // Build productId → cumulative dispatched bags map for this challan
+        // (sum across all dispatches already linked to challan + current dispatch)
+        List<Long> dispatchIds = dispatchDeliveryRepo.findAllByChallanIdAndDeletedFalse(challanToLink.getId())
+                .stream()
+                .map(DispatchDelivery::getId)
+                .filter(Objects::nonNull)
+                .distinct()
+                .collect(Collectors.toList());
+
+        if (dispatchDelivery.getId() != null && !dispatchIds.contains(dispatchDelivery.getId())) {
+            dispatchIds.add(dispatchDelivery.getId());
+        }
+
         Map<Long, BigDecimal> productQtyMap = Collections.emptyMap();
-        if (!logs.isEmpty()) {
-            List<Long> logIds = logs.stream().map(DeliveryLog::getId).toList();
-            if (!logIds.isEmpty()) {
-                productQtyMap = dispatchProductsRecordRepo.findAllByDeliveryLogIdIn(logIds)
-                        .stream()
-                        .collect(Collectors.groupingBy(
-                                DispatchProductsRecord::getProductId,
-                                Collectors.reducing(BigDecimal.ZERO,
-                                        r -> Objects.requireNonNullElse(r.getQuantity(), BigDecimal.ZERO),
-                                        BigDecimal::add)
-                        ));
+        if (!dispatchIds.isEmpty()) {
+            List<DeliveryLog> logs = deliveryLogRepo.findAllByDispatchDeliveryIdIn(dispatchIds);
+            if (!logs.isEmpty()) {
+                List<Long> logIds = logs.stream().map(DeliveryLog::getId).filter(Objects::nonNull).toList();
+                if (!logIds.isEmpty()) {
+                    productQtyMap = dispatchProductsRecordRepo.findAllByDeliveryLogIdIn(logIds)
+                            .stream()
+                            .collect(Collectors.groupingBy(
+                                    DispatchProductsRecord::getProductId,
+                                    Collectors.reducing(BigDecimal.ZERO,
+                                            r -> Objects.requireNonNullElse(r.getQuantity(), BigDecimal.ZERO),
+                                            BigDecimal::add)
+                            ));
+                }
             }
         }
 
         // Update challan status + item delivered quantities (single challan)
         log.info("linkChallanOnDispatchForDispatch: linking dispatchId={} with challanId={}",
                 dispatchDelivery.getId(), challanToLink.getId());
-
-        challanToLink.setStatus(DispatchStatus.DISPATCHED);
 
         List<ChallanItem> items = challanItemRepo.findByDeliveryChallanId(challanToLink.getId());
         final Map<Long, BigDecimal> finalProductQtyMap = productQtyMap;
@@ -398,6 +410,44 @@ public class DispatchDeliveryService extends BaseService {
         }));
 
         challanItemRepo.saveAll(items);
+
+        // Mark challan as DISPATCHED only when every item is fully delivered.
+        boolean allDelivered = items.stream().allMatch(item -> {
+            BigDecimal required = item.getQuantityToDispatchInBags();
+            if (required == null) {
+                // Backward compatibility: older challans may not have quantityToDispatchInBags populated.
+                // In that case, derive bags from quintal using product bag mapping (if available).
+                BigDecimal inQuintal = item.getQuantityToDispatch();
+                if (inQuintal != null) {
+                    try {
+                        required = directSaudaProductRepo.findById(item.getSaudaItemId())
+                                .flatMap(dsp -> productBagMappingRepo.findByIdAndDeletedFalse(dsp.getProductId())
+                                        .or(() -> productBagMappingRepo.findById(dsp.getProductId())))
+                                .map(mapping -> {
+                                    Double bagWeight = mapping.getBagWeight();
+                                    boolean hasBagWeight = bagWeight != null && bagWeight > 0;
+                                    if (!hasBagWeight) {
+                                        return inQuintal;
+                                    }
+                                    BigDecimal bw = BigDecimal.valueOf(bagWeight);
+                                    BigDecimal npu = mapping.getNoPerUnit() != null ? mapping.getNoPerUnit() : BigDecimal.ONE;
+                                    return salesSaudaHelper.getBagValueFromQuintal(inQuintal, bw, npu);
+                                })
+                                .orElse(inQuintal);
+                    } catch (Exception ignored) {
+                        required = inQuintal;
+                    }
+                }
+            }
+            BigDecimal delivered = Objects.requireNonNullElse(item.getActualDeliveredQuantity(), BigDecimal.ZERO);
+            if (required == null) {
+                return false;
+            }
+            // delivered >= required
+            return delivered.compareTo(required) >= 0;
+        });
+
+        challanToLink.setStatus(allDelivered ? DispatchStatus.DISPATCHED : DispatchStatus.PENDING);
         deliveryChallanRepo.save(challanToLink);
 
         dispatchDelivery.setChallanId(challanToLink.getId());
