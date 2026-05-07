@@ -6,16 +6,13 @@
 
 package com.upheadmanagment.millmitra.listener;
 
-import com.fasterxml.jackson.databind.JsonNode;
 import com.upheadmanagment.millmitra.dto.request_response.botpe.BotPeRequireField;
-import com.upheadmanagment.millmitra.dto.request_response.setting.MillDTO;
 import com.upheadmanagment.millmitra.entity.auth.UserMill;
 import com.upheadmanagment.millmitra.entity.notification.SMSRecord;
 import com.upheadmanagment.millmitra.entity.sauda.purchase.BhaavBook;
 import com.upheadmanagment.millmitra.entity.sauda.purchase.SaudaBook;
 import com.upheadmanagment.millmitra.entity.settings.Mill;
 import com.upheadmanagment.millmitra.entity.settings.purchase.State;
-import com.upheadmanagment.millmitra.enums.purchase.SaudaTermEnums;
 import com.upheadmanagment.millmitra.event.purchase.*;
 import com.upheadmanagment.millmitra.repository.auth.UserMillRepo;
 import com.upheadmanagment.millmitra.repository.contactmanagement.BrokerRepo;
@@ -23,7 +20,6 @@ import com.upheadmanagment.millmitra.repository.contactmanagement.PartyRepo;
 import com.upheadmanagment.millmitra.repository.sauda.purchase.BhaavBookRepo;
 import com.upheadmanagment.millmitra.repository.sauda.purchase.SMSRecordRepo;
 import com.upheadmanagment.millmitra.repository.setting.MillRepo;
-import com.upheadmanagment.millmitra.serializer.BigDecimalFormat;
 import com.upheadmanagment.millmitra.service.BaseService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -32,7 +28,6 @@ import org.springframework.context.event.EventListener;
 import org.springframework.http.*;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Component;
-import org.springframework.util.StringUtils;
 import org.springframework.web.client.RestTemplate;
 
 import java.math.BigDecimal;
@@ -55,12 +50,6 @@ public class WhatsAppEventListener extends BaseService {
     // Supabase intake-form endpoint (Purchase Init & Nego)
     private final String INTAKE_FORM_API_URL = "https://mimt.botpe.in/functions/v1/intake-form";
     private final String INTAKE_FORM_BEARER_TOKEN = "A7fK9xQ2LmP8zR4vT6YcW";
-    // Legacy URL constants kept for reference only – all traffic now flows through BOTPE_API_URL
-    private final String WHATSAPP_INIT_URL = BOTPE_API_URL;
-    private final String WHATSAPP_NEGOTIATE_URL = BOTPE_API_URL;
-    private final String WHATSAPP_ACCEPT_URL = BOTPE_API_URL;
-    private final String WHATSAPP_DIRECT_ACCEPT_URL = BOTPE_API_URL;
-    private final String WHATSAPP_REJECT_URL = BOTPE_API_URL;
 
     // ── Static requireField arrays sent with every Purchase Init / Nego call ──
     private static final List<BotPeRequireField> PURCHASE_REQUIRE_FIELD = List.of(
@@ -124,7 +113,6 @@ public class WhatsAppEventListener extends BaseService {
         headers.setContentType(MediaType.APPLICATION_JSON);
         headers.set("Authorization", "Bearer " + INTAKE_FORM_BEARER_TOKEN);
         String requirementId = generateRequirementId(event.getBhaavBook().getId(), event.getBhaavBook().getCreatedAt());
-        String location = Objects.nonNull(event.getBhaavBookDTO()) ? event.getBhaavBookDTO().getMills().stream().map(MillDTO::getMillName).collect(Collectors.joining(",")) : "--";
         int truckCount = event.getBhaavBook().getTrucks();
         brokerRepo.findAllById(event.getBrokerIds()).forEach(broker -> {
             if (isDemoWhatsappNumber(broker.getWhatsappNumber())) {
@@ -146,7 +134,7 @@ public class WhatsAppEventListener extends BaseService {
                     PURCHASE_REQUIRE_FIELD
             ), headers);
             log.info("Initial WhatsApp API Request Body [URL: {}]: {}", INTAKE_FORM_API_URL, requestEntity.getBody());
-            ResponseEntity<JsonNode> responseEntity = whatsAppTemplate.exchange(INTAKE_FORM_API_URL, HttpMethod.POST, requestEntity, JsonNode.class);
+            ResponseEntity<String> responseEntity = whatsAppTemplate.exchange(INTAKE_FORM_API_URL, HttpMethod.POST, requestEntity, String.class);
             log.info("Initial WhatsApp API Called Broker Name: {}, Url: {},  Response: {}", broker.getName(), INTAKE_FORM_API_URL, responseEntity.getBody());
         });
         partyRepo.findAllById(event.getPartyIds()).forEach(party -> {
@@ -169,7 +157,7 @@ public class WhatsAppEventListener extends BaseService {
                     PURCHASE_REQUIRE_FIELD
             ), headers);
             log.info("Initial WhatsApp API Request Body [URL: {}]: {}", INTAKE_FORM_API_URL, requestEntity.getBody());
-            ResponseEntity<JsonNode> responseEntity = whatsAppTemplate.exchange(INTAKE_FORM_API_URL, HttpMethod.POST, requestEntity, JsonNode.class);
+            ResponseEntity<String> responseEntity = whatsAppTemplate.exchange(INTAKE_FORM_API_URL, HttpMethod.POST, requestEntity, String.class);
             log.info("Initial WhatsApp API Called Party Name: {}, Url: {},  Response: {}", party.getName(), INTAKE_FORM_API_URL, responseEntity.getBody());
         });
         log.info("Handled WhatsAppNetworkMessageEvent");
@@ -257,7 +245,7 @@ public class WhatsAppEventListener extends BaseService {
                         PURCHASE_NEGO_REQUIRE_FIELD
                 ), headers);
                 log.info("Negotiation WhatsApp API Request Body [URL: {}]: {}", INTAKE_FORM_API_URL, requestEntity.getBody());
-                ResponseEntity<JsonNode> responseEntity = whatsAppTemplate.exchange(INTAKE_FORM_API_URL, HttpMethod.POST, requestEntity, JsonNode.class);
+                ResponseEntity<String> responseEntity = whatsAppTemplate.exchange(INTAKE_FORM_API_URL, HttpMethod.POST, requestEntity, String.class);
                 log.info("Negotiation WhatsApp API Called Broker Name: {}, Url: {},  Response: {}", broker.getName(), INTAKE_FORM_API_URL, responseEntity.getBody());
             });
         if (Objects.nonNull(event.getSendTo().partyId()))
@@ -282,7 +270,7 @@ public class WhatsAppEventListener extends BaseService {
                         PURCHASE_NEGO_REQUIRE_FIELD
                 ), headers);
                 log.info("Negotiation WhatsApp API Request Body [URL: {}]: {}", INTAKE_FORM_API_URL, requestEntity.getBody());
-                ResponseEntity<JsonNode> responseEntity = whatsAppTemplate.exchange(INTAKE_FORM_API_URL, HttpMethod.POST, requestEntity, JsonNode.class);
+                ResponseEntity<String> responseEntity = whatsAppTemplate.exchange(INTAKE_FORM_API_URL, HttpMethod.POST, requestEntity, String.class);
                 log.info("Negotiation WhatsApp API Called Party Name: {}, Url: {},  Response: {}", party.getName(), INTAKE_FORM_API_URL, responseEntity.getBody());
             });
         log.info("Handled WhatsAppNegotiationMessageEvent");
@@ -329,7 +317,7 @@ public class WhatsAppEventListener extends BaseService {
                         formattedPhone
                 ), headers);
                 log.info("Reject WhatsApp API Request Body [URL: {}]: {}", BOTPE_API_URL, requestEntity.getBody());
-                ResponseEntity<JsonNode> responseEntity = whatsAppTemplate.exchange(BOTPE_API_URL, HttpMethod.POST, requestEntity, JsonNode.class);
+                ResponseEntity<String> responseEntity = whatsAppTemplate.exchange(BOTPE_API_URL, HttpMethod.POST, requestEntity, String.class);
                 log.info("Reject WhatsApp API Called Broker Name: {}, Url: {},  Response: {}", broker.getName(), BOTPE_API_URL, responseEntity.getBody());
             });
         if (Objects.nonNull(event.getSendTo().partyId()))
@@ -348,7 +336,7 @@ public class WhatsAppEventListener extends BaseService {
                         formattedPhone
                 ), headers);
                 log.info("Reject WhatsApp API Request Body [URL: {}]: {}", BOTPE_API_URL, requestEntity.getBody());
-                ResponseEntity<JsonNode> responseEntity = whatsAppTemplate.exchange(BOTPE_API_URL, HttpMethod.POST, requestEntity, JsonNode.class);
+                ResponseEntity<String> responseEntity = whatsAppTemplate.exchange(BOTPE_API_URL, HttpMethod.POST, requestEntity, String.class);
                 log.info("Reject WhatsApp API Called Party Name: {}, Url: {},  Response: {}", party.getName(), BOTPE_API_URL, responseEntity.getBody());
             });
         log.info("Handled WhatsAppRejectMessageEvent");
@@ -421,7 +409,7 @@ public class WhatsAppEventListener extends BaseService {
                         millAddress, millName, saudaBook.getSaudaId(), event.getTruckNumber(), event.getPrice() + "/quintal"
                 ), headers);
                 log.info("Approve WhatsApp API Request Body [URL: {}]: {}", BOTPE_API_URL, requestEntity.getBody());
-                ResponseEntity<JsonNode> responseEntity = whatsAppTemplate.exchange(BOTPE_API_URL, HttpMethod.POST, requestEntity, JsonNode.class);
+                ResponseEntity<String> responseEntity = whatsAppTemplate.exchange(BOTPE_API_URL, HttpMethod.POST, requestEntity, String.class);
                 log.info("Approve WhatsApp API Called Broker Name: {}, Url: {},  Response: {}", broker.getName(), BOTPE_API_URL, responseEntity.getBody());
 
                 if (!smsRecord.getBrokerIds().contains(event.getSendTo().brokerId())) {
@@ -451,7 +439,7 @@ public class WhatsAppEventListener extends BaseService {
                         millAddress, millName, saudaBook.getSaudaId(), event.getTruckNumber(), event.getPrice() + "/quintal"
                 ), headers);
                 log.info("Approve WhatsApp API Request Body [URL: {}]: {}", BOTPE_API_URL, requestEntity.getBody());
-                ResponseEntity<JsonNode> responseEntity = whatsAppTemplate.exchange(BOTPE_API_URL, HttpMethod.POST, requestEntity, JsonNode.class);
+                ResponseEntity<String> responseEntity = whatsAppTemplate.exchange(BOTPE_API_URL, HttpMethod.POST, requestEntity, String.class);
                 log.info("Approve WhatsApp API Called party Name: {}, Url: {},  Response: {}", party.getName(), BOTPE_API_URL, responseEntity.getBody());
 
                 if (!smsRecord.getPartiesIds().contains(event.getSendTo().partyId())) {
@@ -504,13 +492,10 @@ public class WhatsAppEventListener extends BaseService {
 
         Mill mill = millRepo.findById(event.getMillId()).orElse(null);
         String millName;
-        String millAddress;
-        if (Objects.nonNull(super.mapFromMillEntity(mill))) {
+        if (mill != null && Objects.nonNull(super.mapFromMillEntity(mill))) {
             millName = mill.getMillName();
-            millAddress = mill.getMillAddress();
         } else {
             millName = "--";
-            millAddress = "--";
         }
 
         if (Objects.nonNull(event.getSendTo().brokerId()))
@@ -533,7 +518,7 @@ public class WhatsAppEventListener extends BaseService {
                 ), headers);
 
                 log.info("Direct WhatsApp API Request Body [URL: {}]: {}", BOTPE_API_URL, requestEntity.getBody());
-                ResponseEntity<JsonNode> responseEntity = whatsAppTemplate.exchange(BOTPE_API_URL, HttpMethod.POST, requestEntity, JsonNode.class);
+                ResponseEntity<String> responseEntity = whatsAppTemplate.exchange(BOTPE_API_URL, HttpMethod.POST, requestEntity, String.class);
                 log.info("Direct WhatsApp API Called Broker Name: {}, Url: {},  Response: {}", broker.getName(), BOTPE_API_URL, responseEntity.getBody());
 
                 if (!smsRecord.getBrokerIds().contains(event.getSendTo().brokerId())) {
@@ -561,7 +546,7 @@ public class WhatsAppEventListener extends BaseService {
                 ), headers);
 
                 log.info("Direct WhatsApp API Request Body [URL: {}]: {}", BOTPE_API_URL, requestEntity.getBody());
-                ResponseEntity<JsonNode> responseEntity = whatsAppTemplate.exchange(BOTPE_API_URL, HttpMethod.POST, requestEntity, JsonNode.class);
+                ResponseEntity<String> responseEntity = whatsAppTemplate.exchange(BOTPE_API_URL, HttpMethod.POST, requestEntity, String.class);
                 log.info("Direct WhatsApp API Called Party Name: {}, Url: {},  Response: {}", party.getName(), BOTPE_API_URL, responseEntity.getBody());
 
                 if (!smsRecord.getPartiesIds().contains(event.getSendTo().partyId())) {
