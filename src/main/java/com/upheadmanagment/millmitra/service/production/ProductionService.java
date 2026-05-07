@@ -7,7 +7,6 @@
 package com.upheadmanagment.millmitra.service.production;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.upheadmanagment.millmitra.dto.request_response.auth.AuthUserDetails;
 import com.upheadmanagment.millmitra.dto.request_response.production.*;
 import com.upheadmanagment.millmitra.dto.request_response.production.record.AdjustmentReport;
@@ -202,6 +201,51 @@ public class ProductionService {
     }
 
     /**
+     * Returns current and immediately previous shift windows for the present time.
+     * Logic is intentionally aligned with getProductionDetails() shift resolution.
+     */
+    public ProductionCurrentAndPreviousShiftDTO getCurrentAndPreviousShiftDetails() throws AppException {
+        LocalTime currentTime = LocalDateTime.now().toLocalTime().withSecond(0)
+                .atOffset(ZoneOffset.ofHoursMinutes(5, 30)).toLocalTime();
+
+        TimeFormat timeFormat = timeFormatRepo.findFirstByToHourBeforeOrderByToHourDesc(currentTime)
+                .orElseThrow(() -> new AppException(massagesUtil.languageProcess("global.time.format.not.found", null)));
+
+        ShiftProperties shiftProperties = this.findShiftProperties(timeFormat.getFromHour().getHour());
+        if (shiftProperties == null) {
+            throw new AppException(massagesUtil.languageProcess("global.shift.not.found", null));
+        }
+
+        ShiftIdLog currentShiftLog = getShiftId(LocalDate.now().atTime(currentTime), shiftProperties);
+        ProductionShiftWindowDTO currentShift = ProductionShiftWindowDTO.builder()
+                .shiftId(currentShiftLog.getShiftId())
+                .fromTime(currentShiftLog.getStartTime())
+                .toTime(currentShiftLog.getEndTime())
+                .build();
+
+        LocalDateTime previousShiftTime = currentShiftLog.getStartTime().minusSeconds(1);
+        ShiftIdLog previousShiftLog = shiftIdLogRepo.findShiftLogByTime(previousShiftTime).orElse(null);
+        if (previousShiftLog == null) {
+            ShiftProperties previousShiftProperties = this.findShiftProperties(previousShiftTime.toLocalTime().getHour());
+            if (previousShiftProperties == null) {
+                throw new AppException(massagesUtil.languageProcess("global.shift.not.found", null));
+            }
+            previousShiftLog = getShiftId(previousShiftTime, previousShiftProperties);
+        }
+
+        ProductionShiftWindowDTO previousShift = ProductionShiftWindowDTO.builder()
+                .shiftId(previousShiftLog.getShiftId())
+                .fromTime(previousShiftLog.getStartTime())
+                .toTime(previousShiftLog.getEndTime())
+                .build();
+
+        return ProductionCurrentAndPreviousShiftDTO.builder()
+                .currentShift(currentShift)
+                .previousShift(previousShift)
+                .build();
+    }
+
+    /**
      * createProductionDetails - Creates production details for a shift.
      * Logic: Validates and saves production details, including downtime and shift reports.
      *
@@ -293,9 +337,9 @@ public class ProductionService {
     /**
      * Saves small packing shift report
      */
-    private void saveSmallPackingShiftReport(ProductionDetailsDTO productionDetailsDTO, ShiftProperties shiftProperties,
-                                             TimeFormat timeFormat, ProductionLine productionLine, Mill mill, ProductBagMapping productBagMapping,
-                                             CollectProductionProduct collectProductionProduct) {
+    protected void saveSmallPackingShiftReport(ProductionDetailsDTO productionDetailsDTO, ShiftProperties shiftProperties,
+                                               TimeFormat timeFormat, ProductionLine productionLine, Mill mill, ProductBagMapping productBagMapping,
+                                               CollectProductionProduct collectProductionProduct) {
         SmallPackingShiftReport smallPackingShiftReport = smallPackingShiftReportRepo
                 .findByProductAndProductionLineAndTimeFormatAndShiftIdAndDeletedFalse(
                         productBagMapping, productionLine, timeFormat, productionDetailsDTO.getShiftId())
@@ -308,11 +352,23 @@ public class ProductionService {
         smallPackingShiftReport.setMill(mill);
         smallPackingShiftReport.setProductionLine(productionLine);
 
+        ShiftIdLog shiftIdLog = shiftIdLogRepo.findByShiftIdAndDeletedFalse(productionDetailsDTO.getShiftId()).orElse(
+                this.getShiftId(LocalDateTime.now(), null));
+
         if (smallPackingShiftReport.getQuantity() != null) {
             smallPackingTotalShiftInformationReduce(productionDetailsDTO.getShiftId(),
                     productBagMapping, mill, productionLine,
                     smallPackingShiftReport.getQuantity(), shiftProperties.getShift());
+            this.stockReduce(productBagMapping, smallPackingShiftReport.getQuantity(), shiftIdLog);
+            BigDecimal bwReduce = productBagMapping.getBagWeight() != null ? BigDecimal.valueOf(productBagMapping.getBagWeight()) : null;
+            BigDecimal deltaKgReduce = salesSaudaHelper.getWeightInKg(smallPackingShiftReport.getQuantity(), bwReduce, productBagMapping.getNoPerUnit());
+            wheatStockService.reduceWheatConsumption(productionDetailsDTO.getShiftId(), deltaKgReduce);
         }
+        this.stockUpdate(productBagMapping, collectProductionProduct.quantity(), shiftIdLog);
+        BigDecimal bw = productBagMapping.getBagWeight() != null ? BigDecimal.valueOf(productBagMapping.getBagWeight()) : null;
+        BigDecimal deltaKg = salesSaudaHelper.getWeightInKg(collectProductionProduct.quantity(), bw, productBagMapping.getNoPerUnit());
+        wheatStockService.updateWheatConsumption(productionDetailsDTO.getShiftId(), shiftIdLog.getStartTime().toLocalDate(), deltaKg);
+
         smallPackingShiftReport.setQuantity(collectProductionProduct.quantity());
         smallPackingShiftReport.setChakki(collectProductionProduct.chakki());
         smallPackingShiftReportRepo.save(smallPackingShiftReport);
@@ -339,11 +395,23 @@ public class ProductionService {
         shiftReport.setMill(mill);
         shiftReport.setProductionLine(productionLine);
 
+        ShiftIdLog shiftIdLog = shiftIdLogRepo.findByShiftIdAndDeletedFalse(productionDetailsDTO.getShiftId()).orElse(
+                this.getShiftId(LocalDateTime.now(), null));
+
         if (shiftReport.getQuantity() != null) {
             totalShiftInformationReduce(productionDetailsDTO.getShiftId(),
                     productBagMapping, mill, productionLine,
                     shiftReport.isChakki(), shiftReport.getQuantity(), shiftProperties.getShift());
+            this.stockReduce(productBagMapping, shiftReport.getQuantity(), shiftIdLog);
+            BigDecimal bwReduce = productBagMapping.getBagWeight() != null ? BigDecimal.valueOf(productBagMapping.getBagWeight()) : null;
+            BigDecimal deltaKgReduce = salesSaudaHelper.getWeightInKg(shiftReport.getQuantity(), bwReduce, productBagMapping.getNoPerUnit());
+            wheatStockService.reduceWheatConsumption(productionDetailsDTO.getShiftId(), deltaKgReduce);
         }
+        this.stockUpdate(productBagMapping, collectProductionProduct.quantity(), shiftIdLog);
+        BigDecimal bw = productBagMapping.getBagWeight() != null ? BigDecimal.valueOf(productBagMapping.getBagWeight()) : null;
+        BigDecimal deltaKg = salesSaudaHelper.getWeightInKg(collectProductionProduct.quantity(), bw, productBagMapping.getNoPerUnit());
+        wheatStockService.updateWheatConsumption(productionDetailsDTO.getShiftId(), shiftIdLog.getStartTime().toLocalDate(), deltaKg);
+
         shiftReport.setQuantity(collectProductionProduct.quantity());
         shiftReport.setChakki(collectProductionProduct.chakki());
         shiftReportRepo.save(shiftReport);
@@ -437,11 +505,23 @@ public class ProductionService {
         shiftReport.setMill(mill);
         shiftReport.setProductionLine(productionLine);
 
+        ShiftIdLog shiftIdLog = shiftIdLogRepo.findByShiftIdAndDeletedFalse(productionDetailsDTO.getShiftId()).orElse(
+                this.getShiftId(LocalDateTime.now(), null));
+
         if (Objects.nonNull(shiftReport.getQuantity())) {
             totalShiftInformationReduce(productionDetailsDTO.getShiftId(),
                     productBagMapping, mill, productionLine,
                     shiftReport.isChakki(), shiftReport.getQuantity(), shiftProperties.getShift());
+            this.stockReduce(productBagMapping, shiftReport.getQuantity(), shiftIdLog);
+            BigDecimal bwReduce = productBagMapping.getBagWeight() != null ? BigDecimal.valueOf(productBagMapping.getBagWeight()) : null;
+            BigDecimal deltaKgReduce = salesSaudaHelper.getWeightInKg(shiftReport.getQuantity(), bwReduce, productBagMapping.getNoPerUnit());
+            wheatStockService.reduceWheatConsumption(productionDetailsDTO.getShiftId(), deltaKgReduce);
         }
+        this.stockUpdate(productBagMapping, collectProductionProduct.quantity(), shiftIdLog);
+        BigDecimal bw = productBagMapping.getBagWeight() != null ? BigDecimal.valueOf(productBagMapping.getBagWeight()) : null;
+        BigDecimal deltaKg = salesSaudaHelper.getWeightInKg(collectProductionProduct.quantity(), bw, productBagMapping.getNoPerUnit());
+        wheatStockService.updateWheatConsumption(productionDetailsDTO.getShiftId(), shiftIdLog.getStartTime().toLocalDate(), deltaKg);
+
         shiftReport.setQuantity(collectProductionProduct.quantity());
         shiftReport.setChakki(collectProductionProduct.chakki());
         shiftReportRepo.save(shiftReport);
@@ -1040,7 +1120,6 @@ public class ProductionService {
      * @param quantity          The production quantity.
      * @param shift             The shift type.
      */
-    @Transactional
     protected void totalShiftInformationUpdate(String shiftId, ProductBagMapping productBagMapping, Mill mill, ProductionLine productionLine, boolean chakki, BigDecimal quantity, Shift shift) {
         TotalShiftReport totalShiftReport = totalShiftReportRepo.findByShiftAndShiftIdAndProductAndProductionLineAndDeletedFalse(shift, shiftId, productBagMapping, productionLine).orElse(
                 TotalShiftReport.builder()
@@ -1058,12 +1137,12 @@ public class ProductionService {
         totalShiftReportRepo.save(totalShiftReport);
         ShiftIdLog shiftIdLog = shiftIdLogRepo.findByShiftIdAndDeletedFalse(shiftId).orElse(
                 this.getShiftId(LocalDateTime.now(), null));
-        this.stockUpdate(productBagMapping, totalShiftReport.getQuantity(), shiftIdLog);
+//        this.stockUpdate(productBagMapping, totalShiftReport.getQuantity(), shiftIdLog);
 
         // Feature: Auto-deduct wheat consumed from wheat stock inventory
-        BigDecimal bwUpdate = productBagMapping.getBagWeight() != null ? BigDecimal.valueOf(productBagMapping.getBagWeight()) : null;
-        BigDecimal deltaKg = salesSaudaHelper.getWeightInKg(quantity, bwUpdate, productBagMapping.getNoPerUnit());
-        wheatStockService.updateWheatConsumption(shiftId, shiftIdLog.getStartTime().toLocalDate(), deltaKg);
+//        BigDecimal bwUpdate = productBagMapping.getBagWeight() != null ? BigDecimal.valueOf(productBagMapping.getBagWeight()) : null;
+//        BigDecimal deltaKg = salesSaudaHelper.getWeightInKg(quantity, bwUpdate, productBagMapping.getNoPerUnit());
+//        wheatStockService.updateWheatConsumption(shiftId, shiftIdLog.getStartTime().toLocalDate(), deltaKg);
     }
 
     /**
@@ -1078,21 +1157,20 @@ public class ProductionService {
      * @param quantity          The production quantity.
      * @param shift             The shift type.
      */
-    @Transactional
     protected void totalShiftInformationReduce(String shiftId, ProductBagMapping productBagMapping, Mill mill, ProductionLine productionLine, boolean chakki, BigDecimal quantity, Shift shift) {
         Optional<TotalShiftReport> totalShiftReport = totalShiftReportRepo.findByShiftAndShiftIdAndProductAndProductionLineAndDeletedFalse(shift, shiftId, productBagMapping, productionLine);
         if (totalShiftReport.isPresent()) {
             ShiftIdLog shiftIdLog = shiftIdLogRepo.findByShiftIdAndDeletedFalse(shiftId).orElse(
                     this.getShiftId(LocalDateTime.now(), null));
             BigDecimal reportQuantity = Objects.requireNonNullElse(totalShiftReport.get().getQuantity(), BigDecimal.ZERO);
-            this.stockReduce(productBagMapping, reportQuantity, shiftIdLog);
+//            this.stockReduce(productBagMapping, reportQuantity, shiftIdLog);
             totalShiftReport.get().setQuantity(reportQuantity.subtract(quantity));
             totalShiftReportRepo.save(totalShiftReport.get());
 
             // Feature: Restore wheat consumption on production correction
-            BigDecimal bwReduce = productBagMapping.getBagWeight() != null ? BigDecimal.valueOf(productBagMapping.getBagWeight()) : null;
-            BigDecimal deltaKg = salesSaudaHelper.getWeightInKg(quantity, bwReduce, productBagMapping.getNoPerUnit());
-            wheatStockService.reduceWheatConsumption(shiftId, deltaKg);
+//            BigDecimal bwReduce = productBagMapping.getBagWeight() != null ? BigDecimal.valueOf(productBagMapping.getBagWeight()) : null;
+//            BigDecimal deltaKg = salesSaudaHelper.getWeightInKg(quantity, bwReduce, productBagMapping.getNoPerUnit());
+//            wheatStockService.reduceWheatConsumption(shiftId, deltaKg);
         }
     }
 
@@ -1130,12 +1208,12 @@ public class ProductionService {
         ShiftIdLog shiftIdLog = shiftIdLogRepo.findByShiftIdAndDeletedFalse(shiftId).orElse(
                 this.getShiftId(LocalDateTime.now(), null));
 //        this.smallPackingStockUpdate(productBagMapping, smallPackingTotalShiftReport.getQuantity(), shiftIdLog);
-        this.stockUpdate(productBagMapping, smallPackingTotalShiftReport.getQuantity(), shiftIdLog);
+//        this.stockUpdate(productBagMapping, smallPackingTotalShiftReport.getQuantity(), shiftIdLog);
 
         // Feature: Auto-deduct wheat consumed from wheat stock inventory (small packing)
-        BigDecimal bw = productBagMapping.getBagWeight() != null ? BigDecimal.valueOf(productBagMapping.getBagWeight()) : null;
-        BigDecimal deltaKg = salesSaudaHelper.getWeightInKg(quantity, bw, productBagMapping.getNoPerUnit());
-        wheatStockService.updateWheatConsumption(shiftId, shiftIdLog.getStartTime().toLocalDate(), deltaKg);
+//        BigDecimal bw = productBagMapping.getBagWeight() != null ? BigDecimal.valueOf(productBagMapping.getBagWeight()) : null;
+//        BigDecimal deltaKg = salesSaudaHelper.getWeightInKg(quantity, bw, productBagMapping.getNoPerUnit());
+//        wheatStockService.updateWheatConsumption(shiftId, shiftIdLog.getStartTime().toLocalDate(), deltaKg);
     }
 
     /**
@@ -1161,14 +1239,14 @@ public class ProductionService {
             ShiftIdLog shiftIdLog = shiftIdLogRepo.findByShiftIdAndDeletedFalse(shiftId).orElse(
                     this.getShiftId(LocalDateTime.now(), null));
 //            this.smallPackingStockReduce(productBagMapping, smallPackingTotalShiftReport.get().getQuantity(), shiftIdLog);
-            this.stockReduce(productBagMapping, smallPackingTotalShiftReport.get().getQuantity(), shiftIdLog);
+//            this.stockReduce(productBagMapping, smallPackingTotalShiftReport.get().getQuantity(), shiftIdLog);
             smallPackingTotalShiftReport.get().setQuantity(smallPackingTotalShiftReport.get().getQuantity().subtract(quantity));
             smallPackingTotalShiftReportRepo.save(smallPackingTotalShiftReport.get());
 
             // Feature: Restore wheat consumption on small packing production correction
-            BigDecimal bwReduce = productBagMapping.getBagWeight() != null ? BigDecimal.valueOf(productBagMapping.getBagWeight()) : null;
-            BigDecimal deltaKg = salesSaudaHelper.getWeightInKg(quantity, bwReduce, productBagMapping.getNoPerUnit());
-            wheatStockService.reduceWheatConsumption(shiftId, deltaKg);
+//            BigDecimal bwReduce = productBagMapping.getBagWeight() != null ? BigDecimal.valueOf(productBagMapping.getBagWeight()) : null;
+//            BigDecimal deltaKg = salesSaudaHelper.getWeightInKg(quantity, bwReduce, productBagMapping.getNoPerUnit());
+//            wheatStockService.reduceWheatConsumption(shiftId, deltaKg);
         }
     }
 
@@ -1522,7 +1600,6 @@ public class ProductionService {
      * @param amount            The production quantity.
      * @param shiftIdLog        The shift ID log entity.
      */
-    @Transactional
     protected void stockUpdate(ProductBagMapping productBagMapping, BigDecimal amount, ShiftIdLog shiftIdLog) {
         // Use findFirst to handle potential duplicate stock statements
         // Use the exact shift window (startTime → endTime) to stay consistent with stockReduce
@@ -1559,7 +1636,6 @@ public class ProductionService {
      * @param amount            The production quantity.
      * @param shiftIdLog        The shift ID log entity.
      */
-    @Transactional
     protected void stockReduce(ProductBagMapping productBagMapping, BigDecimal amount, ShiftIdLog shiftIdLog) {
         // Use findFirst to handle potential duplicate stock statements
         Optional<StockStatement> stockStatement = stockStatementRepo.findFirstByProductBagMappingIdAndCreatedAtBetweenAndDeletedFalseOrderByCreatedAtDesc(

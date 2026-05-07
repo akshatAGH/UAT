@@ -903,35 +903,44 @@ public class InboundService extends BaseService {
         ClaimInformation claimInformation = new ClaimInformation();
         boolean isAdmin = userAuthProvider.getUserDetails().getRoles().contains(Roles.ADMIN.name());
         String millsJson = objectMapper.writeValueAsString(Objects.requireNonNullElse(userAuthProvider.getUserDetails().getMills(), List.of()));
+
         InboundDetails inboundDetails;
         if (isAdmin) {
-            inboundDetails = inboundDetailsRepo.findById(inboundId).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("InboundService.getClaimInformation.EntityNotFoundException.message", null)));
-
+            inboundDetails = inboundDetailsRepo.findById(inboundId)
+                    .orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("InboundService.getClaimInformation.EntityNotFoundException.message", null)));
         } else {
-            inboundDetails = inboundDetailsRepo.findByIdAndMillIdsWithinAndDeletedFalse(inboundId, millsJson).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("InboundService.getClaimInformation.EntityNotFoundException.message", null)));
+            inboundDetails = inboundDetailsRepo.findByIdAndMillIdsWithinAndDeletedFalse(inboundId, millsJson)
+                    .orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("InboundService.getClaimInformation.EntityNotFoundException.message", null)));
         }
-        //        if (inboundDetails.getInitialQualityCheckReportId() != null) {
-//            claimInformation.setInitialQualityCheckClaim(getQualityCheckClaim(inboundDetails.getInitialQualityCheckReportId()));
-//        } else {
+
         claimInformation.setInitialQualityCheckClaim(new ArrayList<>());
-//        }
         if (inboundDetails.getIntermediateQualityCheckReportId() != null) {
             claimInformation.setIntermediateQualityCheckClaim(getQualityCheckClaim(inboundDetails.getIntermediateQualityCheckReportId(), inboundDetails));
-            if(featureSource.isEnabled("feature.qc.use_final_qc"))
-                claimInformation.setFinalQualityCheckClaim(getQualityCheckClaim(inboundDetails.getIntermediateQualityCheckReportId(), inboundDetails));
-        } else claimInformation.setIntermediateQualityCheckClaim(new ArrayList<>());
-//        if (inboundDetails.getFinalQualityCheckReportId() != null) {
-//            claimInformation.setFinalQualityCheckClaim(getQualityCheckClaim(inboundDetails.getFinalQualityCheckReportId(), inboundDetails));
-//        } else claimInformation.setFinalQualityCheckClaim(new ArrayList<>());
+        } else {
+            claimInformation.setIntermediateQualityCheckClaim(new ArrayList<>());
+        }
+
+        if (featureSource.isEnabled("feature.qc.use_final_qc") && inboundDetails.getFinalQualityCheckReportId() != null) {
+            claimInformation.setFinalQualityCheckClaim(getQualityCheckClaim(inboundDetails.getFinalQualityCheckReportId(), inboundDetails));
+        } else {
+            claimInformation.setFinalQualityCheckClaim(new ArrayList<>());
+        }
+
         if (inboundDetails.getInwardWeightId() != null) {
             claimInformation.setWeightShortageClaim(getInwardClaim(inboundDetails.getInwardWeightId(), inboundDetails.getSaudaStatus()));
-        } else claimInformation.setWeightShortageClaim(new ArrayList<>());
+        } else {
+            claimInformation.setWeightShortageClaim(new ArrayList<>());
+        }
         if (inboundDetails.getUnloadingReportId() != null) {
             claimInformation.setUnloadingReportClaim(getUnloadingClaim(inboundDetails.getUnloadingReportId()));
-        } else claimInformation.setUnloadingReportClaim(new ArrayList<>());
+        } else {
+            claimInformation.setUnloadingReportClaim(new ArrayList<>());
+        }
         if (inboundDetails.getSaudaId() != null) {
             claimInformation.setLateArrivalClaim(getLateArrivalClaim(inboundDetails.getSaudaId()));
-        } else claimInformation.setLateArrivalClaim(new ArrayList<>());
+        } else {
+            claimInformation.setLateArrivalClaim(new ArrayList<>());
+        }
         return claimInformation;
     }
 
@@ -959,22 +968,35 @@ public class InboundService extends BaseService {
             claimInformation.setLateArrivalClaim(new ArrayList<>());
             return claimInformation;
         }
+
         claimInformation.setInitialQualityCheckClaim(new ArrayList<>());
         if (inboundDetails.getIntermediateQualityCheckReportId() != null) {
             claimInformation.setIntermediateQualityCheckClaim(getQualityCheckClaim(inboundDetails.getIntermediateQualityCheckReportId(), inboundDetails));
-        } else claimInformation.setIntermediateQualityCheckClaim(new ArrayList<>());
+        } else {
+            claimInformation.setIntermediateQualityCheckClaim(new ArrayList<>());
+        }
+
         if (inboundDetails.getFinalQualityCheckReportId() != null) {
             claimInformation.setFinalQualityCheckClaim(getQualityCheckClaim(inboundDetails.getFinalQualityCheckReportId(), inboundDetails));
-        } else claimInformation.setFinalQualityCheckClaim(new ArrayList<>());
+        } else {
+            claimInformation.setFinalQualityCheckClaim(new ArrayList<>());
+        }
+
         if (inboundDetails.getInwardWeightId() != null) {
             claimInformation.setWeightShortageClaim(getInwardClaim(inboundDetails.getInwardWeightId(), inboundDetails.getSaudaStatus()));
-        } else claimInformation.setWeightShortageClaim(new ArrayList<>());
+        } else {
+            claimInformation.setWeightShortageClaim(new ArrayList<>());
+        }
         if (inboundDetails.getUnloadingReportId() != null) {
             claimInformation.setUnloadingReportClaim(getUnloadingClaim(inboundDetails.getUnloadingReportId()));
-        } else claimInformation.setUnloadingReportClaim(new ArrayList<>());
+        } else {
+            claimInformation.setUnloadingReportClaim(new ArrayList<>());
+        }
         if (inboundDetails.getSaudaId() != null) {
             claimInformation.setLateArrivalClaim(getLateArrivalClaim(inboundDetails.getSaudaId()));
-        } else claimInformation.setLateArrivalClaim(new ArrayList<>());
+        } else {
+            claimInformation.setLateArrivalClaim(new ArrayList<>());
+        }
         return claimInformation;
     }
 
@@ -1841,7 +1863,7 @@ public class InboundService extends BaseService {
     @SneakyThrows
     private List<Claims> claimsInformationForTally(InboundingDTO inboundingDTO) {
         List<Claims> claims = new ArrayList<>();
-        ClaimInformation claimInformation = getClaimInformation(inboundingDTO.getId());
+        ClaimInformation claimInformation = getClaimInformationForTally(inboundingDTO.getId());
         claimInformation.getWeightShortageClaim().forEach(claim -> {
             claims.add(Claims.builder().claimType(getName(claim.fieldName())).claimAmount(Objects.requireNonNullElse(claim.acceptedValue(), BigDecimal.ZERO).doubleValue())
                     .claimDescription(String.format("shortage of %.2f kg", claim.otherValue()))

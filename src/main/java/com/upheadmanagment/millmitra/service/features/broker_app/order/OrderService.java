@@ -87,6 +87,7 @@ public class OrderService extends BrokerAppBaseService {
         PartialUpdateUtil.updateIfNotNull(request.getDistributorId(), entity::setDistributorId);
         PartialUpdateUtil.updateIfNotNull(request.getRetailerId(), entity::setRetailerId);
         PartialUpdateUtil.updateIfNotNull(request.getVisitId(), entity::setVisitId);
+        entity.setEdited(true);
         Order updated = orderRepo.save(entity);
         updateProductWiseDetailsEntity(entity.getProductWiseDetails(), request.getProductWiseDetails(), updated.getId());
         return mapToDTO(updated);
