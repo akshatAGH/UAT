@@ -1,0 +1,509 @@
+{
+  "info": {
+    "_postman_id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+    "name": "Repackaging",
+    "description": "Postman collection for Repackaging endpoints.\n\nBase Logic:\n- Repacks outsourced products (dalia, pasta, poha) that are produced outside and only repacked in the factory.\n- Either `outsourceMainProduct` OR `fromProductBagMapping` must be provided (at least one).\n- `toProductBagMapping` is always required on create.\n- On create/update/delete, StockStatement (repackagingIn) and OutsourceProductStock (consumption) are updated automatically.\n- All deletes are soft-deletes.\n\nVariables required:\n  base_url  – e.g. http://localhost:8080\n  token     – JWT Bearer token\n  Process_language – e.g. en",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost:8080",
+      "type": "string"
+    },
+    {
+      "key": "token",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "Process_language",
+      "value": "en",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "Get All Repackaging",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}",
+            "type": "text"
+          },
+          {
+            "key": "Process_language",
+            "value": "{{Process_language}}",
+            "type": "text"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/api/v1/mill-mitra/repackaging/get-all",
+          "host": ["{{base_url}}"],
+          "path": ["api", "v1", "mill-mitra", "repackaging", "get-all"]
+        },
+        "description": "Fetches all non-deleted repackaging records scoped to the authenticated user's mills.\n\nReturns: GlobalResponse<List<RepackagingDTO>>"
+      },
+      "response": [
+        {
+          "name": "200 OK – Success",
+          "status": "OK",
+          "code": 200,
+          "originalRequest": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/mill-mitra/repackaging/get-all",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "mill-mitra", "repackaging", "get-all"]
+            }
+          },
+          "body": "{\n  \"status\": 200,\n  \"message\": \"Success\",\n  \"data\": [\n    {\n      \"id\": 1,\n      \"outsourceMainProduct\": { \"id\": 10, \"name\": \"Dalia\" },\n      \"fromProductBagMapping\": null,\n      \"toProductBagMapping\": { \"id\": 5, \"name\": \"Dalia 500g\" },\n      \"mainProductQuantity\": 100.00,\n      \"repackagedQuantity\": 100.00,\n      \"inventoryAdjustment\": 0.00,\n      \"quantity\": 100.00,\n      \"outsourceProductName\": \"Dalia\",\n      \"repackedProductName\": \"Dalia 500g\",\n      \"deleted\": false,\n      \"createdAt\": \"2026-01-13T10:00:00.000\",\n      \"updatedAt\": \"2026-01-13T10:00:00.000\"\n    }\n  ]\n}"
+        }
+      ]
+    },
+    {
+      "name": "Get Repackaging By ID",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}",
+            "type": "text"
+          },
+          {
+            "key": "Process_language",
+            "value": "{{Process_language}}",
+            "type": "text"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/api/v1/mill-mitra/repackaging/get-by-id?requestId=1",
+          "host": ["{{base_url}}"],
+          "path": ["api", "v1", "mill-mitra", "repackaging", "get-by-id"],
+          "query": [
+            {
+              "key": "requestId",
+              "value": "1",
+              "description": "ID of the repackaging record"
+            }
+          ]
+        },
+        "description": "Fetches a single repackaging record by its ID.\n\nThrows 404 EntityNotFoundException if not found.\nReturns: GlobalResponse<RepackagingDTO>"
+      },
+      "response": [
+        {
+          "name": "200 OK – Found",
+          "status": "OK",
+          "code": 200,
+          "originalRequest": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/mill-mitra/repackaging/get-by-id?requestId=1",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "mill-mitra", "repackaging", "get-by-id"],
+              "query": [{ "key": "requestId", "value": "1" }]
+            }
+          },
+          "body": "{\n  \"status\": 200,\n  \"message\": \"Success\",\n  \"data\": {\n    \"id\": 1,\n    \"outsourceMainProduct\": { \"id\": 10, \"name\": \"Dalia\" },\n    \"fromProductBagMapping\": null,\n    \"toProductBagMapping\": { \"id\": 5, \"name\": \"Dalia 500g\" },\n    \"mainProductQuantity\": 100.00,\n    \"repackagedQuantity\": 100.00,\n    \"inventoryAdjustment\": 0.00,\n    \"quantity\": 100.00,\n    \"outsourceProductName\": \"Dalia\",\n    \"repackedProductName\": \"Dalia 500g\",\n    \"deleted\": false\n  }\n}"
+        },
+        {
+          "name": "404 Not Found",
+          "status": "Not Found",
+          "code": 404,
+          "originalRequest": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/mill-mitra/repackaging/get-by-id?requestId=9999",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "mill-mitra", "repackaging", "get-by-id"],
+              "query": [{ "key": "requestId", "value": "9999" }]
+            }
+          },
+          "body": "{\n  \"status\": 404,\n  \"message\": \"Repackaging record not found\",\n  \"data\": null\n}"
+        }
+      ]
+    },
+    {
+      "name": "Get Repackaging By Product",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}",
+            "type": "text"
+          },
+          {
+            "key": "Process_language",
+            "value": "{{Process_language}}",
+            "type": "text"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/api/v1/mill-mitra/repackaging/get-by-product?productId=10",
+          "host": ["{{base_url}}"],
+          "path": ["api", "v1", "mill-mitra", "repackaging", "get-by-product"],
+          "query": [
+            {
+              "key": "productId",
+              "value": "10",
+              "description": "ID of the OutsourceMainProduct"
+            }
+          ]
+        },
+        "description": "Fetches all non-deleted repackaging records for a specific OutsourceMainProduct.\n\nReturns: GlobalResponse<List<RepackagingDTO>>"
+      },
+      "response": []
+    },
+    {
+      "name": "Get Repackaging By Date Range",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}",
+            "type": "text"
+          },
+          {
+            "key": "Process_language",
+            "value": "{{Process_language}}",
+            "type": "text"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/api/v1/mill-mitra/repackaging/get-by-date-range?startDate=2026-01-01T00:00:00&endDate=2026-01-31T23:59:59",
+          "host": ["{{base_url}}"],
+          "path": ["api", "v1", "mill-mitra", "repackaging", "get-by-date-range"],
+          "query": [
+            {
+              "key": "request-date",
+              "value": "2026-01-13T00:00:00",
+              "description": "Single date – service converts to full day range (00:00 to 23:59). Ignored when startDate+endDate are set.",
+              "disabled": true
+            },
+            {
+              "key": "startDate",
+              "value": "2026-01-01T00:00:00",
+              "description": "ISO date-time (yyyy-MM-dd'T'HH:mm:ss). When both startDate & endDate are absent, defaults to last 30 days."
+            },
+            {
+              "key": "endDate",
+              "value": "2026-01-31T23:59:59",
+              "description": "ISO date-time (yyyy-MM-dd'T'HH:mm:ss)."
+            }
+          ]
+        },
+        "description": "Fetches all repackaging records whose `createdAt` falls within the given date range.\n\nFallback rules (service logic):\n- If `request-date` is supplied but startDate/endDate are omitted → uses that date's midnight to 23:59:59.\n- If all three params are absent → returns last 30 days.\n\nReturns: GlobalResponse<List<RepackagingDTO>>"
+      },
+      "response": []
+    },
+    {
+      "name": "Create Repackaging – via OutsourceMainProduct",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}",
+            "type": "text"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          },
+          {
+            "key": "Process_language",
+            "value": "{{Process_language}}",
+            "type": "text"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"outsourceMainProduct\": {\n    \"id\": 10\n  },\n  \"toProductBagMapping\": {\n    \"id\": 5\n  },\n  \"mainProductQuantity\": 200.00,\n  \"repackagedQuantity\": 200.00,\n  \"inventoryAdjustment\": 0.00,\n  \"quantity\": 200.00\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{base_url}}/api/v1/mill-mitra/repackaging/create",
+          "host": ["{{base_url}}"],
+          "path": ["api", "v1", "mill-mitra", "repackaging", "create"]
+        },
+        "description": "Creates a repackaging record using an OutsourceMainProduct as the source.\n\nBusiness rules:\n- `outsourceMainProduct.id` OR `fromProductBagMapping.id` must be present (at least one).\n- `toProductBagMapping.id` is required.\n- If `mainProductQuantity` is null, falls back to `quantity`, then `repackagedQuantity`.\n- If `repackagedQuantity` is null, falls back to `quantity`, then `mainProductQuantity`.\n- `inventoryAdjustment` defaults to 0 if absent.\n\nSide-effects:\n1. StockStatement.repackagingIn += repackagedQuantity  (for toProductBagMapping on that day).\n2. OutsourceProductStock consumption updated for the source product.\n\nReturns: GlobalResponse<RepackagingDTO> – HTTP 201"
+      },
+      "response": [
+        {
+          "name": "201 Created",
+          "status": "Created",
+          "code": 201,
+          "originalRequest": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"outsourceMainProduct\": { \"id\": 10 },\n  \"toProductBagMapping\": { \"id\": 5 },\n  \"mainProductQuantity\": 200.00,\n  \"repackagedQuantity\": 200.00,\n  \"inventoryAdjustment\": 0.00,\n  \"quantity\": 200.00\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/mill-mitra/repackaging/create",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "mill-mitra", "repackaging", "create"]
+            }
+          },
+          "body": "{\n  \"status\": 201,\n  \"message\": \"Success\",\n  \"data\": {\n    \"id\": 7,\n    \"outsourceMainProduct\": { \"id\": 10, \"name\": \"Dalia\" },\n    \"fromProductBagMapping\": null,\n    \"toProductBagMapping\": { \"id\": 5, \"name\": \"Dalia 500g\" },\n    \"mainProductQuantity\": 200.00,\n    \"repackagedQuantity\": 200.00,\n    \"inventoryAdjustment\": 0.00,\n    \"quantity\": 200.00,\n    \"deleted\": false,\n    \"createdAt\": \"2026-05-05T10:30:00.000\"\n  }\n}"
+        },
+        {
+          "name": "400 – No source product provided",
+          "status": "Bad Request",
+          "code": 400,
+          "originalRequest": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"toProductBagMapping\": { \"id\": 5 },\n  \"quantity\": 200.00\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/mill-mitra/repackaging/create",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "mill-mitra", "repackaging", "create"]
+            }
+          },
+          "body": "{\n  \"status\": 404,\n  \"message\": \"Request is not valid – either outsourceMainProduct or fromProductBagMapping must be provided\",\n  \"data\": null\n}"
+        }
+      ]
+    },
+    {
+      "name": "Create Repackaging – via FromProductBagMapping",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}",
+            "type": "text"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          },
+          {
+            "key": "Process_language",
+            "value": "{{Process_language}}",
+            "type": "text"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"fromProductBagMapping\": {\n    \"id\": 3\n  },\n  \"toProductBagMapping\": {\n    \"id\": 5\n  },\n  \"quantity\": 150.00,\n  \"inventoryAdjustment\": -2.50\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{base_url}}/api/v1/mill-mitra/repackaging/create",
+          "host": ["{{base_url}}"],
+          "path": ["api", "v1", "mill-mitra", "repackaging", "create"]
+        },
+        "description": "Alternative create payload: uses a ProductBagMapping as source (fromProductBagMapping) instead of an OutsourceMainProduct.\n\n`quantity` is used as fall-back for both `mainProductQuantity` and `repackagedQuantity` when those fields are omitted."
+      },
+      "response": []
+    },
+    {
+      "name": "Update Repackaging",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}",
+            "type": "text"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          },
+          {
+            "key": "Process_language",
+            "value": "{{Process_language}}",
+            "type": "text"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"id\": 7,\n  \"outsourceMainProduct\": {\n    \"id\": 10\n  },\n  \"toProductBagMapping\": {\n    \"id\": 5\n  },\n  \"mainProductQuantity\": 250.00,\n  \"repackagedQuantity\": 250.00,\n  \"inventoryAdjustment\": 0.00,\n  \"quantity\": 250.00\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{base_url}}/api/v1/mill-mitra/repackaging/update",
+          "host": ["{{base_url}}"],
+          "path": ["api", "v1", "mill-mitra", "repackaging", "update"]
+        },
+        "description": "Updates an existing repackaging record (partial update supported – only non-null fields are applied).\n\nBusiness rules:\n- `id` is required.\n- All quantity fields support partial update via PartialUpdateUtil.\n- Quantity fall-back chain: `repackagedQuantity` → `quantity` → 0.\n- `inventoryAdjustment` falls back to 0 when null.\n\nSide-effects (atomic reversal + re-application):\n1. Reverses previous StockStatement.repackagingIn for the old toProductBagMapping.\n2. Reverses previous OutsourceProductStock consumption for the old source.\n3. Applies new StockStatement.repackagingIn for the new toProductBagMapping.\n4. Applies new OutsourceProductStock consumption for the new source.\n\nThrows 404 if `id` not found.\nReturns: GlobalResponse<RepackagingDTO>"
+      },
+      "response": [
+        {
+          "name": "200 OK – Updated",
+          "status": "OK",
+          "code": 200,
+          "originalRequest": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"id\": 7,\n  \"quantity\": 250.00\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/mill-mitra/repackaging/update",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "mill-mitra", "repackaging", "update"]
+            }
+          },
+          "body": "{\n  \"status\": 200,\n  \"message\": \"Success\",\n  \"data\": {\n    \"id\": 7,\n    \"outsourceMainProduct\": { \"id\": 10, \"name\": \"Dalia\" },\n    \"fromProductBagMapping\": null,\n    \"toProductBagMapping\": { \"id\": 5, \"name\": \"Dalia 500g\" },\n    \"mainProductQuantity\": 250.00,\n    \"repackagedQuantity\": 250.00,\n    \"inventoryAdjustment\": 0.00,\n    \"quantity\": 250.00\n  }\n}"
+        }
+      ]
+    },
+    {
+      "name": "Bulk Update Repackaging",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}",
+            "type": "text"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          },
+          {
+            "key": "Process_language",
+            "value": "{{Process_language}}",
+            "type": "text"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "[\n  {\n    \"id\": 7,\n    \"quantity\": 250.00,\n    \"inventoryAdjustment\": 0.00\n  },\n  {\n    \"id\": 8,\n    \"outsourceMainProduct\": { \"id\": 11 },\n    \"toProductBagMapping\": { \"id\": 6 },\n    \"mainProductQuantity\": 100.00,\n    \"repackagedQuantity\": 100.00,\n    \"inventoryAdjustment\": -1.00,\n    \"quantity\": 100.00\n  }\n]",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{base_url}}/api/v1/mill-mitra/repackaging/update-all",
+          "host": ["{{base_url}}"],
+          "path": ["api", "v1", "mill-mitra", "repackaging", "update-all"]
+        },
+        "description": "Batch update of multiple repackaging records in a single request.\n\nAnnotated with @TrackFeature(\"REPACKAGING_BULK_UPDATE\") – feature usage is recorded asynchronously.\n\nEach item follows the same rules as the single update endpoint.\nIf any item throws EntityNotFoundException the whole transaction is rolled back (RuntimeException wraps it).\n\nReturns: GlobalResponse<List<RepackagingDTO>>"
+      },
+      "response": [
+        {
+          "name": "200 OK – All Updated",
+          "status": "OK",
+          "code": 200,
+          "originalRequest": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "[\n  { \"id\": 7, \"quantity\": 250.00 },\n  { \"id\": 8, \"quantity\": 100.00 }\n]"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/mill-mitra/repackaging/update-all",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "mill-mitra", "repackaging", "update-all"]
+            }
+          },
+          "body": "{\n  \"status\": 200,\n  \"message\": \"Success\",\n  \"data\": [\n    { \"id\": 7, \"quantity\": 250.00, \"repackagedQuantity\": 250.00 },\n    { \"id\": 8, \"quantity\": 100.00, \"repackagedQuantity\": 100.00 }\n  ]\n}"
+        }
+      ]
+    },
+    {
+      "name": "Delete Repackaging",
+      "request": {
+        "method": "DELETE",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}",
+            "type": "text"
+          },
+          {
+            "key": "Process_language",
+            "value": "{{Process_language}}",
+            "type": "text"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/api/v1/mill-mitra/repackaging/delete?id=7",
+          "host": ["{{base_url}}"],
+          "path": ["api", "v1", "mill-mitra", "repackaging", "delete"],
+          "query": [
+            {
+              "key": "id",
+              "value": "7",
+              "description": "ID of the repackaging record to soft-delete"
+            }
+          ]
+        },
+        "description": "Soft-deletes a repackaging record (sets deleted = true). Stock side-effects are reversed:\n\n1. StockStatement.repackagingIn -= repackagedQuantity  (for toProductBagMapping on original event date).\n2. OutsourceProductStock consumption reversed by negating mainProductQuantity and inventoryAdjustment.\n\nThrows 404 if `id` not found.\nReturns: GlobalResponse<RepackagingDTO> – HTTP 200"
+      },
+      "response": [
+        {
+          "name": "200 OK – Deleted",
+          "status": "OK",
+          "code": 200,
+          "originalRequest": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/mill-mitra/repackaging/delete?id=7",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "mill-mitra", "repackaging", "delete"],
+              "query": [{ "key": "id", "value": "7" }]
+            }
+          },
+          "body": "{\n  \"status\": 200,\n  \"message\": \"Success\",\n  \"data\": {\n    \"id\": 7,\n    \"deleted\": true,\n    \"quantity\": 250.00,\n    \"repackagedQuantity\": 250.00,\n    \"inventoryAdjustment\": 0.00\n  }\n}"
+        },
+        {
+          "name": "404 Not Found",
+          "status": "Not Found",
+          "code": 404,
+          "originalRequest": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/mill-mitra/repackaging/delete?id=9999",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "mill-mitra", "repackaging", "delete"],
+              "query": [{ "key": "id", "value": "9999" }]
+            }
+          },
+          "body": "{\n  \"status\": 404,\n  \"message\": \"Repackaging record not found\",\n  \"data\": null\n}"
+        }
+      ]
+    }
+  ]
+}
+
