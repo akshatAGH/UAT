@@ -53,7 +53,7 @@ import java.util.stream.Collectors;
 public class WhatsAppEventListener extends BaseService {
     private final String BOTPE_API_URL = "https://mimt.botpe.in";
     // Supabase intake-form endpoint (Purchase Init & Nego)
-    private final String INTAKE_FORM_API_URL = "https:///mimt.botpe.in/functions/v1/intake-form";
+    private final String INTAKE_FORM_API_URL = "https://mimt.botpe.in/functions/v1/intake-form";
     private final String INTAKE_FORM_BEARER_TOKEN = "A7fK9xQ2LmP8zR4vT6YcW";
     // Legacy URL constants kept for reference only – all traffic now flows through BOTPE_API_URL
     private final String WHATSAPP_INIT_URL = BOTPE_API_URL;
