@@ -144,6 +144,11 @@ public interface InboundDetailsRepo extends JpaRepository<InboundDetails, Long> 
     @Query(value = "update InboundDetails set totalClaimCount = totalClaimCount - 1 where id = :id")
     void claimUpdate(Long id);
 
+    @Modifying
+    @Transactional
+    @Query("update InboundDetails set totalClaimCount = :claimCount where id = :id")
+    void setTotalClaimCount(@Param("id") Long id, @Param("claimCount") int claimCount);
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT b FROM InboundDetails b WHERE b.id = :id")
     Optional<InboundDetails> findByIdForUpdate(@Param("id") Long id);
