@@ -304,6 +304,9 @@ public class BaseService {
     private WeightSyncRepo weightSyncRepo;
     @Autowired
     private FeatureSource featureSource;
+    @Autowired
+    @Lazy
+    protected InboundDetailsRepo inboundDetailsRepo;
 
     public CollectionDTO mapFromCollectionEntity(Collection collection) {
         if (collection == null) {
@@ -1665,6 +1668,20 @@ public class BaseService {
                     saudaTermRepo.findFirstByBhaavResponseIdOrderByDeletedAscUpdatedAtDescIdDesc(saudaBook.getBhaavResponseId()).orElse(SaudaTerm.builder().build())
             );
             dto.setSaudaTerm(modelMapper.map(resolvedSaudaTerm, SaudaTermDTO.class));
+        }
+        // Calculate truckInParking:
+        // Parking = trucks that have arrived (gate pass created via Shipment linked to this sauda)
+        //           but have NOT yet completed payment.
+        // Two sub-conditions (mutually exclusive):
+        //   1. Gate pass / Shipment exists for this sauda but inbound process not yet started
+        //      (no InboundDetails record for that shipment+sauda).
+        //   2. Inbound process started (InboundDetails exists) but payment not yet completed.
+        // Combined formula: shipmentCount – paymentCompletedInboundCount
+        if (saudaBook.getId() != null) {
+            long shipmentCount = shipmentRepo.countBySaudaIdAndDeletedFalse(saudaBook.getId());
+            long paymentCompletedCount = inboundDetailsRepo.countBySaudaIdAndSaudaStatusAndDeletedFalse(
+                    saudaBook.getId(), SaudaStatus.PAYMENT_COMPLETED);
+            dto.setTruckInParking((int) Math.max(0L, shipmentCount - paymentCompletedCount));
         }
         return dto;
     }
