@@ -6,7 +6,9 @@
 
 package com.upheadmanagment.millmitra.listener;
 
+import com.fasterxml.jackson.databind.JsonNode;
 import com.upheadmanagment.millmitra.dto.request_response.botpe.BotPeRequireField;
+import com.upheadmanagment.millmitra.dto.request_response.setting.MillDTO;
 import com.upheadmanagment.millmitra.entity.auth.UserMill;
 import com.upheadmanagment.millmitra.entity.notification.SMSRecord;
 import com.upheadmanagment.millmitra.entity.sauda.purchase.BhaavBook;
@@ -48,19 +50,20 @@ import java.util.stream.Collectors;
 public class WhatsAppEventListener extends BaseService {
     private final String BOTPE_API_URL = "https://mimt.botpe.in";
     // Supabase intake-form endpoint (Purchase Init & Nego)
-    private final String INTAKE_FORM_API_URL = "https://mimt.botpe.in/functions/v1/intake-form";
+    private final String INTAKE_FORM_API_URL = BOTPE_API_URL + "/functions/v1/intake-form";
     private final String INTAKE_FORM_BEARER_TOKEN = "A7fK9xQ2LmP8zR4vT6YcW";
+    // Legacy URL constants kept for reference only – all traffic now flows through BOTPE_API_URL
+    private final String WHATSAPP_INIT_URL = BOTPE_API_URL;
+    private final String WHATSAPP_NEGOTIATE_URL = BOTPE_API_URL;
+    private final String WHATSAPP_ACCEPT_URL = BOTPE_API_URL;
+    private final String WHATSAPP_DIRECT_ACCEPT_URL = BOTPE_API_URL;
+    private final String WHATSAPP_REJECT_URL = BOTPE_API_URL;
 
     // ── Static requireField arrays sent with every Purchase Init / Nego call ──
     private static final List<BotPeRequireField> PURCHASE_REQUIRE_FIELD = List.of(
-            new BotPeRequireField("truck",    1,    null, "no"),
+            new BotPeRequireField("trucks",   1,    null, "no"),
             new BotPeRequireField("quantity", 1,    null, "mt"),
             new BotPeRequireField("price",    null, null, "rs")
-    );
-    // For nego: only price + quantity (no truck)
-    private static final List<BotPeRequireField> PURCHASE_NEGO_REQUIRE_FIELD = List.of(
-            new BotPeRequireField("price",    null, null, "rs"),
-            new BotPeRequireField("quantity", 1,    null, "mt")
     );
 
     @Autowired
@@ -93,12 +96,22 @@ public class WhatsAppEventListener extends BaseService {
     @Async
     @EventListener
     public void handleWhatsAppNetworkMessageEvent(WhatsAppNetworkMessageEvent event) {
-        // Outgoing payload – BotPe Purchase Init format (Supabase intake-form)
+        /*
+         * Outgoing payload – BotPe Purchase Init format (Supabase intake-form).
+         *
+         * NOTE: {@code productId} and {@code products} are currently passed as {@code null}
+         * because the {@link BhaavBook} entity does not track a product/commodity reference.
+         * The BotPe Dynamic Forms spec expects these fields (e.g. productId=12, products=[{id:12, name:"Wheat"}]).
+         * Once a product column is added to BhaavBook, populate these from the entity.
+         */
+        record BotPeProduct(Long id, String name, BigDecimal rate) {}
         record WpRequestBody(
-                Long mobileNumber,
+                String mobileNumber,
                 String event_type,
                 String source,
                 String requirementId,
+                Long productId,
+                List<BotPeProduct> products,
                 BigDecimal price,
                 int count,
                 String state,
@@ -113,6 +126,7 @@ public class WhatsAppEventListener extends BaseService {
         headers.setContentType(MediaType.APPLICATION_JSON);
         headers.set("Authorization", "Bearer " + INTAKE_FORM_BEARER_TOKEN);
         String requirementId = generateRequirementId(event.getBhaavBook().getId(), event.getBhaavBook().getCreatedAt());
+        String location = Objects.nonNull(event.getBhaavBookDTO()) ? event.getBhaavBookDTO().getMills().stream().map(MillDTO::getMillName).collect(Collectors.joining(",")) : "--";
         int truckCount = event.getBhaavBook().getTrucks();
         brokerRepo.findAllById(event.getBrokerIds()).forEach(broker -> {
             if (isDemoWhatsappNumber(broker.getWhatsappNumber())) {
@@ -124,10 +138,12 @@ public class WhatsAppEventListener extends BaseService {
             String formattedPhone = broker.getWhatsappNumber().length() > 10 && broker.getWhatsappNumber().contains("91") ? broker.getWhatsappNumber() : "91" + broker.getWhatsappNumber();
             String stateName = stateRepo.findById(broker.getAssociatedState()).orElseGet(() -> State.builder().build()).getStateName();
             HttpEntity<WpRequestBody> requestEntity = new HttpEntity<>(new WpRequestBody(
-                    Long.parseLong(formattedPhone),
+                    formattedPhone,
                     "new",
                     "purchase",
                     requirementId,
+                    null,
+                    null,
                     price,
                     truckCount,
                     stateName,
@@ -147,10 +163,12 @@ public class WhatsAppEventListener extends BaseService {
             String formattedPhone = party.getWhatsappNumber().length() > 10 && party.getWhatsappNumber().contains("91") ? party.getWhatsappNumber() : "91" + party.getWhatsappNumber();
             String stateName = stateRepo.findById(party.getAssociatedState()).orElseGet(() -> State.builder().build()).getStateName();
             HttpEntity<WpRequestBody> requestEntity = new HttpEntity<>(new WpRequestBody(
-                    Long.parseLong(formattedPhone),
+                    formattedPhone,
                     "new",
                     "purchase",
                     requirementId,
+                    null,
+                    null,
                     price,
                     truckCount,
                     stateName,
@@ -182,19 +200,26 @@ public class WhatsAppEventListener extends BaseService {
         record NegoHistoryEntry(int round, String by, BigDecimal price, String at) {
         }
 
-        // BotPe Purchase Nego payload (Supabase intake-form)
+        /*
+         * BotPe Purchase Nego payload (Supabase intake-form).
+         *
+         * NOTE: {@code productId} is currently passed as {@code null} because {@link BhaavBook}
+         * has no product/commodity field. The Dynamic Forms spec expects it
+         * (e.g. productId=12). Populate once product tracking is added to the purchase flow.
+         *
+         * Fields intentionally omitted vs purchase:new — count, state, requireField —
+         * are not part of the purchase:nego spec.
+         */
         record WpRequestBody(
-                Long mobileNumber,
+                String mobileNumber,
                 String event_type,
                 String source,
                 String requirementId,
+                Long productId,
                 BigDecimal price,
-                int count,
-                String state,
                 int round,
                 int maxRounds,
-                List<NegoHistoryEntry> history,
-                List<BotPeRequireField> requireField
+                List<NegoHistoryEntry> history
         ) {
         }
 
@@ -230,19 +255,16 @@ public class WhatsAppEventListener extends BaseService {
                     return;
                 }
                 String formattedPhone = broker.getWhatsappNumber().length() > 10 && broker.getWhatsappNumber().contains("91") ? broker.getWhatsappNumber() : "91" + broker.getWhatsappNumber();
-                String stateName = stateRepo.findById(broker.getAssociatedState()).orElseGet(() -> State.builder().build()).getStateName();
                 HttpEntity<WpRequestBody> requestEntity = new HttpEntity<>(new WpRequestBody(
-                        Long.parseLong(formattedPhone),
+                        formattedPhone,
                         "nego",
                         "purchase",
                         requirementId,
+                        null,
                         effectivePrice,
                         negoCount,
-                        stateName,
-                        negoCount,
                         3,
-                        history,
-                        PURCHASE_NEGO_REQUIRE_FIELD
+                        history
                 ), headers);
                 log.info("Negotiation WhatsApp API Request Body [URL: {}]: {}", INTAKE_FORM_API_URL, requestEntity.getBody());
                 ResponseEntity<String> responseEntity = whatsAppTemplate.exchange(INTAKE_FORM_API_URL, HttpMethod.POST, requestEntity, String.class);
@@ -255,19 +277,16 @@ public class WhatsAppEventListener extends BaseService {
                     return;
                 }
                 String formattedPhone = party.getWhatsappNumber().length() > 10 && party.getWhatsappNumber().contains("91") ? party.getWhatsappNumber() : "91" + party.getWhatsappNumber();
-                String stateName = stateRepo.findById(party.getAssociatedState()).orElseGet(() -> State.builder().build()).getStateName();
                 HttpEntity<WpRequestBody> requestEntity = new HttpEntity<>(new WpRequestBody(
-                        Long.parseLong(formattedPhone),
+                        formattedPhone,
                         "nego",
                         "purchase",
                         requirementId,
+                        null,
                         effectivePrice,
                         negoCount,
-                        stateName,
-                        negoCount,
                         3,
-                        history,
-                        PURCHASE_NEGO_REQUIRE_FIELD
+                        history
                 ), headers);
                 log.info("Negotiation WhatsApp API Request Body [URL: {}]: {}", INTAKE_FORM_API_URL, requestEntity.getBody());
                 ResponseEntity<String> responseEntity = whatsAppTemplate.exchange(INTAKE_FORM_API_URL, HttpMethod.POST, requestEntity, String.class);
@@ -492,10 +511,13 @@ public class WhatsAppEventListener extends BaseService {
 
         Mill mill = millRepo.findById(event.getMillId()).orElse(null);
         String millName;
-        if (mill != null && Objects.nonNull(super.mapFromMillEntity(mill))) {
+        String millAddress;
+        if (Objects.nonNull(super.mapFromMillEntity(mill))) {
             millName = mill.getMillName();
+            millAddress = mill.getMillAddress();
         } else {
             millName = "--";
+            millAddress = "--";
         }
 
         if (Objects.nonNull(event.getSendTo().brokerId()))
