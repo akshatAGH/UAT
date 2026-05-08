@@ -72,7 +72,7 @@ import java.util.stream.Collectors;
 public class InwardWeightService extends BaseService {
 
     private static final String FEATURE_RECEIVED_DATE_USE_PAYMENT_COMPLETE =
-            "feature.wheat_stock.received.use_payment_complete_date";
+            "feature.wheat_stock.received.use_final_weight";
     @Autowired
     InwardWeightRepo inwardWeightRepo;
     @Autowired
