@@ -23,6 +23,7 @@ import com.upheadmanagment.millmitra.dto.request_response.sauda.record.PaymentRe
 import com.upheadmanagment.millmitra.dto.request_response.tally.TallyPurchaseVoucher;
 import com.upheadmanagment.millmitra.entity.contactmanagement.Broker;
 import com.upheadmanagment.millmitra.entity.contactmanagement.Party;
+import com.upheadmanagment.millmitra.service.inventory.WheatStockService;
 import com.upheadmanagment.millmitra.entity.inventory.Godown;
 import com.upheadmanagment.millmitra.entity.inward.*;
 import com.upheadmanagment.millmitra.entity.inward.qc.QCClaim;
@@ -76,6 +77,9 @@ import java.util.stream.Collectors;
 @Service
 public class InboundService extends BaseService {
 
+    private static final String FEATURE_RECEIVED_DATE_USE_PAYMENT_COMPLETE =
+            "feature.wheat_stock.received.use_payment_complete_date";
+
     @Autowired
     private InboundDetailsRepo inboundDetailsRepo;
     @Autowired
@@ -118,6 +122,8 @@ public class InboundService extends BaseService {
     private FeatureSource featureSource;
     @Autowired
     private GatePassRepo gatePassRepo;
+    @Autowired
+    private WheatStockService wheatStockService;
 
     /**
      * saveProductDetails
@@ -170,6 +176,8 @@ public class InboundService extends BaseService {
     public InboundingDTO updateInboundDetails(InboundUpdateRequest requestDTO) throws EntityNotFoundException {
         InboundDetails inboundDetails = inboundDetailsRepo.findById(requestDTO.id()).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("InboundService.updateInboundDetails.EntityNotFoundException.message", null)));
 
+        BigDecimal oldFinalWeight = inboundDetails.getFinalWeight();
+
 //        if (Objects.nonNull(requestDTO.freight())) {
 //            Shipment shipment = shipmentRepo.findById(inboundDetails.getShipmentId()).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("InboundService.updateInboundDetails.ShipmentNotFound.message", null)));
 //            PartialUpdateUtil.updateIfNotNull(requestDTO.freight(), shipment::setFreightAmount);
@@ -197,6 +205,22 @@ public class InboundService extends BaseService {
         PartialUpdateUtil.updateIfNotNull(requestDTO.rateDifference(), inboundDetails::setRateDifference);
 
         inboundDetails = inboundDetailsRepo.save(inboundDetails);
+
+        // When enabled: on FINAL WEIGHT update, count received on payment-complete date.
+        // This intentionally does NOT run when paymentCompletionTime is absent.
+        if (featureSource.isEnabled(FEATURE_RECEIVED_DATE_USE_PAYMENT_COMPLETE) && requestDTO.finalWeight() != null) {
+            LocalDateTime paymentTime = inboundDetails.getPaymentCompletionTime();
+            if (paymentTime != null) {
+                BigDecimal newFinalWeight = inboundDetails.getFinalWeight();
+                if (newFinalWeight != null) {
+                    BigDecimal delta = (oldFinalWeight == null) ? newFinalWeight : newFinalWeight.subtract(oldFinalWeight);
+                    if (delta.compareTo(BigDecimal.ZERO) != 0) {
+                        wheatStockService.addReceivedForDate(paymentTime, delta);
+                    }
+                }
+            }
+        }
+
         return super.mapFromInboundDetailsEntity(inboundDetails);
     }
 
@@ -581,7 +605,8 @@ public class InboundService extends BaseService {
         inboundDetails.setRemark(paymentRequest.remark());
         inboundDetails.setDeductedPaymentAmount(paymentRequest.deductedAmount());
         inboundDetails.setSaudaStatus(SaudaStatus.PAYMENT_COMPLETED);
-        inboundDetails.setPaymentCompletionTime(LocalDateTime.now());
+        LocalDateTime paymentTime = LocalDateTime.now();
+        inboundDetails.setPaymentCompletionTime(paymentTime);
         inboundDetails = inboundDetailsRepo.save(inboundDetails);
 
         // Stamp exit time on the linked gate pass at the moment payment is completed
