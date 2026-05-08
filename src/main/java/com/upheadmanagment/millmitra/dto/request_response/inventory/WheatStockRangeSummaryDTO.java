@@ -31,8 +31,8 @@ public class WheatStockRangeSummaryDTO {
     /** Wheat stock entries for each day within the requested date range. */
     private List<WheatStockEntityDTO> wheatStock;
 
-    /** Latest product stock statement per product, as of toDate. */
-    private List<StockStatementDTO> productStocks;
+    /** Product stock snapshots grouped per product for [fromDate, toDate]. */
+    private List<ProductStockRangeDTO> productStocks;
 
     /** All reprocessing records created within the date range. */
     private List<ReprocessingDTO> reprocessing;
