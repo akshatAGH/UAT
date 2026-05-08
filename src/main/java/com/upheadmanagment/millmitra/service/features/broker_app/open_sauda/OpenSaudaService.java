@@ -389,7 +389,7 @@ public class OpenSaudaService extends BrokerAppBaseService {
             DispatchDeliveryDTO deliveryDTO = mapFromDispatchDeliveryEntity(dispatchDelivery);
             dispatchDeliveryService.sendOrderDispatchNotification(productSaudaResponse, dispatchDelivery.getDeliveryType(), dispatchDelivery.getDispatchType(), deliveryDTO);
             dispatchDeliveryService.sendOrderDispatchNotificationSalesExecutive(productSaudaResponse, dispatchDelivery.getDeliveryType(), dispatchDelivery.getDispatchType(), deliveryDTO);
-            dispatchDeliveryService.linkChallanOnDispatch(productSaudaResponse.getId());
+            dispatchDeliveryService.linkChallanOnDispatch(dispatchDelivery.getId());
             return deliveryDTO;
         } else {
             DispatchDelivery dispatchDelivery = DispatchDelivery.builder()
@@ -443,9 +443,7 @@ public class OpenSaudaService extends BrokerAppBaseService {
                 }
             }
             dispatchDeliveryService.saveDispatchProductsRecords(dispatchProductsRecords);
-            if (dispatchDelivery.getProductSaudaResponseId() != null) {
-                dispatchDeliveryService.linkChallanOnDispatch(dispatchDelivery.getProductSaudaResponseId());
-            }
+            dispatchDeliveryService.linkChallanOnDispatch(dispatchDelivery.getId());
             return mapFromDispatchDeliveryEntity(dispatchDelivery);
         }
 
