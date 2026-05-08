@@ -88,6 +88,12 @@ public class SaudaBookDTO extends BaseDTO {
     private SaudaTermDTO saudaTerm;
 
     /**
+     * Optional free-text reason/note to record alongside a price change via editDeal.
+     * Stored in {@link com.upheadmanagment.millmitra.entity.sauda.purchase.SaudaPriceHistory#getRemarks()}.
+     */
+    private String remarks;
+
+    /**
      * {@code true} when this sauda has been modified via the editDeal API.
      * Rendered as an "Edited" badge in the bhaav-book / sauda list UI.
      */
