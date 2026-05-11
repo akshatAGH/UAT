@@ -154,19 +154,24 @@ public class ProductBhaavBookController {
     /**
      * Retrieves all sauda status report based on the provided date range.
      *
-     * @param fromDate the start date of the report (optional)
-     * @param toDate   the end date of the report (optional)
+     * @param fromDate the start date of the report (optional when search is provided)
+     * @param toDate   the end date of the report (optional when search is provided)
+     * @param search   optional search keyword matched against party name, broker name, or sauda ID.
+     *                 When provided without dates, searches across all records regardless of date.
      * @return ResponseEntity containing a GlobalResponse with the sauda status report
-     * @implNote This endpoint fetches all sauda status report based on the provided date range.
-     * @apiNote {@code GET /api/v1/mill-mitra/dispatch/sauda-status/report?fromDate={fromDate}&toDate={toDate}}
+     * @implNote This endpoint fetches all sauda status report based on the provided date range,
+     *           with optional filtering by party name, broker name, or sauda ID.
+     *           When only {@code search} is provided (no dates), results are not date-filtered.
+     * @apiNote {@code GET /api/v1/mill-mitra/dispatch/sauda-status/report?fromDate={fromDate}&toDate={toDate}&search={search}}
      * @author SUNIT MAL
      * @since 21-07-25
      */
     @GetMapping("/sauda-status/report") // TODO : ADMIN USE
-    public ResponseEntity<Object> getAllSaudaStatusReport(@RequestParam(name = "fromDate") LocalDateTime fromDate,
-                                                          @RequestParam(name = "toDate") LocalDateTime toDate) {
+    public ResponseEntity<Object> getAllSaudaStatusReport(@RequestParam(name = "fromDate", required = false) LocalDateTime fromDate,
+                                                          @RequestParam(name = "toDate", required = false) LocalDateTime toDate,
+                                                          @RequestParam(name = "search", required = false) String search) {
         GlobalResponse<Object> response = new GlobalResponse<>();
-        response.setData(productSaudaService.saudaStatusReport(fromDate, toDate));
+        response.setData(productSaudaService.saudaStatusReport(fromDate, toDate, search));
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
         return new ResponseEntity<>(response, HttpStatus.OK);

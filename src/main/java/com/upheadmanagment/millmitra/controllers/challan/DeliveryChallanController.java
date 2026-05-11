@@ -63,13 +63,14 @@ public class DeliveryChallanController {
 
     @GetMapping("/all") // TODO : ADMIN USE
     public ResponseEntity<Object> getAllChallan(
-            @RequestParam("requestDate") LocalDateTime localDateTime,
+            @RequestParam(value = "requestDate", required = false) LocalDateTime localDateTime,
             @RequestParam(value = "search", required = false) String query,
-            @RequestParam(value = "bagOnly", required = false, defaultValue = "false") boolean bagOnly) {
+            @RequestParam(value = "bagOnly", required = false, defaultValue = "false") boolean bagOnly,
+            @RequestParam(value = "saudaId", required = false) Long saudaId) {
         return ResponseEntity.ok(
                 GlobalResponse.of(
                         HttpStatus.OK.value(),
-                        deliveryChallanService.getAllChallans(localDateTime, query, bagOnly),
+                        deliveryChallanService.getAllChallans(localDateTime, query, bagOnly, saudaId),
                         massagesUtil.languageProcess("global.success.message", null)
                 )
         );
