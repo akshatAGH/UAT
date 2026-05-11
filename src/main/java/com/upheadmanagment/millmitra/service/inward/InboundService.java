@@ -212,12 +212,10 @@ public class InboundService extends BaseService {
             LocalDateTime paymentTime = inboundDetails.getPaymentCompletionTime();
             if (paymentTime != null) {
                 BigDecimal newFinalWeight = inboundDetails.getFinalWeight();
-                if (newFinalWeight != null) {
-                    BigDecimal delta = (oldFinalWeight == null) ? newFinalWeight : newFinalWeight.subtract(oldFinalWeight);
-                    log.info("InboundDetails id={}: final weight updated from {} to {}; consumed delta={} kg; date={}",
-                            inboundDetails.getId(), oldFinalWeight, newFinalWeight, delta, paymentTime.toLocalDate());
-                    wheatStockService.addReceivedForDate(paymentTime, delta);
-                }
+                BigDecimal delta = (oldFinalWeight == null) ? newFinalWeight : newFinalWeight.subtract(oldFinalWeight);
+                log.info("InboundDetails id={}: final weight updated from {} to {}; consumed delta={} kg; date={}",
+                        inboundDetails.getId(), oldFinalWeight, newFinalWeight, delta, paymentTime.toLocalDate());
+                wheatStockService.addReceivedForDate(paymentTime, delta);
             }
         }
 
