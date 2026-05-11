@@ -1800,6 +1800,58 @@ public class ProductSaudaService extends BaseService {
         return this.mapFromDirectDispatchEntity(poi);
     }
 
+    @Transactional
+    public PurchaseOrderInformationDTO updateSaudaProduct(Long purchaseOrderId, Long saudaItemId, UpdateSaudaProductRequest request)
+            throws EntityNotFoundException {
+        PurchaseOrderInformation poi = purchaseOrderInformationRepo.findByIdAndDeletedFalse(purchaseOrderId)
+                .orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess(
+                        "ProductBhaavBookService.switchDeliveryTypeForDirectDispatch.DirectDispatchInformation.EntityNotFound.message", null)));
+
+        DirectSaudaProduct item = directSaudaProductRepo.findByIdAndPurchaseOrderInformationIdAndDeletedFalse(saudaItemId, poi)
+                .orElseThrow(() -> new EntityNotFoundException("Sauda product item not found."));
+
+        ProductBagMapping pbm = productBagMappingRepo.findById(item.getProductId()).orElse(null);
+        BigDecimal bw = (pbm != null && pbm.getBagWeight() != null) ? BigDecimal.valueOf(pbm.getBagWeight()) : BigDecimal.ONE;
+        BigDecimal npu = (pbm != null && pbm.getNoPerUnit() != null) ? pbm.getNoPerUnit() : BigDecimal.ONE;
+
+        if (request.getQuantityPerBag() != null) {
+            item.setProductQuantityPerBag(request.getQuantityPerBag());
+            item.setProductQuantityPerQuintal(salesSaudaHelper.getQuintalValueFromBag(request.getQuantityPerBag(), bw, npu));
+            item.setType("BAG");
+        } else if (request.getQuantityPerUnit() != null) {
+            item.setProductQuantityPerQuintal(request.getQuantityPerUnit());
+            item.setProductQuantityPerBag(salesSaudaHelper.getBagValueFromQuintal(request.getQuantityPerUnit(), bw, npu));
+            item.setType("QUINTAL");
+        }
+
+        if (request.getUnitPricePerQuintal() != null) {
+            item.setUnitPricePerQuintal(request.getUnitPricePerQuintal());
+        }
+        if (request.getFreightAmount() != null) {
+            item.setFreightAmount(request.getFreightAmount());
+        }
+        if (request.getAdditionalAmount() != null) {
+            item.setAdditionalAmount(request.getAdditionalAmount());
+        }
+
+        directSaudaProductRepo.save(item);
+        return this.mapFromDirectDispatchEntity(poi);
+    }
+
+    @Transactional
+    public PurchaseOrderInformationDTO removeSaudaProduct(Long purchaseOrderId, Long saudaItemId)
+            throws EntityNotFoundException {
+        PurchaseOrderInformation poi = purchaseOrderInformationRepo.findByIdAndDeletedFalse(purchaseOrderId)
+                .orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess(
+                        "ProductBhaavBookService.switchDeliveryTypeForDirectDispatch.DirectDispatchInformation.EntityNotFound.message", null)));
+
+        DirectSaudaProduct item = directSaudaProductRepo.findByIdAndPurchaseOrderInformationIdAndDeletedFalse(saudaItemId, poi)
+                .orElseThrow(() -> new EntityNotFoundException("Sauda product item not found."));
+        item.setDeleted(true);
+        directSaudaProductRepo.save(item);
+        return this.mapFromDirectDispatchEntity(poi);
+    }
+
     /**
      * cancelSalesSauda - Cancels a sale Sauda by updating its status to REJECT.
      *
@@ -1955,6 +2007,25 @@ public class ProductSaudaService extends BaseService {
                 productSaudaResponseDTO.setTotalQuantity(remaining);
                 productSaudaResponseDTO.getPurchaseOrderInformation().setTotalQuantity(remaining);
             }
+        }
+
+        // Build outstanding summary for sauda outstanding report clarity.
+        BigDecimal currentBookedQtl = BigDecimal.ZERO;
+        BigDecimal currentBalanceQtl = BigDecimal.ZERO;
+        BigDecimal currentDispatchedQtl = BigDecimal.ZERO;
+        if (productSaudaResponseDTO.getPurchaseOrderInformation() != null
+                && productSaudaResponseDTO.getPurchaseOrderInformation().getProduct() != null) {
+            currentBalanceQtl = productSaudaResponseDTO.getPurchaseOrderInformation().getProduct().stream()
+                    .map(p -> p.getProduct() == null ? BigDecimal.ZERO : Objects.requireNonNullElse(p.getProduct().getQuantityPerUnit(), BigDecimal.ZERO))
+                    .reduce(BigDecimal.ZERO, BigDecimal::add);
+            currentBookedQtl = Objects.requireNonNullElse(productSaudaResponseDTO.getPurchaseOrderInformation().getTotalQuantityInQuintals(), currentBalanceQtl);
+            currentDispatchedQtl = currentBookedQtl.subtract(currentBalanceQtl).max(BigDecimal.ZERO);
+
+            productSaudaResponseDTO.getPurchaseOrderInformation().setDispatchedQuantityInQuintals(currentDispatchedQtl);
+            productSaudaResponseDTO.getPurchaseOrderInformation().setBalanceQuantityInQuintals(currentBalanceQtl);
+            productSaudaResponseDTO.setTotalQuantityInQuintals(currentBookedQtl);
+            productSaudaResponseDTO.setDispatchedQuantityInQuintals(currentDispatchedQtl);
+            productSaudaResponseDTO.setBalanceQuantityInQuintals(currentBalanceQtl);
         }
 
         return productSaudaResponseDTO;

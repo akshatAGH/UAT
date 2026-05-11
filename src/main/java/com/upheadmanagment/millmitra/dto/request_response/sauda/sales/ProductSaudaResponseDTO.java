@@ -103,4 +103,10 @@ public class ProductSaudaResponseDTO extends BaseDTO {
     private ProductSaudaTermDTO saudaTerm;
     private boolean openSauda;
     private BigDecimal totalQuantity;
+    @JsonSerialize(using = BigDecimalToDoubleSerializer.class)
+    private BigDecimal totalQuantityInQuintals;
+    @JsonSerialize(using = BigDecimalToDoubleSerializer.class)
+    private BigDecimal dispatchedQuantityInQuintals;
+    @JsonSerialize(using = BigDecimalToDoubleSerializer.class)
+    private BigDecimal balanceQuantityInQuintals;
 }

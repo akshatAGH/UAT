@@ -7,8 +7,10 @@
 package com.upheadmanagment.millmitra.dto.request_response.challan;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
+import com.fasterxml.jackson.databind.annotation.JsonSerialize;
 import com.upheadmanagment.millmitra.dto.request_response.sauda.sales.PurchaseOrderInformationDTO;
 import com.upheadmanagment.millmitra.enums.sales.DispatchStatus;
+import com.upheadmanagment.millmitra.serializer.BigDecimalToDoubleSerializer;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -39,4 +41,8 @@ public class DeliveryChallanDTO {
     private String remarks;
     private List<ChallanItemDTO> items;
     private PurchaseOrderInformationDTO purchaseOrderInformation;
+    @JsonSerialize(using = BigDecimalToDoubleSerializer.class)
+    private BigDecimal dispatchedQuantityInQuintals;
+    @JsonSerialize(using = BigDecimalToDoubleSerializer.class)
+    private BigDecimal balanceQuantityInQuintals;
 }

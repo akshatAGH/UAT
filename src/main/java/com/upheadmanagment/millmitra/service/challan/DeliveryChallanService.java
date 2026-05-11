@@ -9,6 +9,7 @@ package com.upheadmanagment.millmitra.service.challan;
 import com.upheadmanagment.millmitra.core.FeatureSource;
 import com.upheadmanagment.millmitra.dto.request_response.challan.ChallanItemDTO;
 import com.upheadmanagment.millmitra.dto.request_response.challan.DeliveryChallanDTO;
+import com.upheadmanagment.millmitra.dto.request_response.challan.UpdateChallanItemRequest;
 import com.upheadmanagment.millmitra.dto.request_response.sauda.sales.PurchaseOrderInformationDTO;
 import com.upheadmanagment.millmitra.entity.challan.ChallanItem;
 import com.upheadmanagment.millmitra.entity.challan.DeliveryChallan;
@@ -309,6 +310,65 @@ public class DeliveryChallanService extends BaseService {
         return mapToDTO(challan, purchaseOrderInformation);
     }
 
+    public DeliveryChallanDTO getChallan(Long id, boolean bagOnly) throws EntityNotFoundException {
+        return applyQuantityView(getChallan(id), bagOnly);
+    }
+
+    @Transactional
+    public DeliveryChallanDTO updateChallanItem(Long challanId, Long itemId, UpdateChallanItemRequest request) throws EntityNotFoundException {
+        DeliveryChallan challan = deliveryChallanRepo.findById(challanId)
+                .orElseThrow(() -> new EntityNotFoundException("Delivery Challan not found with id: " + challanId));
+        ChallanItem item = challanItemRepo.findByIdAndDeliveryChallanIdAndDeletedFalse(itemId, challanId)
+                .orElseThrow(() -> new EntityNotFoundException("Challan Item not found with id: " + itemId));
+
+        DirectSaudaProduct saudaProduct = directSaudaProductRepo.findById(item.getSaudaItemId()).orElse(null);
+        if (request.getUnitPrice() != null) {
+            item.setUnitPrice(request.getUnitPrice());
+            if (saudaProduct != null) {
+                saudaProduct.setUnitPricePerQuintal(request.getUnitPrice());
+                directSaudaProductRepo.save(saudaProduct);
+            }
+        }
+
+        ProductBagMapping mapping = null;
+        if (saudaProduct != null) {
+            mapping = productBagMappingRepo.findByIdAndDeletedFalse(saudaProduct.getProductId())
+                    .or(() -> productBagMappingRepo.findById(saudaProduct.getProductId()))
+                    .orElse(null);
+        }
+
+        ChallanItemDTO pseudoRequest = ChallanItemDTO.builder()
+                .quantityToDispatch(request.getQuantityToDispatch())
+                .quantityToDispatchInBags(request.getQuantityToDispatchInBags())
+                .build();
+        if (mapping != null) {
+            resolveAndSetQuantities(item, pseudoRequest, mapping);
+        } else {
+            if (request.getQuantityToDispatch() != null) {
+                item.setQuantityToDispatch(request.getQuantityToDispatch());
+            }
+            if (request.getQuantityToDispatchInBags() != null) {
+                item.setQuantityToDispatchInBags(request.getQuantityToDispatchInBags());
+            }
+        }
+
+        challanItemRepo.save(item);
+        PurchaseOrderInformation poi = purchaseOrderInformationRepo.findByIdAndDeletedFalse(challan.getSaudaId()).orElse(null);
+        return mapToDTO(challan, poi);
+    }
+
+    @Transactional
+    public DeliveryChallanDTO removeChallanItem(Long challanId, Long itemId) throws EntityNotFoundException {
+        DeliveryChallan challan = deliveryChallanRepo.findById(challanId)
+                .orElseThrow(() -> new EntityNotFoundException("Delivery Challan not found with id: " + challanId));
+        ChallanItem item = challanItemRepo.findByIdAndDeliveryChallanIdAndDeletedFalse(itemId, challanId)
+                .orElseThrow(() -> new EntityNotFoundException("Challan Item not found with id: " + itemId));
+        item.setDeleted(true);
+        challanItemRepo.save(item);
+        PurchaseOrderInformation poi = purchaseOrderInformationRepo.findByIdAndDeletedFalse(challan.getSaudaId()).orElse(null);
+        return mapToDTO(challan, poi);
+    }
+
     public List<DeliveryChallanDTO> getAllChallans(LocalDateTime requestDate, String query) {
         LocalDateTime start = requestDate.toLocalDate().atStartOfDay();
         LocalDateTime end = requestDate.toLocalDate().atTime(LocalTime.MAX);
@@ -324,6 +384,12 @@ public class DeliveryChallanService extends BaseService {
         }).collect(Collectors.toList());
     }
 
+    public List<DeliveryChallanDTO> getAllChallans(LocalDateTime requestDate, String query, boolean bagOnly) {
+        return getAllChallans(requestDate, query).stream()
+                .map(dto -> applyQuantityView(dto, bagOnly))
+                .toList();
+    }
+
     @Transactional
     public DeliveryChallanDTO notifyDispatcher(Long id) throws EntityNotFoundException {
         DeliveryChallan challan = deliveryChallanRepo.findById(id)
@@ -335,7 +401,7 @@ public class DeliveryChallanService extends BaseService {
     }
 
     private DeliveryChallanDTO mapToDTO(DeliveryChallan challan, PurchaseOrderInformation purchaseOrderInformation) {
-        List<ChallanItem> items = challanItemRepo.findByDeliveryChallanId(challan.getId());
+        List<ChallanItem> items = challanItemRepo.findByDeliveryChallanIdAndDeletedFalse(challan.getId());
         DeliveryChallanDTO response = modelMapper.map(challan, DeliveryChallanDTO.class);
         if (response.getItems() == null) {
             response.setItems(new ArrayList<>());
@@ -385,6 +451,18 @@ public class DeliveryChallanService extends BaseService {
                         poForm.setOpenSauda(true);
                         poForm.setTotalQuantity(openSalesSauda.getTotalQuantity());
                     });
+
+            BigDecimal dispatchedInQuintals = items.stream()
+                    .map(i -> Objects.requireNonNullElse(i.getQuantityToDispatch(), BigDecimal.ZERO))
+                    .reduce(BigDecimal.ZERO, BigDecimal::add);
+            BigDecimal bookedInQuintals = Objects.requireNonNullElse(poForm.getTotalQuantityInQuintals(), BigDecimal.ZERO);
+            if (poForm.isOpenSauda() && poForm.getTotalQuantity() != null && poForm.getType() != null) {
+                bookedInQuintals = "BAG".equalsIgnoreCase(poForm.getType())
+                        ? Objects.requireNonNullElse(poForm.getTotalQuantityInQuintals(), BigDecimal.ZERO)
+                        : poForm.getTotalQuantity();
+            }
+            response.setDispatchedQuantityInQuintals(dispatchedInQuintals);
+            response.setBalanceQuantityInQuintals(bookedInQuintals.subtract(dispatchedInQuintals).max(BigDecimal.ZERO));
             response.setPurchaseOrderInformation(poForm);
         }
 
@@ -545,6 +623,14 @@ public class DeliveryChallanService extends BaseService {
         XSSFCell cell = row.createCell(col);
         cell.setCellValue(value != null ? value : "");
         cell.setCellStyle(style);
+    }
+
+    private DeliveryChallanDTO applyQuantityView(DeliveryChallanDTO dto, boolean bagOnly) {
+        if (!bagOnly || dto == null || dto.getItems() == null) {
+            return dto;
+        }
+        dto.getItems().forEach(item -> item.setQuantityToDispatch(null));
+        return dto;
     }
 }
 

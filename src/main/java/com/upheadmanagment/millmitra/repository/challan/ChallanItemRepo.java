@@ -18,6 +18,10 @@ import java.util.List;
 public interface ChallanItemRepo extends JpaRepository<ChallanItem, Long> {
     List<ChallanItem> findByDeliveryChallanId(Long deliveryChallanId);
 
+    List<ChallanItem> findByDeliveryChallanIdAndDeletedFalse(Long deliveryChallanId);
+
+    java.util.Optional<ChallanItem> findByIdAndDeliveryChallanIdAndDeletedFalse(Long id, Long deliveryChallanId);
+
     /**
      * Returns all ChallanItems belonging to non-deleted Delivery Challans
      * whose {@code saudaId} matches the given {@link com.upheadmanagment.millmitra.entity.sauda.sales.PurchaseOrderInformation} ID.
