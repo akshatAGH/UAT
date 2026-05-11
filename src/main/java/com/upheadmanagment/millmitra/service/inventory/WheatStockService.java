@@ -111,15 +111,26 @@ public class WheatStockService extends BaseService {
 
         List<WheatStockEntity> dayEntries = wheatStockRepo.findAllByCreatedAtBetweenAndDeletedFalse(dayStart, dayEnd);
         WheatStockEntity entity;
-        log.info("Quantity : {}", deltaKg);
+        log.info("WheatStockService.addReceivedForDate: date={}, deltaKg={}, matching entries found: {}", date, deltaKg, dayEntries.size());
         if (dayEntries.isEmpty()) {
             BigDecimal opening = computeClosingBeforeDate(dayStart);
-            entity = WheatStockEntity.builder().opening(opening).received(deltaKg).consumed(BigDecimal.ZERO).adjustment(BigDecimal.ZERO).createdAt(receivedAt.toLocalDate().atStartOfDay()).build();
+            entity = WheatStockEntity.builder()
+                    .opening(opening)
+                    .received(deltaKg)
+                    .consumed(BigDecimal.ZERO)
+                    .adjustment(BigDecimal.ZERO)
+                    .createdAt(dayStart)
+                    .build();
+            log.info("WheatStockService.addReceivedForDate: creating new entity for date {} with received={}", date, deltaKg);
         } else {
             entity = dayEntries.get(0);
-            entity.setReceived(Objects.requireNonNullElse(entity.getReceived(), BigDecimal.ZERO).add(deltaKg));
+            BigDecimal currentReceived = Objects.requireNonNullElse(entity.getReceived(), BigDecimal.ZERO);
+            entity.setReceived(currentReceived.add(deltaKg));
+            log.info("WheatStockService.addReceivedForDate: updating existing entity (id={}) for date {} from received={} to {}",
+                    entity.getId(), date, currentReceived, entity.getReceived());
         }
-        wheatStockRepo.save(entity);
+        WheatStockEntity savedEntity = wheatStockRepo.save(entity);
+        log.info("WheatStockService.addReceivedForDate: entity saved successfully with id={}, received={}", savedEntity.getId(), savedEntity.getReceived());
         recascadeOpeningFromDate(receivedAt.toLocalDate());
     }
 
@@ -142,6 +153,7 @@ public class WheatStockService extends BaseService {
 
         List<WheatStockEntity> dayEntries = wheatStockRepo.findAllByCreatedAtBetweenAndDeletedFalse(dayStart, dayEnd);
         WheatStockEntity entity;
+        log.info("WheatStockService.addConsumedForDate: date={}, deltaKg={}, matching entries found: {}", date, deltaKg, dayEntries.size());
         if (dayEntries.isEmpty()) {
             BigDecimal opening = computeClosingBeforeDate(dayStart);
             entity = WheatStockEntity.builder()
@@ -149,15 +161,19 @@ public class WheatStockService extends BaseService {
                     .received(BigDecimal.ZERO)
                     .consumed(deltaKg)
                     .adjustment(BigDecimal.ZERO)
-                    .createdAt(consumedAt.toLocalDate().atStartOfDay())
+                    .createdAt(dayStart)
                     .build();
+            log.info("WheatStockService.addConsumedForDate: creating new entity for date {} with consumed={}", date, deltaKg);
         } else {
             entity = dayEntries.get(0);
-            entity.setConsumed(Objects.requireNonNullElse(entity.getConsumed(), BigDecimal.ZERO).add(deltaKg));
+            BigDecimal currentConsumed = Objects.requireNonNullElse(entity.getConsumed(), BigDecimal.ZERO);
+            entity.setConsumed(currentConsumed.add(deltaKg));
+            log.info("WheatStockService.addConsumedForDate: updating existing entity (id={}) for date {} from consumed={} to {}",
+                    entity.getId(), date, currentConsumed, entity.getConsumed());
         }
-        wheatStockRepo.save(entity);
+        WheatStockEntity savedEntity = wheatStockRepo.save(entity);
+        log.info("WheatStockService.addConsumedForDate: entity saved successfully with id={}, consumed={}", savedEntity.getId(), savedEntity.getConsumed());
         recascadeOpeningFromDate(consumedAt.toLocalDate());
-        log.info("WheatStock: added consumed {} kg on date {} for inbounding final weight update", deltaKg, date);
     }
 
     // ==================== FEATURE 1 : Auto wheat consumption from production ====================
