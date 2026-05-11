@@ -61,5 +61,5 @@ public interface DeliveryChallanRepo extends JpaRepository<DeliveryChallan, Long
             @Param("query") String query,
             @Param("from") LocalDateTime from,
             @Param("to") LocalDateTime to,
-            @Param("saudaId") Long saudaId);
+            @Param("saudaId") String saudaId);
 }
