@@ -209,12 +209,10 @@ public class InboundService extends BaseService {
         // Track finalWeight changes as received in wheat stock (always, regardless of feature flags)
         // This ensures that whenever finalWeight is updated on the inbound, the delta is persisted
         if (requestDTO.finalWeight() != null) {
-            // Use paymentCompletionTime if available, otherwise use inbound creation date as fallback
-            LocalDateTime trackingDate = inboundDetails.getPaymentCompletionTime();
-            if (trackingDate == null) {
-                // Fallback: use the date the inbound record was created (shipment arrival date)
-                trackingDate = Objects.requireNonNullElse(inboundDetails.getCreatedAt(), LocalDateTime.now());
-            }
+            // Use the inbound creation date (truck arrival date) as the tracking date for wheat stock
+            // since 'received' should reflect the day wheat physically arrived at the mill,
+            // NOT when the payment was completed (which may happen days later).
+            LocalDateTime trackingDate = Objects.requireNonNullElse(inboundDetails.getCreatedAt(), LocalDateTime.now());
             BigDecimal newFinalWeight = inboundDetails.getFinalWeight();
             BigDecimal delta = (oldFinalWeight == null) ? newFinalWeight : newFinalWeight.subtract(oldFinalWeight);
 

@@ -101,7 +101,7 @@ public class WheatStockService extends BaseService {
      * (e.g. weighment time vs payment-complete time), while keeping all daily stock math
      * consistent (opening = previous day's true closing).
      */
-    @Transactional
+    @org.springframework.transaction.annotation.Transactional(propagation = org.springframework.transaction.annotation.Propagation.REQUIRES_NEW)
     public void addReceivedForDate(LocalDateTime receivedAt, BigDecimal deltaKg) {
         if (receivedAt == null || deltaKg == null || deltaKg.compareTo(BigDecimal.ZERO) == 0) return;
 
@@ -109,29 +109,50 @@ public class WheatStockService extends BaseService {
         LocalDateTime dayStart = date.atStartOfDay();
         LocalDateTime dayEnd = date.atTime(23, 59, 59);
 
-        List<WheatStockEntity> dayEntries = wheatStockRepo.findAllByCreatedAtBetweenAndDeletedFalse(dayStart, dayEnd);
-        WheatStockEntity entity;
-        log.info("WheatStockService.addReceivedForDate: date={}, deltaKg={}, matching entries found: {}", date, deltaKg, dayEntries.size());
-        if (dayEntries.isEmpty()) {
-            BigDecimal opening = computeClosingBeforeDate(dayStart);
-            entity = WheatStockEntity.builder()
-                    .opening(opening)
-                    .received(deltaKg)
-                    .consumed(BigDecimal.ZERO)
-                    .adjustment(BigDecimal.ZERO)
-                    .createdAt(dayStart)
-                    .build();
-            log.info("WheatStockService.addReceivedForDate: creating new entity for date {} with received={}", date, deltaKg);
-        } else {
-            entity = dayEntries.get(0);
-            BigDecimal currentReceived = Objects.requireNonNullElse(entity.getReceived(), BigDecimal.ZERO);
-            entity.setReceived(currentReceived.add(deltaKg));
-            log.info("WheatStockService.addReceivedForDate: updating existing entity (id={}) for date {} from received={} to {}",
-                    entity.getId(), date, currentReceived, entity.getReceived());
+        try {
+            List<WheatStockEntity> dayEntries = wheatStockRepo.findAllByCreatedAtBetweenAndDeletedFalse(dayStart, dayEnd);
+            WheatStockEntity entity;
+            log.info("WheatStockService.addReceivedForDate: date={}, deltaKg={}, matching entries found: {}", date, deltaKg, dayEntries.size());
+
+            if (dayEntries.isEmpty()) {
+                BigDecimal opening = computeClosingBeforeDate(dayStart);
+                entity = WheatStockEntity.builder()
+                        .opening(opening)
+                        .received(deltaKg)
+                        .consumed(BigDecimal.ZERO)
+                        .adjustment(BigDecimal.ZERO)
+                        .createdAt(dayStart)
+                        .build();
+                log.info("WheatStockService.addReceivedForDate: creating new entity for date {} with opening={}, received={}", date, opening, deltaKg);
+            } else {
+                entity = dayEntries.get(0);
+                BigDecimal currentReceived = Objects.requireNonNullElse(entity.getReceived(), BigDecimal.ZERO);
+                entity.setReceived(currentReceived.add(deltaKg));
+                log.info("WheatStockService.addReceivedForDate: updating existing entity (id={}) for date {} from received={} to {}",
+                        entity.getId(), date, currentReceived, entity.getReceived());
+            }
+
+            WheatStockEntity savedEntity = wheatStockRepo.saveAndFlush(entity);
+            log.info("WheatStockService.addReceivedForDate: entity saved successfully with id={}, received={}, createdAt={}, associatedMillIds={}",
+                    savedEntity.getId(), savedEntity.getReceived(), savedEntity.getCreatedAt(), savedEntity.getAssociatedMillIds());
+
+            // Verify record was actually persisted by querying back
+            List<WheatStockEntity> verifyEntries = wheatStockRepo.findAllByCreatedAtBetweenAndDeletedFalse(dayStart, dayEnd);
+            if (verifyEntries.isEmpty()) {
+                log.error("WheatStockService.addReceivedForDate: CRITICAL - Entity was saved but cannot be retrieved! date={}, savedId={}", date, savedEntity.getId());
+            } else {
+                log.debug("WheatStockService.addReceivedForDate: Verification successful - found {} entries for date {}", verifyEntries.size(), date);
+            }
+
+            try {
+                recascadeOpeningFromDate(receivedAt.toLocalDate());
+            } catch (Exception recascadeException) {
+                log.error("WheatStockService.addReceivedForDate: recascade failed after persisting received stock for date={}", date, recascadeException);
+            }
+        } catch (Exception e) {
+            log.error("WheatStockService.addReceivedForDate: Error while processing date={}, deltaKg={}", date, deltaKg, e);
+            throw e;
         }
-        WheatStockEntity savedEntity = wheatStockRepo.save(entity);
-        log.info("WheatStockService.addReceivedForDate: entity saved successfully with id={}, received={}", savedEntity.getId(), savedEntity.getReceived());
-        recascadeOpeningFromDate(receivedAt.toLocalDate());
     }
 
     /**
@@ -143,7 +164,7 @@ public class WheatStockService extends BaseService {
      * @param consumedAt the datetime marking when wheat consumption occurred
      * @param deltaKg    the amount of wheat consumed in kg (positive value)
      */
-    @Transactional
+    @org.springframework.transaction.annotation.Transactional(propagation = org.springframework.transaction.annotation.Propagation.REQUIRES_NEW)
     public void addConsumedForDate(LocalDateTime consumedAt, BigDecimal deltaKg) {
         if (consumedAt == null || deltaKg == null || deltaKg.compareTo(BigDecimal.ZERO) == 0) return;
 
@@ -171,9 +192,13 @@ public class WheatStockService extends BaseService {
             log.info("WheatStockService.addConsumedForDate: updating existing entity (id={}) for date {} from consumed={} to {}",
                     entity.getId(), date, currentConsumed, entity.getConsumed());
         }
-        WheatStockEntity savedEntity = wheatStockRepo.save(entity);
+        WheatStockEntity savedEntity = wheatStockRepo.saveAndFlush(entity);
         log.info("WheatStockService.addConsumedForDate: entity saved successfully with id={}, consumed={}", savedEntity.getId(), savedEntity.getConsumed());
-        recascadeOpeningFromDate(consumedAt.toLocalDate());
+        try {
+            recascadeOpeningFromDate(consumedAt.toLocalDate());
+        } catch (Exception recascadeException) {
+            log.error("WheatStockService.addConsumedForDate: recascade failed after persisting consumed stock for date={}", date, recascadeException);
+        }
     }
 
     // ==================== FEATURE 1 : Auto wheat consumption from production ====================
