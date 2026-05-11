@@ -344,8 +344,8 @@ public class ProductionController {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
-//        response.setData(wheatStockService.getWheatStockSummeryByDateRange(fromDate, toDate));
-        response.setData(wheatStockService.getInStockSummaryByDateRange(fromDate, toDate));
+        response.setData(wheatStockService.getWheatStockSummeryByDateRange(fromDate, toDate));
+//        response.setData(wheatStockService.getInStockSummaryByDateRange(fromDate, toDate));
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
