@@ -72,4 +72,12 @@ public class SaudaBook extends BaseEntity {
     @Builder.Default
     @Column(nullable = false)
     private boolean edited = false;
+
+    /**
+     * The price at which this sauda was originally committed.
+     * Populated once by {@code commitSaudaGenerate()} and never overwritten by subsequent edits.
+     * Allows the UI to display "Original Price → Current Price" when the deal has been edited.
+     */
+    @Column(precision = 15, scale = 2)
+    private BigDecimal originalPrice;
 }

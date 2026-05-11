@@ -28,6 +28,12 @@ public interface ShipmentRepo extends JpaRepository<Shipment, Long> {
             LocalDateTime to
     );
 
+    /**
+     * Count shipments linked to a specific sauda that are not deleted.
+     * Used to calculate truckInParking in SaudaBookDTO.
+     */
+    long countBySaudaIdAndDeletedFalse(Long saudaId);
+
     @Modifying
     @jakarta.transaction.Transactional
     @Query(value = "UPDATE shipment SET hidden = :hidden WHERE sauda_id = :saudaId", nativeQuery = true)

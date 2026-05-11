@@ -728,6 +728,28 @@ public class SaudaController {
         return ResponseEntity.ok(response);
     }
 
+    // ── Sauda Price Change History ────────────────────────────────────────────
+
+    /**
+     * Returns the price-change audit trail for a specific committed sauda.
+     * Each entry records the old price, new price, who changed it, and when.
+     *
+     * @param saudaBookId the database PK of the SaudaBook whose history is requested
+     * @return list of price-change records ordered newest first
+     * @apiNote {@code GET /api/v1/mill-mitra/sauda/{saudaBookId}/price-history}
+     * @author SUNIT MAL
+     * @since 08-05-26
+     */
+    @GetMapping("/{saudaBookId}/price-history")
+    @TrackFeature("PURCHASE_SAUDA_PRICE_HISTORY")
+    public ResponseEntity<Object> getSaudaPriceHistory(@PathVariable Long saudaBookId) throws EntityNotFoundException {
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        response.setStatus(HttpStatus.OK.value());
+        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+        response.setData(saudaService.getSaudaPriceHistory(saudaBookId));
+        return ResponseEntity.ok(response);
+    }
+
     public record NegotiationInfoItem(
             String requirement_id,
             String mobile_number
