@@ -94,6 +94,38 @@ public class WheatStockService extends BaseService {
         }
     }
 
+    /**
+     * Adds to {@link WheatStockEntity#received} for the calendar day of {@code receivedAt}.
+     * <p>
+     * This is used by inward flows to attribute received wheat to a specific business date
+     * (e.g. weighment time vs payment-complete time), while keeping all daily stock math
+     * consistent (opening = previous day's true closing).
+     */
+    @Transactional
+    public void addReceivedForDate(LocalDateTime receivedAt, BigDecimal deltaKg) {
+        if (receivedAt == null || deltaKg == null || deltaKg.compareTo(BigDecimal.ZERO) == 0) return;
+
+        LocalDate date = receivedAt.toLocalDate();
+        LocalDateTime dayStart = date.atStartOfDay();
+        LocalDateTime dayEnd = date.atTime(23, 59, 59);
+
+        List<WheatStockEntity> dayEntries = wheatStockRepo.findAllByCreatedAtBetweenAndDeletedFalse(dayStart, dayEnd);
+        WheatStockEntity entity;
+        if (dayEntries.isEmpty()) {
+            BigDecimal opening = computeClosingBeforeDate(dayStart);
+            entity = WheatStockEntity.builder()
+                    .opening(opening)
+                    .received(deltaKg)
+                    .consumed(BigDecimal.ZERO)
+                    .adjustment(BigDecimal.ZERO)
+                    .build();
+        } else {
+            entity = dayEntries.get(0);
+            entity.setReceived(Objects.requireNonNullElse(entity.getReceived(), BigDecimal.ZERO).add(deltaKg));
+        }
+        wheatStockRepo.save(entity);
+    }
+
     // ==================== FEATURE 1 : Auto wheat consumption from production ====================
 
     /**
