@@ -793,13 +793,29 @@ public class ProductSaudaService extends BaseService {
 
         Map<Long, User> userMap = new HashMap<>();
 
+        // Fetch entities first so we can build the open-sauda enrichment map in a single DB call
+        List<PurchaseOrderInformation> entities = purchaseOrderInformationRepo
+                .findAllByCreatedAtBetweenAndDeletedFalseWithSearch(resolvedFrom, resolvedTo, searchParam);
+
+        // Build open-sauda map: purchaseOrderInformationId → OpenSalesSauda (one batch query)
+        Map<Long, com.upheadmanagment.millmitra.entity.sauda.sales.OpenSalesSauda> openSaudaMap = new HashMap<>();
+        if (!entities.isEmpty()) {
+            List<Long> poiIds = entities.stream().map(PurchaseOrderInformation::getId).toList();
+            openSalesSaudaRepo.findAllByPurchaseOrderInformationIdInAndDeletedFalse(poiIds)
+                    .forEach(oss -> openSaudaMap.put(oss.getPurchaseOrderInformationId(), oss));
+        }
+
         // Fetch data and apply conversion in a single stream for optimization
-        List<PurchaseOrderInformationDTO> reportData = purchaseOrderInformationRepo
-                .findAllByCreatedAtBetweenAndDeletedFalseWithSearch(resolvedFrom, resolvedTo, searchParam)
+        List<PurchaseOrderInformationDTO> reportData = entities
                 .parallelStream()
                 .map(entity -> {
                     PurchaseOrderInformationDTO dto = this.mapFromDirectDispatchEntity(entity);
                     if (dto != null) {
+                        // Enrich with openSauda flag and totalQuantity
+                        if (openSaudaMap.containsKey(entity.getId())) {
+                            dto.setOpenSauda(true);
+                            dto.setTotalQuantity(openSaudaMap.get(entity.getId()).getTotalQuantity());
+                        }
                         // Map officer from the createdBy audit field
                         if (entity.getCreatedBy() != null) {
                             User officer = userMap.computeIfAbsent(entity.getCreatedBy(), userId -> userRepo.findById(userId).orElse(null));
