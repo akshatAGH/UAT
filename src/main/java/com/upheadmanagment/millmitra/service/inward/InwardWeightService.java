@@ -196,7 +196,7 @@ public class InwardWeightService extends BaseService {
         // IMPORTANT:
         // - When feature flag is OFF: keep legacy stock update (received += inwardWeight.netWeight on "today").
         // - When feature flag is ON : stock "received" is driven by InboundDetails.finalWeight update and bucketed
-        //   by inbound createdAt date — truck arrival date (see InboundService.updateInboundDetails). Do NOT update here to avoid double counting.
+        //   by paymentCompletionTime date (see InboundService.updateInboundDetails). Do NOT update here to avoid double counting.
         if (!featureSource.isEnabled(FEATURE_RECEIVED_DATE_USE_PAYMENT_COMPLETE)) {
             WheatStockEntity wheatStockEntity = wheatStockRepo.findByCreatedAtBetween(
                             LocalDateTime.now().toLocalDate().atStartOfDay(), LocalDateTime.now())
