@@ -215,7 +215,7 @@ public class InboundService extends BaseService {
             if (paymentTime != null) {
                 BigDecimal newFinalWeight = inboundDetails.getFinalWeight();
                 BigDecimal delta = (oldFinalWeight == null) ? newFinalWeight : newFinalWeight.subtract(oldFinalWeight);
-                log.info("InboundDetails id={}: final weight updated from {} to {}; consumed delta={} kg; date={}",
+                log.info("InboundDetails id={}: final weight updated from {} to {}; received delta={} kg attributed to date={}",
                         inboundDetails.getId(), oldFinalWeight, newFinalWeight, delta, paymentTime.toLocalDate());
                 wheatStockService.addReceivedForDate(paymentTime, delta);
             }
