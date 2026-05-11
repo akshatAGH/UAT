@@ -66,11 +66,12 @@ public class DeliveryChallanController {
             @RequestParam(value = "requestDate", required = false) LocalDateTime localDateTime,
             @RequestParam(value = "search", required = false) String query,
             @RequestParam(value = "bagOnly", required = false, defaultValue = "false") boolean bagOnly,
-            @RequestParam(value = "saudaId", required = false) String saudaId) {
+            @RequestParam(value = "saudaId", required = false) String saudaId,
+            @RequestParam(value = "poId", required = false) Long poId) {
         return ResponseEntity.ok(
                 GlobalResponse.of(
                         HttpStatus.OK.value(),
-                        deliveryChallanService.getAllChallans(localDateTime, query, bagOnly, saudaId),
+                        deliveryChallanService.getAllChallans(localDateTime, query, bagOnly, saudaId, poId),
                         massagesUtil.languageProcess("global.success.message", null)
                 )
         );
