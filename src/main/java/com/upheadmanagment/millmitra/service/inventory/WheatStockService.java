@@ -399,7 +399,8 @@ public class WheatStockService extends BaseService {
             WheatStockEntityDTO dayDTO = WheatStockEntityDTO.builder().opening(runningOpening).received(received).consumed(manualConsumed).adjustment(adjustment).productionConsumed(productionConsumed).total(total).closing(closing).build();
             // Propagate DB identity fields when a persisted record exists for this day
             if (entityId != null) dayDTO.setId(entityId);
-            if (entityCreatedAt != null) dayDTO.setCreatedAt(entityCreatedAt);
+            // Always set createdAt to the date this stock entry represents
+            dayDTO.setCreatedAt(cursor.atStartOfDay());
             wheatStockList.add(dayDTO);
 
             // Next day's opening = this day's closing
