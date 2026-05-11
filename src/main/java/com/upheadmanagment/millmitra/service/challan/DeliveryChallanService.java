@@ -378,7 +378,7 @@ public class DeliveryChallanService extends BaseService {
      *   <li>{@code saudaId} – filters challans belonging to a specific sauda (PurchaseOrderInformation ID).</li>
      * </ul>
      */
-    public List<DeliveryChallanDTO> getAllChallans(LocalDateTime requestDate, String query, Long saudaId) {
+    public List<DeliveryChallanDTO> getAllChallans(LocalDateTime requestDate, String query, String saudaId) {
         final LocalDateTime start = requestDate != null ? requestDate.toLocalDate().atStartOfDay() : null;
         final LocalDateTime end   = requestDate != null ? requestDate.toLocalDate().atTime(LocalTime.MAX) : null;
         final String searchParam  = (query != null && !query.isBlank()) ? query.trim() : null;
@@ -405,7 +405,7 @@ public class DeliveryChallanService extends BaseService {
     }
 
     /** Full overload used by the {@code /all} endpoint: optional date, search, bagOnly and saudaId. */
-    public List<DeliveryChallanDTO> getAllChallans(LocalDateTime requestDate, String query, boolean bagOnly, Long saudaId) {
+    public List<DeliveryChallanDTO> getAllChallans(LocalDateTime requestDate, String query, boolean bagOnly, String saudaId) {
         return getAllChallans(requestDate, query, saudaId).stream()
                 .map(dto -> applyQuantityView(dto, bagOnly))
                 .toList();
