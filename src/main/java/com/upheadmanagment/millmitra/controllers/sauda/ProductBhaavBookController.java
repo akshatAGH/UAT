@@ -15,6 +15,7 @@ import com.upheadmanagment.millmitra.dto.request_response.notification.SalesCall
 import com.upheadmanagment.millmitra.dto.request_response.sauda.sales.ProductBhaavBookDTO;
 import com.upheadmanagment.millmitra.dto.request_response.sauda.sales.ProductSaudaResponseDTO;
 import com.upheadmanagment.millmitra.dto.request_response.sauda.sales.PurchaseOrderInformationDTO;
+import com.upheadmanagment.millmitra.dto.request_response.sauda.sales.UpdateSaudaProductRequest;
 import com.upheadmanagment.millmitra.dto.request_response.sauda.sales.UpdateBillingInformationRequest;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
@@ -506,6 +507,31 @@ public class ProductBhaavBookController {
             @RequestBody UpdateBillingInformationRequest request) throws EntityNotFoundException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setData(productSaudaService.updateBillingInformation(id, request));
+        response.setStatus(HttpStatus.OK.value());
+        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+        return new ResponseEntity<>(response, HttpStatus.OK);
+    }
+
+    @TrackFeature("SALES_SAUDA_PRODUCT_EDIT")
+    @PutMapping("/purchase-order/{id}/products/{saudaItemId}/edit")
+    public ResponseEntity<Object> updateSaudaProduct(
+            @PathVariable("id") Long purchaseOrderId,
+            @PathVariable("saudaItemId") Long saudaItemId,
+            @RequestBody UpdateSaudaProductRequest request) throws EntityNotFoundException {
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        response.setData(productSaudaService.updateSaudaProduct(purchaseOrderId, saudaItemId, request));
+        response.setStatus(HttpStatus.OK.value());
+        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+        return new ResponseEntity<>(response, HttpStatus.OK);
+    }
+
+    @TrackFeature("SALES_SAUDA_PRODUCT_REMOVE")
+    @PutMapping("/purchase-order/{id}/products/{saudaItemId}/remove")
+    public ResponseEntity<Object> removeSaudaProduct(
+            @PathVariable("id") Long purchaseOrderId,
+            @PathVariable("saudaItemId") Long saudaItemId) throws EntityNotFoundException {
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        response.setData(productSaudaService.removeSaudaProduct(purchaseOrderId, saudaItemId));
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
         return new ResponseEntity<>(response, HttpStatus.OK);

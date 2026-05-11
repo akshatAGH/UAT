@@ -35,10 +35,41 @@ public interface GatePassRepo extends JpaRepository<GatePass, Long> {
 
     Page<GatePass> findAllByCreatedAtBetweenAndDeletedFalse(LocalDateTime createdAt, LocalDateTime deletedAt, Pageable pageable);
 
+    @Query(
+            value = "SELECT * FROM gate_pass g WHERE g.created_at BETWEEN :startDate AND :endDate AND JSON_OVERLAPS(g.associated_mill_ids, CAST(:associatedMillIds AS JSON)) AND g.deleted = 'false' ORDER BY g.arrival_date DESC",
+            nativeQuery = true
+    )
+    List<GatePass> findAllByCreatedAtBetweenAndDeletedFalseAndAssociatedMillIdsIn(
+            @Param("startDate") LocalDateTime startDate,
+            @Param("endDate") LocalDateTime endDate,
+            @Param("associatedMillIds") String associatedMillIds
+    );
+
+    @Query(
+            value = "SELECT * FROM gate_pass g WHERE g.created_at BETWEEN :startDate AND :endDate AND JSON_OVERLAPS(g.associated_mill_ids, CAST(:associatedMillIds AS JSON)) AND g.deleted = 'false' ORDER BY g.arrival_date DESC",
+            countQuery = "SELECT COUNT(*) FROM gate_pass g WHERE g.created_at BETWEEN :startDate AND :endDate AND JSON_OVERLAPS(g.associated_mill_ids, CAST(:associatedMillIds AS JSON)) AND g.deleted = 'false'",
+            nativeQuery = true
+    )
+    Page<GatePass> findAllByCreatedAtBetweenAndDeletedFalseAndAssociatedMillIdsIn(
+            @Param("startDate") LocalDateTime startDate,
+            @Param("endDate") LocalDateTime endDate,
+            @Param("associatedMillIds") String associatedMillIds,
+            Pageable pageable
+    );
+
     /**
      * Find a gate pass by ID that is not deleted
      */
     Optional<GatePass> findByIdAndDeletedFalse(Long id);
+
+    @Query(
+            value = "SELECT * FROM gate_pass g WHERE g.id = :id AND JSON_OVERLAPS(g.associated_mill_ids, CAST(:associatedMillIds AS JSON)) AND g.deleted = 'false' LIMIT 1",
+            nativeQuery = true
+    )
+    Optional<GatePass> findByIdAndDeletedFalseAndAssociatedMillIdsIn(
+            @Param("id") Long id,
+            @Param("associatedMillIds") String associatedMillIds
+    );
 
     /**
      * Find gate passes by truck number
@@ -99,7 +130,7 @@ public interface GatePassRepo extends JpaRepository<GatePass, Long> {
      */
     @Query(
             value = "SELECT * FROM gate_pass g WHERE JSON_OVERLAPS(g.associated_mill_ids, CAST(:associatedMillIds AS JSON)) AND g.deleted = 'false' ORDER BY g.arrival_date DESC",
-            countQuery = "SELECT COUNT(*) FROM shipment g WHERE JSON_OVERLAPS(g.associated_mill_ids, CAST(:associatedMillIds AS JSON)) AND g.deleted = 'false'",
+            countQuery = "SELECT COUNT(*) FROM gate_pass g WHERE JSON_OVERLAPS(g.associated_mill_ids, CAST(:associatedMillIds AS JSON)) AND g.deleted = 'false'",
             nativeQuery = true
     )
     Page<GatePass> findAllByDeletedFalseAndAssociatedMillIdsIn(

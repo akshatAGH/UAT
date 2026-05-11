@@ -77,6 +77,7 @@ import com.upheadmanagment.millmitra.entity.sauda.purchase.BhaavResponse;
 import com.upheadmanagment.millmitra.entity.sauda.purchase.SaudaBook;
 import com.upheadmanagment.millmitra.entity.sauda.purchase.SaudaTerm;
 import com.upheadmanagment.millmitra.entity.sauda.sales.ProductBhaavBook;
+import com.upheadmanagment.millmitra.entity.sauda.sales.DirectSaudaProduct;
 import com.upheadmanagment.millmitra.entity.sauda.sales.ProductSaudaResponse;
 import com.upheadmanagment.millmitra.entity.sauda.sales.ProductSaudaTerm;
 import com.upheadmanagment.millmitra.entity.sauda.sales.PurchaseOrderInformation;
@@ -129,6 +130,7 @@ import com.upheadmanagment.millmitra.utils.LanguageDetect;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import com.upheadmanagment.millmitra.utils.StateInformationFromCache;
 import com.upheadmanagment.millmitra.utils.sauda.sales.ProductHelper;
+import com.upheadmanagment.millmitra.utils.sauda.sales.SalesSaudaHelper;
 import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
@@ -307,6 +309,8 @@ public class BaseService {
     @Autowired
     @Lazy
     protected InboundDetailsRepo inboundDetailsRepo;
+    @Autowired
+    protected SalesSaudaHelper salesSaudaHelper;
 
     public CollectionDTO mapFromCollectionEntity(Collection collection) {
         if (collection == null) {
@@ -1073,6 +1077,7 @@ public class BaseService {
      */
     public PurchaseOrderInformationDTO mapFromDirectDispatchEntity(PurchaseOrderInformation purchaseOrderInformation) {
         List<ProductBagMappingDTO> products = new ArrayList<>();
+        BigDecimal totalQuintals = BigDecimal.ZERO; // Initialize totalQuintals
         ProductSaudaResponse productSaudaResponse = productSaudaResponseRepo.findById(purchaseOrderInformation.getProductSaudaResponseId()).orElse(ProductSaudaResponse.builder().build());
         PurchaseOrderInformationDTO response = modelMapper.map(purchaseOrderInformation, PurchaseOrderInformationDTO.class);
         // If the total amount isn't present then calculate total amount
@@ -1096,11 +1101,12 @@ public class BaseService {
         if (purchaseOrderInformation.getRegionId() != null) {
             response.setRegion(regionRepo.findById(purchaseOrderInformation.getRegionId()).map(this::mapFromRegionEntity).orElse(null));
         }
-        directSaudaProductRepo.findByPurchaseOrderInformationId(purchaseOrderInformation).forEach(directSaudaProduct -> {
+        for (DirectSaudaProduct directSaudaProduct : directSaudaProductRepo.findByPurchaseOrderInformationIdAndDeletedFalse(purchaseOrderInformation)) {
             ProductBagMappingDTO product = productBagMappingRepo.findById(directSaudaProduct.getProductId()).map(this::mapFromProductBagMapping).orElse(ProductBagMappingDTO.builder().build());
             product.setProductSaudaId(directSaudaProduct.getId());
             if (directSaudaProduct.getProductQuantityPerQuintal() != null) {
                 product.getProduct().setQuantityPerUnit(directSaudaProduct.getProductQuantityPerQuintal());
+                totalQuintals = totalQuintals.add(directSaudaProduct.getProductQuantityPerQuintal()); // Sum quintals
             }
             if (directSaudaProduct.getProductQuantityPerBag() != null) {
                 product.getProduct().setQuantityPerBag(directSaudaProduct.getProductQuantityPerBag());
@@ -1111,8 +1117,10 @@ public class BaseService {
             product.getProduct().setType(directSaudaProduct.getType());
             if (product.getProduct().getType().equalsIgnoreCase("bag")) {
                 product.getProduct().setUnitPricePerBag(directSaudaProduct.getUnitPricePerQuintal());
+                product.getProduct().setUnitPricePerQuintal(salesSaudaHelper.getPricePerQuintal(product.getProduct().getUnitPricePerBag(), product.getBagWeight(), product.getNoPerUnit()));
             } else {
                 product.getProduct().setUnitPricePerQuintal(directSaudaProduct.getUnitPricePerQuintal());
+                product.getProduct().setUnitPricePerBag(salesSaudaHelper.getPricePerBag(product.getProduct().getUnitPricePerQuintal(), product.getBagWeight(), product.getNoPerUnit()));
             }
 
 //                    if (product.getProduct().getType().equalsIgnoreCase("bag")) {
@@ -1135,12 +1143,15 @@ public class BaseService {
                 product.getProduct().setSaudaAmount(Objects.requireNonNullElse(product.getProduct().getTotalAmount(), BigDecimal.ZERO).add(Objects.requireNonNullElse(product.getProduct().getFreightAmount(), BigDecimal.ZERO)).add(Objects.requireNonNullElse(product.getProduct().getAdditionalAmount(), BigDecimal.ZERO)));
             }
             products.add(product);
-        });
+        }
 //        if (productSaudaResponse.getProductBhaavBookId() != null) {}
         response.setSwapSauda(purchaseOrderInformation.isSwapSauda());
         response.setSaudaId(productSaudaResponse.getProductSaudaId());
         response.setProduct(products);
         response.setSaudaTerm(getProductSaudaTerm(purchaseOrderInformation.getProductSaudaResponseId()));
+        response.setTotalQuantityInQuintals(totalQuintals); // Set the calculated total quintals
+        response.setDispatchedQuantityInQuintals(BigDecimal.ZERO);
+        response.setBalanceQuantityInQuintals(totalQuintals);
 
         if (!StringUtils.hasLength(purchaseOrderInformation.getSupplierName()))
             response.setSupplierName(Objects.requireNonNullElse(response.getCustomer(), new CustomerDto()).getName());
@@ -1794,6 +1805,9 @@ public class BaseService {
      * @return The mapped `StateDTO` object with additional details.
      */
     public StateDTO mapFromStateEntity(State state) {
+        if (state == null) {
+            return null;
+        }
         StateDTO response = modelMapper.map(state, StateDTO.class);
         response.setStateName(LanguageDetect.getFieldValue(response, "stateName"));
         return response;
@@ -2298,4 +2312,6 @@ public class BaseService {
 
         return avgReport;
     }
+
 }
+
