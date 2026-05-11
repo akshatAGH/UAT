@@ -693,7 +693,7 @@ public class ReceiptGenerated extends BaseService {
     private String mapClaimToTallyLedger(String claimType) {
         if (claimType == null) return "";
         String type = claimType.trim();
-        List<String> qualityClaims = List.of("Hector Liter", "Moisture", "Refraction", "Gluten", "Sedimentation Value", "WHEAT QC", "WHEAT SEND", "WHEAT WHEAT QC");
+        List<String> qualityClaims = List.of("Hector Liter", "Moisture", "Refraction", "Gluten", "Sedimentation Value", "WHEAT QC", "WHEAT SEND", "WHEAT WHEAT QC", "Broken", "Dust");
         List<String> damageClaims = List.of("Danki Damage", "Reza", "Mixed Bags", "Wet Bags", "Plastic Bags");
         List<String> wheatClaims = List.of("Weight Shorage", "Weight Shortage");
 

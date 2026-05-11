@@ -416,7 +416,7 @@ public class WheatStockService extends BaseService {
                 .fromDate(fromDate)
                 .toDate(toDate)
                 .wheatStock(wheatStockList)
-                .productStocks(getStockStatement(toDate.atTime(23, 59, 59), null))
+                .productStocks(getStockStatementByDateRange(fromDate, toDate))
                 .reprocessing(reprocessingList)
                 .hessianBag(collectAllJuteBag(unloadingReports))
                 .hdpeBag(collectAllPlasticBag(unloadingReports))
@@ -558,6 +558,55 @@ public class WheatStockService extends BaseService {
                     stockStatementDTO.get().setProductSKU(productBagMapping.getProductSKU());
                     return stockStatementDTO.get();
                 }).toList();
+    }
+
+    /**
+     * Retrieves date-range filtered stock statements grouped by product.
+     */
+    private List<ProductStockRangeDTO> getStockStatementByDateRange(LocalDate fromDate, LocalDate toDate) {
+        LocalDate safeFromDate = Objects.requireNonNullElse(fromDate, LocalDate.now());
+        LocalDate safeToDate = Objects.requireNonNullElse(toDate, safeFromDate);
+        LocalDateTime rangeStart = safeFromDate.atStartOfDay();
+        LocalDateTime rangeEnd = safeToDate.atTime(23, 59, 59);
+
+        List<ProductBagMappingDTO> products = productBagMappingRepo.findAllByDeletedFalse()
+                .stream()
+                .map(super::mapFromProductBagMapping)
+                .toList();
+
+        Map<Long, List<StockStatementDTO>> stockByProduct = stockStatementRepo
+                .findAllByCreatedAtBetweenAndDeletedFalse(rangeStart, rangeEnd)
+                .stream()
+                .map(entity -> {
+                    StockStatementDTO dto = modelMapper.map(entity, StockStatementDTO.class);
+                    dto.setProductBagMappingId(entity.getProductBagMappingId());
+                    return dto;
+                })
+                .collect(Collectors.groupingBy(
+                        StockStatementDTO::getProductBagMappingId,
+                        Collectors.collectingAndThen(Collectors.toList(), list -> list.stream()
+                                .sorted(Comparator.comparing(StockStatementDTO::getCreatedAt))
+                                .toList())
+                ));
+
+        return products.stream()
+                .map(product -> {
+                    List<StockStatementDTO> stocks = stockByProduct
+                            .getOrDefault(product.getId(), List.of())
+                            .stream()
+                            .peek(stock -> {
+                                stock.setProductBagMapping(product);
+                                stock.setProductName(product.getProductSKU());
+                                stock.setProductSKU(product.getProductSKU());
+                            })
+                            .toList();
+                    return ProductStockRangeDTO.builder()
+                            .productBagMapping(product)
+                            .stock(stocks)
+                            .build();
+                })
+                .filter(productStock -> !productStock.getStock().isEmpty())
+                .toList();
     }
 
     /**

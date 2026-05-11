@@ -18,6 +18,7 @@ import com.upheadmanagment.millmitra.dto.request_response.dispatch.DeliveryTrack
 import com.upheadmanagment.millmitra.dto.request_response.notification.PurchaseCallBackRequest;
 import com.upheadmanagment.millmitra.dto.request_response.notification.PurchaseNegotiateInformation;
 import com.upheadmanagment.millmitra.dto.request_response.sauda.purchase.*;
+import com.upheadmanagment.millmitra.dto.request_response.sauda.purchase.SaudaPriceHistoryDTO;
 import com.upheadmanagment.millmitra.dto.request_response.sauda.record.AllSaudaReport;
 import com.upheadmanagment.millmitra.dto.request_response.setting.purchase.StateDTO;
 import com.upheadmanagment.millmitra.entity.auth.User;
@@ -48,6 +49,7 @@ import com.upheadmanagment.millmitra.repository.inward.QualityCheckReportRepo;
 import com.upheadmanagment.millmitra.repository.inward.ShipmentRepo;
 import com.upheadmanagment.millmitra.repository.prices.PriceBookRepo;
 import com.upheadmanagment.millmitra.repository.sauda.purchase.*;
+import com.upheadmanagment.millmitra.repository.sauda.purchase.SaudaPriceHistoryRepo;
 import com.upheadmanagment.millmitra.repository.setting.DeliveryDateRepo;
 import com.upheadmanagment.millmitra.repository.setting.MillRepo;
 import com.upheadmanagment.millmitra.repository.setting.StateRepo;
@@ -147,6 +149,8 @@ public class SaudaService extends BaseService {
     private ShipmentRepo shipmentRepo;
     @Autowired
     private QualityCheckReportRepo qualityCheckReportRepo;
+    @Autowired
+    private SaudaPriceHistoryRepo saudaPriceHistoryRepo;
 
     private static String generateRandomString(Long length) {
         String ALPHABETIC_CHARACTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
@@ -1035,6 +1039,32 @@ public class SaudaService extends BaseService {
             throw new InvalidArgumentException(massagesUtil.languageProcess("global.not.valid.request.message", null));
         }
 
+        // ── Record price change history BEFORE applying the update ──────────
+        if (Objects.nonNull(requestDTO.getDealPrice())
+                && requestDTO.getDealPrice().compareTo(BigDecimal.ZERO) > 0
+                && !requestDTO.getDealPrice().equals(saudaBook.getPrice())) {
+            try {
+                Long changedById = null;
+                try {
+                    changedById = userAuthProvider.getUser().getId();
+                } catch (Exception ignored) {
+                    // user resolution is best-effort; history is still recorded with null changedBy
+                }
+                SaudaPriceHistory priceHistory = SaudaPriceHistory.builder()
+                        .saudaBookId(saudaBook.getId())
+                        .saudaId(saudaBook.getSaudaId())
+                        .oldPrice(Objects.requireNonNullElse(saudaBook.getPrice(), BigDecimal.ZERO))
+                        .newPrice(requestDTO.getDealPrice())
+                        .changedBy(changedById)
+                        .changedAt(LocalDateTime.now())
+                        .remarks(requestDTO.getRemarks())
+                        .build();
+                saudaPriceHistoryRepo.save(priceHistory);
+            } catch (Exception e) {
+                log.error("Failed to record price change history for sauda {}: {}", saudaBook.getSaudaId(), e.getMessage());
+            }
+        }
+
         PartialUpdateUtil.updateIfNotNull(requestDTO.getDealPrice(), saudaBook::setPrice);
         PartialUpdateUtil.updateIfNotNull(requestDTO.getTruckCount(), saudaBook::setTruck);
         PartialUpdateUtil.updateIfNotNull(requestDTO.getQuantity(), saudaBook::setQuantity);
@@ -1819,6 +1849,38 @@ public class SaudaService extends BaseService {
         return saudaBookRepo.findAllHidden()
                 .stream()
                 .map(this::mapToSaudaBookEntity)
+                .toList();
+    }
+
+    // ── Sauda Price Change History ─────────────────────────────────────────
+
+    /**
+     * Returns the full price-change audit trail for the given SaudaBook (by its primary-key id),
+     * ordered from most recent to oldest.
+     *
+     * @param saudaBookId the database PK of the SaudaBook
+     * @return list of {@link SaudaPriceHistoryDTO} records
+     * @throws EntityNotFoundException if no SaudaBook exists for the given id
+     */
+    public List<SaudaPriceHistoryDTO> getSaudaPriceHistory(Long saudaBookId) throws EntityNotFoundException {
+        // Verify the sauda exists (respects @SQLRestriction / hidden filter)
+        saudaBookRepo.findByIdAndDeletedFalse(saudaBookId)
+                .orElseThrow(() -> new EntityNotFoundException(
+                        massagesUtil.languageProcess("SaudaService.global.EntityNotFoundException.message", null)));
+
+        return saudaPriceHistoryRepo
+                .findAllBySaudaBookIdAndDeletedFalseOrderByChangedAtDesc(saudaBookId)
+                .stream()
+                .map(history -> {
+                    SaudaPriceHistoryDTO dto = modelMapper.map(history, SaudaPriceHistoryDTO.class);
+                    if (history.getChangedBy() != null) {
+                        dto.setChangedByUser(
+                                userService.mapFromUserEntity(
+                                        userRepo.findById(history.getChangedBy())
+                                                .orElse(User.builder().build())));
+                    }
+                    return dto;
+                })
                 .toList();
     }
 }
