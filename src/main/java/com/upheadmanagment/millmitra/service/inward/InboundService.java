@@ -208,7 +208,9 @@ public class InboundService extends BaseService {
 
 
         // Legacy feature: also count received on payment-complete date if flag is enabled
+        log.info("phase 1 : {}, {}",featureSource.isEnabled(FEATURE_RECEIVED_DATE_USE_PAYMENT_COMPLETE), requestDTO.finalWeight());
         if (featureSource.isEnabled(FEATURE_RECEIVED_DATE_USE_PAYMENT_COMPLETE) && requestDTO.finalWeight() != null) {
+            log.info("phase 2 : {}, {}", requestDTO.finalWeight(), inboundDetails.getPaymentCompletionTime());
             LocalDateTime paymentTime = inboundDetails.getPaymentCompletionTime();
             if (paymentTime != null) {
                 BigDecimal newFinalWeight = inboundDetails.getFinalWeight();

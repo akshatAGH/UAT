@@ -111,6 +111,7 @@ public class WheatStockService extends BaseService {
 
         List<WheatStockEntity> dayEntries = wheatStockRepo.findAllByCreatedAtBetweenAndDeletedFalse(dayStart, dayEnd);
         WheatStockEntity entity;
+        log.info("Quantity : {}", deltaKg);
         if (dayEntries.isEmpty()) {
             BigDecimal opening = computeClosingBeforeDate(dayStart);
             entity = WheatStockEntity.builder().opening(opening).received(deltaKg).consumed(BigDecimal.ZERO).adjustment(BigDecimal.ZERO).createdAt(receivedAt.toLocalDate().atStartOfDay()).build();
