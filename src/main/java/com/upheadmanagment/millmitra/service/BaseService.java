@@ -130,6 +130,7 @@ import com.upheadmanagment.millmitra.utils.LanguageDetect;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import com.upheadmanagment.millmitra.utils.StateInformationFromCache;
 import com.upheadmanagment.millmitra.utils.sauda.sales.ProductHelper;
+import com.upheadmanagment.millmitra.utils.sauda.sales.SalesSaudaHelper;
 import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
@@ -308,6 +309,8 @@ public class BaseService {
     @Autowired
     @Lazy
     protected InboundDetailsRepo inboundDetailsRepo;
+    @Autowired
+    protected SalesSaudaHelper salesSaudaHelper;
 
     public CollectionDTO mapFromCollectionEntity(Collection collection) {
         if (collection == null) {
@@ -1114,8 +1117,10 @@ public class BaseService {
             product.getProduct().setType(directSaudaProduct.getType());
             if (product.getProduct().getType().equalsIgnoreCase("bag")) {
                 product.getProduct().setUnitPricePerBag(directSaudaProduct.getUnitPricePerQuintal());
+                product.getProduct().setUnitPricePerQuintal(salesSaudaHelper.getPricePerQuintal(product.getProduct().getUnitPricePerBag(), product.getBagWeight(), product.getNoPerUnit()));
             } else {
                 product.getProduct().setUnitPricePerQuintal(directSaudaProduct.getUnitPricePerQuintal());
+                product.getProduct().setUnitPricePerBag(salesSaudaHelper.getPricePerBag(product.getProduct().getUnitPricePerQuintal(), product.getBagWeight(), product.getNoPerUnit()));
             }
 
 //                    if (product.getProduct().getType().equalsIgnoreCase("bag")) {
