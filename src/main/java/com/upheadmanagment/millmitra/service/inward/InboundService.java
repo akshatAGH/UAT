@@ -206,23 +206,6 @@ public class InboundService extends BaseService {
 
         inboundDetails = inboundDetailsRepo.save(inboundDetails);
 
-        // When final weight is updated, track the consumed wheat on the inbound creation date
-        // This updates the wheat stock summary to reflect the consumed (used) grain
-        if (requestDTO.finalWeight() != null) {
-            BigDecimal newFinalWeight = inboundDetails.getFinalWeight();
-            if (newFinalWeight != null) {
-                BigDecimal delta = (oldFinalWeight == null) ? newFinalWeight : newFinalWeight.subtract(oldFinalWeight);
-                if (delta.compareTo(BigDecimal.ZERO) != 0) {
-                    // Use inbound creation date (when wheat arrived and was received) to track consumed amount
-                    LocalDateTime inboundDate = inboundDetails.getCreatedAt();
-                    if (inboundDate != null) {
-                        log.info("InboundDetails id={}: final weight updated from {} to {}; consumed delta={} kg; date={}",
-                                inboundDetails.getId(), oldFinalWeight, newFinalWeight, delta, inboundDate.toLocalDate());
-                        wheatStockService.addConsumedForDate(inboundDate, delta);
-                    }
-                }
-            }
-        }
 
         // Legacy feature: also count received on payment-complete date if flag is enabled
         if (featureSource.isEnabled(FEATURE_RECEIVED_DATE_USE_PAYMENT_COMPLETE) && requestDTO.finalWeight() != null) {
@@ -231,9 +214,9 @@ public class InboundService extends BaseService {
                 BigDecimal newFinalWeight = inboundDetails.getFinalWeight();
                 if (newFinalWeight != null) {
                     BigDecimal delta = (oldFinalWeight == null) ? newFinalWeight : newFinalWeight.subtract(oldFinalWeight);
-                    if (delta.compareTo(BigDecimal.ZERO) != 0) {
-                        wheatStockService.addReceivedForDate(paymentTime, delta);
-                    }
+                    log.info("InboundDetails id={}: final weight updated from {} to {}; consumed delta={} kg; date={}",
+                            inboundDetails.getId(), oldFinalWeight, newFinalWeight, delta, paymentTime.toLocalDate());
+                    wheatStockService.addReceivedForDate(paymentTime, delta);
                 }
             }
         }
