@@ -121,6 +121,42 @@ public class WheatStockService extends BaseService {
         wheatStockRepo.save(entity);
     }
 
+    /**
+     * Adds to {@link WheatStockEntity#consumed} for the calendar day of {@code consumedAt}.
+     * <p>
+     * This is used by inbounding flows to track consumed wheat when final weight is updated,
+     * ensuring the wheat stock summary reflects actual consumption.
+     *
+     * @param consumedAt the datetime marking when wheat consumption occurred
+     * @param deltaKg    the amount of wheat consumed in kg (positive value)
+     */
+    @Transactional
+    public void addConsumedForDate(LocalDateTime consumedAt, BigDecimal deltaKg) {
+        if (consumedAt == null || deltaKg == null || deltaKg.compareTo(BigDecimal.ZERO) == 0) return;
+
+        LocalDate date = consumedAt.toLocalDate();
+        LocalDateTime dayStart = date.atStartOfDay();
+        LocalDateTime dayEnd = date.atTime(23, 59, 59);
+
+        List<WheatStockEntity> dayEntries = wheatStockRepo.findAllByCreatedAtBetweenAndDeletedFalse(dayStart, dayEnd);
+        WheatStockEntity entity;
+        if (dayEntries.isEmpty()) {
+            BigDecimal opening = computeClosingBeforeDate(dayStart);
+            entity = WheatStockEntity.builder()
+                    .opening(opening)
+                    .received(BigDecimal.ZERO)
+                    .consumed(deltaKg)
+                    .adjustment(BigDecimal.ZERO)
+                    .createdAt(consumedAt.toLocalDate().atStartOfDay())
+                    .build();
+        } else {
+            entity = dayEntries.get(0);
+            entity.setConsumed(Objects.requireNonNullElse(entity.getConsumed(), BigDecimal.ZERO).add(deltaKg));
+        }
+        wheatStockRepo.save(entity);
+        log.info("WheatStock: added consumed {} kg on date {} for inbounding final weight update", deltaKg, date);
+    }
+
     // ==================== FEATURE 1 : Auto wheat consumption from production ====================
 
     /**

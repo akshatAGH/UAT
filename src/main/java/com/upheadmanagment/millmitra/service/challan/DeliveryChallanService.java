@@ -378,12 +378,12 @@ public class DeliveryChallanService extends BaseService {
      *   <li>{@code saudaId} – filters challans belonging to a specific sauda (PurchaseOrderInformation ID).</li>
      * </ul>
      */
-    public List<DeliveryChallanDTO> getAllChallans(LocalDateTime requestDate, String query, String saudaId) {
+    public List<DeliveryChallanDTO> getAllChallans(LocalDateTime requestDate, String query, String saudaId, Long poId) {
         final LocalDateTime start = requestDate != null ? requestDate.toLocalDate().atStartOfDay() : null;
-        final LocalDateTime end   = requestDate != null ? requestDate.toLocalDate().atTime(LocalTime.MAX) : null;
-        final String searchParam  = (query != null && !query.isBlank()) ? query.trim() : null;
+        final LocalDateTime end = requestDate != null ? requestDate.toLocalDate().atTime(LocalTime.MAX) : null;
+        final String searchParam = (query != null && !query.isBlank()) ? query.trim() : null;
 
-        List<DeliveryChallan> challans = deliveryChallanRepo.searchWithFilters(searchParam, start, end, saudaId);
+        List<DeliveryChallan> challans = deliveryChallanRepo.searchWithFilters(searchParam, start, end, saudaId, poId);
 
         return challans.stream().map(challan -> {
             PurchaseOrderInformation poi = purchaseOrderInformationRepo
@@ -392,21 +392,27 @@ public class DeliveryChallanService extends BaseService {
         }).collect(Collectors.toList());
     }
 
-    /** Backward-compatible overload used by {@link #exportChallansToExcel}. */
+    /**
+     * Backward-compatible overload used by {@link #exportChallansToExcel}.
+     */
     public List<DeliveryChallanDTO> getAllChallans(LocalDateTime requestDate, String query) {
-        return getAllChallans(requestDate, query, null);
+        return getAllChallans(requestDate, query, null, null);
     }
 
-    /** Overload with bagOnly view toggle (no saudaId filter). */
+    /**
+     * Overload with bagOnly view toggle (no saudaId filter).
+     */
     public List<DeliveryChallanDTO> getAllChallans(LocalDateTime requestDate, String query, boolean bagOnly) {
-        return getAllChallans(requestDate, query, null).stream()
+        return getAllChallans(requestDate, query, null, null).stream()
                 .map(dto -> applyQuantityView(dto, bagOnly))
                 .toList();
     }
 
-    /** Full overload used by the {@code /all} endpoint: optional date, search, bagOnly and saudaId. */
-    public List<DeliveryChallanDTO> getAllChallans(LocalDateTime requestDate, String query, boolean bagOnly, String saudaId) {
-        return getAllChallans(requestDate, query, saudaId).stream()
+    /**
+     * Full overload used by the {@code /all} endpoint: optional date, search, bagOnly and saudaId.
+     */
+    public List<DeliveryChallanDTO> getAllChallans(LocalDateTime requestDate, String query, boolean bagOnly, String saudaId, Long poId) {
+        return getAllChallans(requestDate, query, saudaId, poId).stream()
                 .map(dto -> applyQuantityView(dto, bagOnly))
                 .toList();
     }
@@ -604,7 +610,7 @@ public class DeliveryChallanService extends BaseService {
                         createCell(row, 12,
                                 item.getQuantityToDispatchInBags() != null ? BigDecimalFormat.format(item.getQuantityToDispatchInBags()) + " Bags" : (
                                         item.getQuantityToDispatch() != null ? BigDecimalFormat.format(item.getQuantityToDispatch()) + " Quintal" : ""
-                                        ),
+                                ),
                                 numStyle);
                     } else {
                         createCell(row, 10, "", dataStyle);
