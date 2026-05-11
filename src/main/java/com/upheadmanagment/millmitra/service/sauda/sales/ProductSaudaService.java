@@ -764,18 +764,38 @@ public class ProductSaudaService extends BaseService {
      * Logic: Fetches Purchase Order Information and product details within the date range.
      * Returns data like getSalesPendingSauda() - quantity in Bag & price in quintal.
      *
-     * @param fromDate The start date of the report.
-     * @param toDate   The end date of the report.
+     * @param fromDate The start date of the report (optional when search is provided).
+     * @param toDate   The end date of the report (optional when search is provided).
+     * @param search   Optional search keyword matched against party name, broker name, or sauda ID.
+     *                 When provided without dates, searches across all records regardless of date.
      * @return A map containing the report and product list.
      */
-    public Map<String, Object> saudaStatusReport(LocalDateTime fromDate, LocalDateTime toDate) {
-        fromDate = Objects.requireNonNullElse(fromDate, LocalDateTime.now()).toLocalDate().atStartOfDay();
-        toDate = Objects.requireNonNullElse(toDate, fromDate.toLocalDate().atTime(23, 59, 59));
+    public Map<String, Object> saudaStatusReport(LocalDateTime fromDate, LocalDateTime toDate, String search) {
+        // Normalise search: treat blank as null so SQL `:search IS NULL` branch fires
+        final String searchParam = (search != null && !search.isBlank()) ? search.trim() : null;
+
+        // Resolve date range only when at least one date is provided or no search term
+        final LocalDateTime resolvedFrom;
+        final LocalDateTime resolvedTo;
+        if (fromDate != null || toDate != null) {
+            // Apply date filter
+            resolvedFrom = Objects.requireNonNullElse(fromDate, LocalDateTime.now()).toLocalDate().atStartOfDay();
+            resolvedTo = Objects.requireNonNullElse(toDate, resolvedFrom.toLocalDate().atTime(23, 59, 59));
+        } else if (searchParam == null) {
+            // No search and no dates – default to today
+            resolvedFrom = LocalDateTime.now().toLocalDate().atStartOfDay();
+            resolvedTo = resolvedFrom.toLocalDate().atTime(23, 59, 59);
+        } else {
+            // Search provided without dates – skip date filter (pass null to repo)
+            resolvedFrom = null;
+            resolvedTo = null;
+        }
+
         Map<Long, User> userMap = new HashMap<>();
 
         // Fetch data and apply conversion in a single stream for optimization
         List<PurchaseOrderInformationDTO> reportData = purchaseOrderInformationRepo
-                .findAllByCreatedAtBetweenAndDeletedFalse(fromDate, toDate)
+                .findAllByCreatedAtBetweenAndDeletedFalseWithSearch(resolvedFrom, resolvedTo, searchParam)
                 .parallelStream()
                 .map(entity -> {
                     PurchaseOrderInformationDTO dto = this.mapFromDirectDispatchEntity(entity);
