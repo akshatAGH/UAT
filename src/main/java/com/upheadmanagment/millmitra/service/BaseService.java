@@ -98,6 +98,7 @@ import com.upheadmanagment.millmitra.enums.purchase.SaudaStatus;
 import com.upheadmanagment.millmitra.enums.purchase.SaudaTermEnums;
 import com.upheadmanagment.millmitra.enums.purchase.form.FormSuffix;
 import com.upheadmanagment.millmitra.enums.sales.DeliveryType;
+import com.upheadmanagment.millmitra.enums.sales.DispatchStatus;
 import com.upheadmanagment.millmitra.enums.sales.ProductResponse;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.repository.auth.RoleRepo;
@@ -569,6 +570,7 @@ public class BaseService {
         dto.setKathaWeight(entity.getKathaWeight());
         dto.setBiltyNo(entity.getBiltyNo());
         dto.setInvoice(entity.isInvoice());
+        dto.setDispatchStatus(Objects.requireNonNullElse(entity.getStatus(), DispatchStatus.PENDING));
         return dto;
     }
 

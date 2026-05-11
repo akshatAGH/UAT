@@ -120,6 +120,7 @@ public class WheatStockService extends BaseService {
             entity.setReceived(Objects.requireNonNullElse(entity.getReceived(), BigDecimal.ZERO).add(deltaKg));
         }
         wheatStockRepo.save(entity);
+        recascadeOpeningFromDate(receivedAt.toLocalDate());
     }
 
     /**
@@ -155,6 +156,7 @@ public class WheatStockService extends BaseService {
             entity.setConsumed(Objects.requireNonNullElse(entity.getConsumed(), BigDecimal.ZERO).add(deltaKg));
         }
         wheatStockRepo.save(entity);
+        recascadeOpeningFromDate(consumedAt.toLocalDate());
         log.info("WheatStock: added consumed {} kg on date {} for inbounding final weight update", deltaKg, date);
     }
 
@@ -232,6 +234,7 @@ public class WheatStockService extends BaseService {
             log.info("WheatStockAdjustment: updating existing WheatStockEntity id={} with adjustment={}", entity.getId(), adjustment);
         }
         entity = wheatStockRepo.save(entity);
+        recascadeOpeningFromDate(date.toLocalDate());
         return buildWheatStockEntityDTOWithProduction(entity, date.toLocalDate());
     }
 
@@ -250,6 +253,7 @@ public class WheatStockService extends BaseService {
         entity.setAdjustment(adjustment);
         entity = wheatStockRepo.save(entity);
         log.info("WheatStockAdjustment: PUT update for id={} with adjustment={}; remarks={}", id, adjustment, remarks);
+        recascadeOpeningFromDate(entity.getCreatedAt().toLocalDate());
         return buildWheatStockEntityDTOWithProduction(entity, entity.getCreatedAt().toLocalDate());
     }
 
@@ -293,7 +297,8 @@ public class WheatStockService extends BaseService {
 
         BigDecimal moistureDeductionKg = closingBeforeMoisture.compareTo(BigDecimal.ZERO) > 0 ? closingBeforeMoisture.multiply(moisturePercentage).divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP) : BigDecimal.ZERO;
 
-        BigDecimal closingStock = closingBeforeMoisture.subtract(moistureDeductionKg);
+        BigDecimal moistureDeduction = moistureDeductionKg.negate();
+        BigDecimal closingStock = openingStock.add(received).subtract(totalConsumed).add(adjustment).add(moistureDeduction);
 
         return MonthlyWheatStockSummaryDTO.builder().year(year).month(month).monthName(startDate.getMonth().getDisplayName(TextStyle.FULL, Locale.ENGLISH)).openingStock(openingStock).received(received).manualConsumed(manualConsumed).productionConsumed(productionConsumed).totalConsumed(totalConsumed).adjustment(adjustment).moisturePercentage(moisturePercentage).moistureDeductionKg(moistureDeductionKg).closingStock(closingStock).build();
     }
@@ -681,6 +686,53 @@ public class WheatStockService extends BaseService {
     }
 
     // ==================== PRIVATE HELPERS ====================
+
+    /**
+     * Recalculates and persists the {@code opening} field for every
+     * {@link WheatStockEntity} whose date is strictly after {@code changedDate}.
+     * <p>
+     * Must be called after any mutation (received / consumed / adjustment) so that
+     * the chain <em>closing(day N) = opening(day N+1)</em> stays consistent across
+     * all existing daily records.
+     * <p>
+     * Formula for each day:
+     * <pre>
+     *   closing(day) = opening + received − consumed − productionConsumed + adjustment
+     *   opening(day+1) = closing(day)
+     * </pre>
+     *
+     * @param changedDate the date whose record was just mutated; all records
+     *                    <em>after</em> this date are recascaded.
+     */
+    @Transactional
+    protected void recascadeOpeningFromDate(LocalDate changedDate) {
+        // Seed: true closing of the changed day (includes production from tables)
+        BigDecimal runningClosing = computeClosingBeforeDate(changedDate.plusDays(1).atStartOfDay());
+
+        // All subsequent persisted records, oldest first
+        List<WheatStockEntity> subsequentRecords =
+                wheatStockRepo.findAllByCreatedAtAfterAndDeletedFalseOrderByCreatedAtAsc(
+                        changedDate.atTime(23, 59, 59));
+
+        if (subsequentRecords.isEmpty()) return;
+
+        List<WheatStockEntity> toSave = new ArrayList<>();
+        for (WheatStockEntity ws : subsequentRecords) {
+            LocalDate wsDate = ws.getCreatedAt().toLocalDate();
+            ws.setOpening(runningClosing);
+            // Recompute this day's closing to seed the next iteration
+            BigDecimal prodConsumed = computeProductionConsumedFromTables(wsDate, wsDate);
+            runningClosing = runningClosing
+                    .add(Objects.requireNonNullElse(ws.getReceived(), BigDecimal.ZERO))
+                    .subtract(Objects.requireNonNullElse(ws.getConsumed(), BigDecimal.ZERO))
+                    .subtract(prodConsumed)
+                    .add(Objects.requireNonNullElse(ws.getAdjustment(), BigDecimal.ZERO));
+            toSave.add(ws);
+        }
+
+        wheatStockRepo.saveAll(toSave);
+        log.info("recascadeOpeningFromDate: updated opening for {} records after date {}", toSave.size(), changedDate);
+    }
 
     /**
      * Computes the total wheat consumed (in kg) from actual production tables

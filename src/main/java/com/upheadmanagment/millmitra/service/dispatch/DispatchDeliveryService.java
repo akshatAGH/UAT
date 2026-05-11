@@ -417,7 +417,7 @@ public class DispatchDeliveryService extends BaseService {
         challanItemRepo.saveAll(items);
 
         // Mark challan as DISPATCHED only when every item is fully delivered.
-        boolean allDelivered = items.stream().allMatch(item -> {
+        boolean allDelivered = !items.isEmpty() && items.stream().allMatch(item -> {
             BigDecimal required = item.getQuantityToDispatchInBags();
             if (required == null) {
                 // Backward compatibility: older challans may not have quantityToDispatchInBags populated.
