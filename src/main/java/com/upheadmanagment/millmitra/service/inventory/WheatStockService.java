@@ -292,7 +292,8 @@ public class WheatStockService extends BaseService {
 
         BigDecimal moistureDeductionKg = closingBeforeMoisture.compareTo(BigDecimal.ZERO) > 0 ? closingBeforeMoisture.multiply(moisturePercentage).divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP) : BigDecimal.ZERO;
 
-        BigDecimal closingStock = closingBeforeMoisture.subtract(moistureDeductionKg);
+        BigDecimal moistureDeduction = moistureDeductionKg.negate();
+        BigDecimal closingStock = openingStock.add(received).subtract(totalConsumed).add(adjustment).add(moistureDeduction);
 
         return MonthlyWheatStockSummaryDTO.builder().year(year).month(month).monthName(startDate.getMonth().getDisplayName(TextStyle.FULL, Locale.ENGLISH)).openingStock(openingStock).received(received).manualConsumed(manualConsumed).productionConsumed(productionConsumed).totalConsumed(totalConsumed).adjustment(adjustment).moisturePercentage(moisturePercentage).moistureDeductionKg(moistureDeductionKg).closingStock(closingStock).build();
     }
