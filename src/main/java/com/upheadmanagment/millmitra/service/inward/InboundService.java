@@ -206,18 +206,19 @@ public class InboundService extends BaseService {
 
         inboundDetails = inboundDetailsRepo.save(inboundDetails);
 
-
-        // Legacy feature: also count received on payment-complete date if flag is enabled
-        log.info("phase 1 : {}, {}",featureSource.isEnabled(FEATURE_RECEIVED_DATE_USE_PAYMENT_COMPLETE), requestDTO.finalWeight());
-        if (featureSource.isEnabled(FEATURE_RECEIVED_DATE_USE_PAYMENT_COMPLETE) && requestDTO.finalWeight() != null) {
-            log.info("phase 2 : {}, {}", requestDTO.finalWeight(), inboundDetails.getPaymentCompletionTime());
-            LocalDateTime paymentTime = inboundDetails.getPaymentCompletionTime();
-            if (paymentTime != null) {
+        // Track finalWeight changes as received in wheat stock (always, regardless of feature flags)
+        // This ensures that whenever finalWeight is updated on the inbound, the delta is persisted
+        if (requestDTO.finalWeight() != null) {
+            LocalDateTime trackingDate = inboundDetails.getPaymentCompletionTime();
+            if (trackingDate != null) {
                 BigDecimal newFinalWeight = inboundDetails.getFinalWeight();
                 BigDecimal delta = (oldFinalWeight == null) ? newFinalWeight : newFinalWeight.subtract(oldFinalWeight);
-                log.info("InboundDetails id={}: final weight updated from {} to {}; received delta={} kg attributed to date={}",
-                        inboundDetails.getId(), oldFinalWeight, newFinalWeight, delta, paymentTime.toLocalDate());
-                wheatStockService.addReceivedForDate(paymentTime, delta);
+
+                if (delta != null && delta.compareTo(BigDecimal.ZERO) != 0) {
+                    log.info("InboundDetails id={}: final weight updated from {} to {}; received delta={} kg attributed to date={}",
+                            inboundDetails.getId(), oldFinalWeight, newFinalWeight, delta, trackingDate.toLocalDate());
+                    wheatStockService.addReceivedForDate(trackingDate, delta);
+                }
             }
         }
 
