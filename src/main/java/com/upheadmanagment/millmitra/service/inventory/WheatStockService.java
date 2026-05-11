@@ -122,7 +122,7 @@ public class WheatStockService extends BaseService {
     }
 
     /**
-     * Adds to {@link WheatStockEntity#consumed} for the calendar day of {@code consumedAt}.
+     * Adds to  for the calendar day of {@code consumedAt}.
      * <p>
      * This is used by inbounding flows to track consumed wheat when final weight is updated,
      * ensuring the wheat stock summary reflects actual consumption.
