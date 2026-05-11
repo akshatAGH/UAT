@@ -95,7 +95,7 @@ public class WheatStockService extends BaseService {
     }
 
     /**
-     * Adds to {@link WheatStockEntity#received} for the calendar day of {@code receivedAt}.
+     * Adds to  for the calendar day of {@code receivedAt}.
      * <p>
      * This is used by inward flows to attribute received wheat to a specific business date
      * (e.g. weighment time vs payment-complete time), while keeping all daily stock math
@@ -281,11 +281,10 @@ public class WheatStockService extends BaseService {
                 ? moistureEntry.getMoisturePercentage()
                 : BigDecimal.ZERO;
 
-//        BigDecimal closingBeforeMoisture = openingStock
-//                .add(received)
-//                .subtract(totalConsumed)
-//                .add(adjustment);
-        BigDecimal closingBeforeMoisture = totalConsumed;
+        BigDecimal closingBeforeMoisture = openingStock
+                .add(received)
+                .subtract(totalConsumed)
+                .add(adjustment);
 
         BigDecimal moistureDeductionKg = closingBeforeMoisture.compareTo(BigDecimal.ZERO) > 0
                 ? closingBeforeMoisture.multiply(moisturePercentage).divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP)
@@ -559,35 +558,21 @@ public class WheatStockService extends BaseService {
 
         WheatStockEntityDTO wheatStockEntityDTO;
         if (wheatStockEntity.isEmpty()) {
-            List<WheatStockEntity> wheatStockEntityList;
-            if (Objects.nonNull(millIds)) {
-                String millJson = objectMapper.writeValueAsString(millIds);
-                wheatStockEntityList = wheatStockRepo.findAllByOrderByCreatedAtDescAndMillIdIn(millJson);
-            } else {
-                wheatStockEntityList = wheatStockRepo.findAllByOrderByCreatedAtDesc();
-            }
-            if (wheatStockEntityList.isEmpty()) {
-                return WheatStockEntityDTO.builder()
-                        .productionConsumed(productionConsumed)
-                        .build();
-            } else {
-                WheatStockEntity wheatStock = wheatStockEntityList.get(0);
-                BigDecimal opening = (wheatStock.getOpening() == null ? BigDecimal.ZERO : wheatStock.getOpening())
-                        .add(wheatStock.getReceived() == null ? BigDecimal.ZERO : wheatStock.getReceived())
-                        .subtract(wheatStock.getConsumed() == null ? BigDecimal.ZERO : wheatStock.getConsumed())
-                        .add(wheatStock.getAdjustment() == null ? BigDecimal.ZERO : wheatStock.getAdjustment());
-                BigDecimal total = opening; // opening + received(0 for fallback)
-                BigDecimal closing = total.subtract(productionConsumed);
-                return WheatStockEntityDTO.builder()
-                        .opening(opening)
-                        .received(BigDecimal.ZERO)
-                        .consumed(Objects.requireNonNullElse(wheatStock.getConsumed(), BigDecimal.ZERO))
-                        .adjustment(Objects.requireNonNullElse(wheatStock.getAdjustment(), BigDecimal.ZERO))
-                        .productionConsumed(productionConsumed)
-                        .total(total)
-                        .closing(closing)
-                        .build();
-            }
+            BigDecimal opening = computeClosingBeforeDate(requestDate.toLocalDate().atStartOfDay());
+            BigDecimal total = opening;
+            BigDecimal closing = total.subtract(productionConsumed);
+
+            WheatStockEntityDTO dto = WheatStockEntityDTO.builder()
+                    .opening(opening)
+                    .received(BigDecimal.ZERO)
+                    .consumed(BigDecimal.ZERO)
+                    .adjustment(BigDecimal.ZERO)
+                    .productionConsumed(productionConsumed)
+                    .total(total)
+                    .closing(closing)
+                    .build();
+            dto.setCreatedAt(requestDate.toLocalDate().atStartOfDay());
+            return dto;
         } else {
             WheatStockEntity ws = wheatStockEntity.get(0);
             wheatStockEntityDTO = modelMapper.map(ws, WheatStockEntityDTO.class);
@@ -893,25 +878,34 @@ public class WheatStockService extends BaseService {
     private WheatStockEntityDTO buildWheatStockEntityDTOWithProduction(WheatStockEntity entity, LocalDate date) {
         BigDecimal productionConsumed = computeProductionConsumedFromTables(date, date);
 
-        BigDecimal total = Objects.requireNonNullElse(entity.getOpening(), BigDecimal.ZERO)
-                .add(Objects.requireNonNullElse(entity.getReceived(), BigDecimal.ZERO));
+        BigDecimal opening = Objects.requireNonNullElse(entity.getOpening(), BigDecimal.ZERO);
+        BigDecimal received = Objects.requireNonNullElse(entity.getReceived(), BigDecimal.ZERO);
+        BigDecimal consumed = Objects.requireNonNullElse(entity.getConsumed(), BigDecimal.ZERO);
+        BigDecimal adjustment = Objects.requireNonNullElse(entity.getAdjustment(), BigDecimal.ZERO);
+
+        BigDecimal total = opening.add(received);
         BigDecimal closing = total
-                .subtract(Objects.requireNonNullElse(entity.getConsumed(), BigDecimal.ZERO))
+                .subtract(consumed)
                 .subtract(productionConsumed)
-                .add(Objects.requireNonNullElse(entity.getAdjustment(), BigDecimal.ZERO));
+                .add(adjustment);
 
         // id is declared in BaseDTO (not in WheatStockEntityDTO), so Lombok @Builder does not
         // expose .id() — set it on the object after building.
         WheatStockEntityDTO dto = WheatStockEntityDTO.builder()
-                .opening(entity.getOpening())
-                .received(entity.getReceived())
-                .consumed(entity.getConsumed())
-                .adjustment(entity.getAdjustment())
+                .opening(opening)
+                .received(received)
+                .consumed(consumed)
+                .adjustment(adjustment)
                 .productionConsumed(productionConsumed)
                 .total(total)
                 .closing(closing)
                 .build();
         dto.setId(entity.getId());
+        dto.setCreatedAt(entity.getCreatedAt());
+        dto.setUpdatedAt(entity.getUpdatedAt());
+        dto.setCreatedBy(entity.getCreatedBy());
+        dto.setUpdatedBy(entity.getUpdatedBy());
+        dto.setAssociatedMillIds(entity.getAssociatedMillIds());
         return dto;
     }
 
