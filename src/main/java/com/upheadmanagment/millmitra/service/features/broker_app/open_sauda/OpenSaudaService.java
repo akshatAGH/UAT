@@ -42,6 +42,7 @@ import com.upheadmanagment.millmitra.repository.sauda.sales.OpenSalesSaudaRepo;
 import com.upheadmanagment.millmitra.repository.sauda.sales.ProductSaudaResponseRepo;
 import com.upheadmanagment.millmitra.repository.sauda.sales.PurchaseOrderInformationRepo;
 import com.upheadmanagment.millmitra.service.dispatch.DispatchDeliveryService;
+import com.upheadmanagment.millmitra.service.inventory.StockManagementService;
 import com.upheadmanagment.millmitra.service.features.broker_app.BrokerAppBaseService;
 import com.upheadmanagment.millmitra.service.notification.FirebaseService;
 import com.upheadmanagment.millmitra.service.notification.NotificationServiceSales;
@@ -82,6 +83,7 @@ public class OpenSaudaService extends BrokerAppBaseService {
     private final DirectSaudaProductRepo directSaudaProductRepo;
     private final MassagesUtil massagesUtil;
     private final DispatchDeliveryRepo dispatchDeliveryRepo;
+    private final StockManagementService stockManagementService;
 
     /**
      * dispatch - Processes a dispatch request for Open Sauda.
@@ -317,7 +319,7 @@ public class OpenSaudaService extends BrokerAppBaseService {
                             qty -> qty.add(record.getQuantity()
                             ))
             ));
-            if (openSalesSauda.getTotalQuantity().equals(totalQuantity.get())) {
+            if (totalQuantity.get().compareTo(openSalesSauda.getTotalQuantity()) >= 0) {
                 log.info("Full Dispatch");
                 status = ProductResponse.DISPATCHED;
             } else {
@@ -384,12 +386,13 @@ public class OpenSaudaService extends BrokerAppBaseService {
             productSaudaResponse.setOfficerStatus(status);
             productSaudaResponseRepo.save(productSaudaResponse);
             dispatchDeliveryService.saveDispatchProductsRecords(dispatchProductsRecords);
+            applyDispatchToStock(dispatchProductsRecords, dispatchDelivery.getCreatedAt());
             log.info(" Update One Status {}", productSaudaResponse.getOfficerStatus());
 
             DispatchDeliveryDTO deliveryDTO = mapFromDispatchDeliveryEntity(dispatchDelivery);
             dispatchDeliveryService.sendOrderDispatchNotification(productSaudaResponse, dispatchDelivery.getDeliveryType(), dispatchDelivery.getDispatchType(), deliveryDTO);
             dispatchDeliveryService.sendOrderDispatchNotificationSalesExecutive(productSaudaResponse, dispatchDelivery.getDeliveryType(), dispatchDelivery.getDispatchType(), deliveryDTO);
-            dispatchDeliveryService.linkChallanOnDispatch(productSaudaResponse.getId());
+            dispatchDeliveryService.linkChallanOnDispatch(dispatchDelivery.getId());
             return deliveryDTO;
         } else {
             DispatchDelivery dispatchDelivery = DispatchDelivery.builder()
@@ -443,11 +446,27 @@ public class OpenSaudaService extends BrokerAppBaseService {
                 }
             }
             dispatchDeliveryService.saveDispatchProductsRecords(dispatchProductsRecords);
-            if (dispatchDelivery.getProductSaudaResponseId() != null) {
-                dispatchDeliveryService.linkChallanOnDispatch(dispatchDelivery.getProductSaudaResponseId());
-            }
+            applyDispatchToStock(dispatchProductsRecords, dispatchDelivery.getCreatedAt());
+            dispatchDeliveryService.linkChallanOnDispatch(dispatchDelivery.getId());
             return mapFromDispatchDeliveryEntity(dispatchDelivery);
         }
 
+    }
+
+    private void applyDispatchToStock(List<DispatchProductsRecord> records, java.time.LocalDateTime fallbackTime) {
+        for (DispatchProductsRecord record : records) {
+            if (record.getProductId() == null || record.getQuantityInQuintal() == null) {
+                continue;
+            }
+            try {
+                stockManagementService.updateDispatch(
+                        record.getProductId(),
+                        record.getQuantityInQuintal(),
+                        java.util.Objects.requireNonNullElse(fallbackTime, java.time.LocalDateTime.now())
+                );
+            } catch (Exception ex) {
+                log.warn("Open sauda stock dispatch update skipped for productId={} due to: {}", record.getProductId(), ex.getMessage());
+            }
+        }
     }
 }

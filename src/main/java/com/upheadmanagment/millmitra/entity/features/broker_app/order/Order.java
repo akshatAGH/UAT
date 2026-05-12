@@ -37,6 +37,7 @@ public class Order extends BaseEntity {
     private Long distributorId;
     private Long retailerId;
     private Long visitId;
+    private boolean edited;
 
     @JsonManagedReference
     @OneToMany(mappedBy = "orderId", cascade = CascadeType.ALL, fetch = FetchType.EAGER)

@@ -28,6 +28,44 @@ public interface OrderRepo extends JpaRepository<Order, Long>, JpaSpecificationE
 
     List<Order> findAllByOrderDateBetweenAndDeletedFalse(LocalDate fromDate, LocalDate toDate);
 
+    // Defensive: some environments store `deleted` as text/json; native query keeps "get-all" stable.
+    @Query(value = """
+            SELECT * FROM sales_orders o
+            WHERE (
+                o.deleted IS NULL
+                OR o.deleted = false
+                OR o.deleted = 0
+                OR LOWER(REPLACE(CAST(o.deleted AS CHAR), '\"', '')) = 'false'
+            )
+            """, nativeQuery = true)
+    List<Order> findAllNotDeletedNative();
+
+    @Query(value = """
+            SELECT COUNT(*) FROM sales_orders o
+            WHERE (
+                o.deleted IS NULL
+                OR o.deleted = false
+                OR o.deleted = 0
+                OR LOWER(REPLACE(CAST(o.deleted AS CHAR), '\"', '')) = 'false'
+            )
+            """, nativeQuery = true)
+    Long countNotDeletedNative();
+
+    @Query(value = "SELECT DATABASE()", nativeQuery = true)
+    String currentDatabase();
+
+    @Query(value = "SELECT COUNT(*) FROM sales_orders", nativeQuery = true)
+    Long countAllNative();
+
+    @Query(value = "SELECT @@hostname", nativeQuery = true)
+    String serverHostname();
+
+    @Query(value = "SELECT @@port", nativeQuery = true)
+    Integer serverPort();
+
+    @Query(value = "SELECT @@server_uuid", nativeQuery = true)
+    String serverUuid();
+
     @Query("SELECT DISTINCT o.visitId FROM Order o WHERE o.deleted = false AND o.visitId IS NOT NULL " +
             "AND (:fromDate IS NULL OR o.createdAt >= :fromDate) " +
             "AND (:toDate IS NULL OR o.createdAt <= :toDate)")

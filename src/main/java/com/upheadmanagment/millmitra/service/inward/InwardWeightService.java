@@ -71,6 +71,8 @@ import java.util.stream.Collectors;
 @Slf4j
 public class InwardWeightService extends BaseService {
 
+    private static final String FEATURE_RECEIVED_DATE_USE_PAYMENT_COMPLETE =
+            "feature.wheat_stock.received.use_final_weight";
     @Autowired
     InwardWeightRepo inwardWeightRepo;
     @Autowired
@@ -119,7 +121,6 @@ public class InwardWeightService extends BaseService {
     private GodownRepo godownRepo;
     @Autowired
     private FeatureSource featureSource;
-
     /**
      * Controls which QC flow gates the unloading/payment display.
      * true  = 3-QC mode: Final QC (QC_FINAL_COMPLETE) must be done before unloading is unlocked.
@@ -192,15 +193,22 @@ public class InwardWeightService extends BaseService {
         PartialUpdateUtil.updateIfNotNull(inwardWeightDTO.getExtraWeight(), existingInwardWeight::setExtraWeight);
         PartialUpdateUtil.updateIfNotNull(inwardWeightDTO.getNetWeight(), existingInwardWeight::setNetWeight);
 
-        WheatStockEntity wheatStockEntity = wheatStockRepo.findByCreatedAtBetween(LocalDateTime.now().toLocalDate().atStartOfDay(), LocalDateTime.now())
-                .orElse(WheatStockEntity.builder()
-                        .opening(wheatStockService.getOpeningStock())
-                        .build());
-        if (wheatStockEntity.getReceived() != null)
-            wheatStockEntity.setReceived(wheatStockEntity.getReceived().add(inwardWeightDTO.getNetWeight()));
-        else
-            wheatStockEntity.setReceived(inwardWeightDTO.getNetWeight());
-        wheatStockRepo.save(wheatStockEntity);
+        // IMPORTANT:
+        // - When feature flag is OFF: keep legacy stock update (received += inwardWeight.netWeight on "today").
+        // - When feature flag is ON : stock "received" is driven by InboundDetails.finalWeight update and bucketed
+        //   by paymentCompletionTime date (see InboundService.updateInboundDetails). Do NOT update here to avoid double counting.
+        if (!featureSource.isEnabled(FEATURE_RECEIVED_DATE_USE_PAYMENT_COMPLETE)) {
+            WheatStockEntity wheatStockEntity = wheatStockRepo.findByCreatedAtBetween(
+                            LocalDateTime.now().toLocalDate().atStartOfDay(), LocalDateTime.now())
+                    .orElse(WheatStockEntity.builder()
+                            .opening(wheatStockService.getOpeningStock())
+                            .build());
+            if (wheatStockEntity.getReceived() != null)
+                wheatStockEntity.setReceived(wheatStockEntity.getReceived().add(inwardWeightDTO.getNetWeight()));
+            else
+                wheatStockEntity.setReceived(inwardWeightDTO.getNetWeight());
+            wheatStockRepo.save(wheatStockEntity);
+        }
 
         Optional<Shipment> shipmentInfo = shipmentRepo.findById(existingInwardWeight.getShipmentId());
 
@@ -493,7 +501,7 @@ public class InwardWeightService extends BaseService {
                 display.set(false);
             }
         }
-        if(featureSource.isEnabled("feature.qc.use_final_qc")) {
+        if (featureSource.isEnabled("feature.qc.use_final_qc")) {
             if (inboundDetails.getSaudaStatus().equals(SaudaStatus.QC_FINAL_COMPLETE) && inboundDetails.getQcStartedAt() != null) {
                 dto.setFinalQualityCheckReport(qualityCheckService.mapFromQualityCheckReportEntity(null, true));
                 display.set(false);

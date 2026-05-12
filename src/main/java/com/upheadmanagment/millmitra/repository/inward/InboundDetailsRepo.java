@@ -7,6 +7,7 @@
 package com.upheadmanagment.millmitra.repository.inward;
 
 import com.upheadmanagment.millmitra.entity.inward.InboundDetails;
+import com.upheadmanagment.millmitra.enums.purchase.SaudaStatus;
 import com.upheadmanagment.millmitra.repository.helper.InboundInfoWithClaim;
 import jakarta.persistence.LockModeType;
 import jakarta.transaction.Transactional;
@@ -143,6 +144,11 @@ public interface InboundDetailsRepo extends JpaRepository<InboundDetails, Long> 
     @Transactional
     @Query(value = "update InboundDetails set totalClaimCount = totalClaimCount - 1 where id = :id")
     void claimUpdate(Long id);
+
+    @Modifying
+    @Transactional
+    @Query("update InboundDetails set totalClaimCount = :claimCount where id = :id")
+    void setTotalClaimCount(@Param("id") Long id, @Param("claimCount") int claimCount);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT b FROM InboundDetails b WHERE b.id = :id")
@@ -368,6 +374,18 @@ public interface InboundDetailsRepo extends JpaRepository<InboundDetails, Long> 
 
         BigDecimal getDeliveredWeight();
     }
+
+    /**
+     * Count InboundDetails records for a specific sauda with the given payment status (not deleted).
+     * Used to calculate truckInParking: trucks whose inbound is complete but payment not yet done.
+     */
+    long countBySaudaIdAndSaudaStatusAndDeletedFalse(Long saudaId, SaudaStatus saudaStatus);
+
+    /**
+     * Count InboundDetails records for a specific sauda (not deleted), regardless of status.
+     * Used to determine how many trucks have started the inbound process for a sauda.
+     */
+    long countBySaudaIdAndDeletedFalse(Long saudaId);
 
     @Modifying
     @Transactional

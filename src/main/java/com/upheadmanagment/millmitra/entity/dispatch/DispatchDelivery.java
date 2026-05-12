@@ -30,6 +30,11 @@ public class DispatchDelivery extends BaseEntity {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
     private Long productSaudaResponseId;
+    /**
+     * Linked delivery challan id (if any). Stored to keep an explicit reference
+     * between dispatch and challan for later lookup/reporting.
+     */
+    private Long challanId;
     private String senderName;
     @Enumerated(EnumType.STRING)
     private DispatchType dispatchType;

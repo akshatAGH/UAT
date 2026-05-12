@@ -164,7 +164,8 @@
     </appender>
     <appender name="STDOUT" class="ch.qos.logback.core.ConsoleAppender">
         <encoder>
-            <pattern>%date{YYYY-MM-dd HH:mm:ss}\t%level\t%thread\t%logger{10}:%line\t%mdc\t%msg%n</pattern>
+            <!-- Include exception stacktraces on console; file appenders already capture them as JSON. -->
+            <pattern>%date{YYYY-MM-dd HH:mm:ss}\t%level\t%thread\t%logger{10}:%line\t%mdc\t%msg%n%ex{full}</pattern>
         </encoder>
     </appender>
 
