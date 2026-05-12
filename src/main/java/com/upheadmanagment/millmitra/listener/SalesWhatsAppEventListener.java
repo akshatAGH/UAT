@@ -41,7 +41,8 @@ import java.util.stream.Collectors;
 @Slf4j
 @Component
 public class SalesWhatsAppEventListener extends BaseService {
-    private final String BOTPE_API_URL = "https://mimt.botpe.in";
+//    private final String BOTPE_API_URL = "https://mimt.botpe.in";
+    private final String BOTPE_API_URL = "https://sqyxladlprpyyadtmppm.supabase.co";
     private final String INTAKE_FORM_API_URL = BOTPE_API_URL + "/functions/v1/intake-form";
     private final String INTAKE_FORM_BEARER_TOKEN = "A7fK9xQ2LmP8zR4vT6YcW";
     // Legacy URL constants kept for reference only – all traffic now flows through BOTPE_API_URL

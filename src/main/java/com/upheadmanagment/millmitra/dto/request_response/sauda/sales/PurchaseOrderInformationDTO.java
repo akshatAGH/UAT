@@ -8,6 +8,7 @@ package com.upheadmanagment.millmitra.dto.request_response.sauda.sales;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.annotation.JsonProperty;
+import com.fasterxml.jackson.databind.annotation.JsonSerialize;
 import com.upheadmanagment.millmitra.dto.request_response.BaseDTO;
 import com.upheadmanagment.millmitra.dto.request_response.auth.UserDTO;
 import com.upheadmanagment.millmitra.dto.request_response.contactmanagement.BrokerDTO;
@@ -17,6 +18,7 @@ import com.upheadmanagment.millmitra.dto.request_response.setting.product.Produc
 import com.upheadmanagment.millmitra.dto.request_response.setting.purchase.StateDTO;
 import com.upheadmanagment.millmitra.dto.request_response.setting.sales.RegionDTO;
 import com.upheadmanagment.millmitra.enums.sales.DeliveryType;
+import com.upheadmanagment.millmitra.serializer.BigDecimalToDoubleSerializer;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import lombok.*;
@@ -88,6 +90,12 @@ public class PurchaseOrderInformationDTO extends BaseDTO {
     private String saudaId;
     private boolean openSauda;
     private BigDecimal totalQuantity;
+    @JsonSerialize(using = BigDecimalToDoubleSerializer.class)
+    private BigDecimal totalQuantityInQuintals;
+    @JsonSerialize(using = BigDecimalToDoubleSerializer.class)
+    private BigDecimal dispatchedQuantityInQuintals;
+    @JsonSerialize(using = BigDecimalToDoubleSerializer.class)
+    private BigDecimal balanceQuantityInQuintals;
 
     private UserDTO officer;
 }

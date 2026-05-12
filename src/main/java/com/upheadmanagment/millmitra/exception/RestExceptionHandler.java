@@ -10,6 +10,7 @@ import com.auth0.jwt.exceptions.TokenExpiredException;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.upheadmanagment.millmitra.dto.request_response.GlobalResponse;
 import jakarta.servlet.ServletException;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.core.Ordered;
@@ -377,8 +378,13 @@ public class RestExceptionHandler {
      * @return a ResponseEntity containing the error response
      */
     @ExceptionHandler(NullPointerException.class)
-    public ResponseEntity<GlobalResponse<Object>> handleNullPointerException(NullPointerException ex) {
-        log.error("NullPointerException occurred: ", ex);
+    public ResponseEntity<GlobalResponse<Object>> handleNullPointerException(NullPointerException ex, HttpServletRequest request) {
+        // Console logs previously omitted stacktraces; log the failing request context to make NPEs actionable.
+        log.error("NullPointerException occurred for {} {}?{}",
+                request.getMethod(),
+                request.getRequestURI(),
+                request.getQueryString(),
+                ex);
         GlobalResponse<Object> globalResponse = new GlobalResponse<>();
         globalResponse.setStatus(HttpStatus.INTERNAL_SERVER_ERROR.value());
         globalResponse.setMessage("A server error occurred due to some null value. Please contact support.");

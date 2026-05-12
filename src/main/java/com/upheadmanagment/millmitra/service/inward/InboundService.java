@@ -206,18 +206,30 @@ public class InboundService extends BaseService {
 
         inboundDetails = inboundDetailsRepo.save(inboundDetails);
 
-        // When enabled: on FINAL WEIGHT update, count received on payment-complete date.
-        // This intentionally does NOT run when paymentCompletionTime is absent.
-        if (featureSource.isEnabled(FEATURE_RECEIVED_DATE_USE_PAYMENT_COMPLETE) && requestDTO.finalWeight() != null) {
-            LocalDateTime paymentTime = inboundDetails.getPaymentCompletionTime();
-            if (paymentTime != null) {
-                BigDecimal newFinalWeight = inboundDetails.getFinalWeight();
-                if (newFinalWeight != null) {
-                    BigDecimal delta = (oldFinalWeight == null) ? newFinalWeight : newFinalWeight.subtract(oldFinalWeight);
-                    if (delta.compareTo(BigDecimal.ZERO) != 0) {
-                        wheatStockService.addReceivedForDate(paymentTime, delta);
-                    }
-                }
+        // Track finalWeight changes as received in wheat stock (always, regardless of feature flags)
+        // This ensures that whenever finalWeight is updated on the inbound, the delta is persisted
+        if (requestDTO.finalWeight() != null) {
+            // Use paymentCompletionTime as the tracking date for wheat stock,
+            // since the inward summary groups records by paymentCompletionTime.
+            // This ensures 'received' shows on the same date the user sees the inbound record.
+            // Falls back to createdAt if payment hasn't been completed yet.
+            LocalDateTime trackingDate = inboundDetails.getPaymentCompletionTime();
+            if (trackingDate == null) {
+                trackingDate = Objects.requireNonNullElse(inboundDetails.getCreatedAt(), LocalDateTime.now());
+            }
+            log.info("InboundService.updateInboundDetails: resolved trackingDate={} (paymentCompletionTime={}, createdAt={})",
+                    trackingDate, inboundDetails.getPaymentCompletionTime(), inboundDetails.getCreatedAt());
+            BigDecimal newFinalWeight = inboundDetails.getFinalWeight();
+            BigDecimal delta = (oldFinalWeight == null) ? newFinalWeight : newFinalWeight.subtract(oldFinalWeight);
+
+            if (delta != null && delta.compareTo(BigDecimal.ZERO) != 0) {
+                log.info("InboundService.updateInboundDetails: id={}, oldFinalWeight={}, newFinalWeight={}, delta={}, trackingDate={}",
+                        inboundDetails.getId(), oldFinalWeight, newFinalWeight, delta, trackingDate);
+                log.info("InboundService.updateInboundDetails: calling wheatStockService.addReceivedForDate(trackingDate={}, deltaKg={})", trackingDate, delta);
+                wheatStockService.addReceivedForDate(trackingDate, delta);
+                log.info("InboundService.updateInboundDetails: wheatStockService.addReceivedForDate() returned successfully");
+            } else {
+                log.info("InboundService.updateInboundDetails: delta is zero or null, skipping wheat stock update");
             }
         }
 

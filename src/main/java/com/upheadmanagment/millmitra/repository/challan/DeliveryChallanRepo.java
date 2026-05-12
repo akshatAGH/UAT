@@ -42,4 +42,36 @@ public interface DeliveryChallanRepo extends JpaRepository<DeliveryChallan, Long
             @Param("query") String query,
             @Param("from") LocalDateTime from,
             @Param("to") LocalDateTime to);
+
+    /**
+     * Unified search query supporting optional date range, optional saudaId filter, and optional text search.
+     * Passing {@code null} for any parameter disables that filter.
+     */
+    @Query("""
+        SELECT c FROM DeliveryChallan c
+        WHERE c.deleted = false
+          AND (:from IS NULL OR :to IS NULL OR c.createdAt BETWEEN :from AND :to)
+
+          AND (:poId IS NULL OR c.saudaId = :poId)
+
+          AND (
+                :saudaNumber IS NULL
+                OR LOWER(c.saudaNumber) LIKE LOWER(CONCAT('%', :saudaNumber, '%'))
+              )
+
+          AND (
+                :query IS NULL
+                OR LOWER(c.challanNumber) LIKE LOWER(CONCAT('%', :query, '%'))
+                OR LOWER(c.saudaNumber) LIKE LOWER(CONCAT('%', :query, '%'))
+              )
+
+        ORDER BY c.createdAt DESC
+        """)
+    List<DeliveryChallan> searchWithFilters(
+            @Param("query") String query,
+            @Param("from") LocalDateTime from,
+            @Param("to") LocalDateTime to,
+            @Param("saudaNumber") String saudaNumber,
+            @Param("poId") Long poId
+    );
 }
