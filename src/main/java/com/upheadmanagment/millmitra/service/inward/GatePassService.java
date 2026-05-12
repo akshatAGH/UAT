@@ -38,8 +38,11 @@ import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
+import java.util.stream.Collectors;
 
 @Slf4j
 @Service
@@ -187,11 +190,12 @@ public class GatePassService {
                     requestDate.toLocalDate().atTime(LocalTime.MAX)
             );
         } else {
-            gatePasses = gatePassRepo.findAllByCreatedAtBetweenAndDeletedFalseAndAssociatedMillIdsIn(
+            List<Long> ids = gatePassRepo.findIdsByCreatedAtBetweenAndDeletedFalseAndAssociatedMillIdsIn(
                     requestDate.toLocalDate().atStartOfDay(),
                     requestDate.toLocalDate().atTime(LocalTime.MAX),
                     getMillsJson()
             );
+            gatePasses = fetchByIds(ids);
         }
         return gatePasses.stream()
                 .map(this::mapToDTO)
@@ -216,15 +220,19 @@ public class GatePassService {
                     pageable
             );
         } else {
-            // Native SQL query already contains ORDER BY arrival_date DESC – passing a
-            // Sort with the Java field name ("arrivalDate") would cause MySQL to see the
-            // unknown column "g.arrivalDate". Use an unsorted Pageable instead.
+            // Two-step: native query for IDs (avoids @JoinFormula issue), then JPQL fetch
             Pageable pageable = PageRequest.of(page, size);
-            gatePassPage = gatePassRepo.findAllByCreatedAtBetweenAndDeletedFalseAndAssociatedMillIdsIn(
+            Page<Long> idPage = gatePassRepo.findIdsByCreatedAtBetweenAndDeletedFalseAndAssociatedMillIdsInPageable(
                     requestDate.toLocalDate().atStartOfDay(),
                     requestDate.toLocalDate().atTime(LocalTime.MAX),
                     getMillsJson(),
                     pageable
+            );
+            List<GatePass> entities = fetchByIds(idPage.getContent());
+            List<GatePassDTO> dtos = entities.stream().map(this::mapToDTO).toList();
+            return new ContainWithPageInformation(
+                    dtos,
+                    new Pagination(idPage.getNumber(), idPage.getTotalElements(), idPage.getTotalPages())
             );
         }
 
@@ -266,10 +274,9 @@ public class GatePassService {
         if (isAdmin()) {
             gatePasses = gatePassRepo.findByTruckNumberContainingIgnoreCaseAndDeletedFalse(truckNumber);
         } else {
-            gatePasses = gatePassRepo.findByTruckNumberContainingIgnoreCaseAndDeletedFalseAndAssociatedMillIdsIn(
-                    truckNumber,
-                    getMillsJson()
-            );
+            List<Long> ids = gatePassRepo.findIdsByTruckNumberContainingIgnoreCaseAndDeletedFalseAndAssociatedMillIdsIn(
+                    truckNumber, getMillsJson());
+            gatePasses = fetchByIds(ids);
         }
         return gatePasses.stream()
                 .map(this::mapToDTO)
@@ -287,10 +294,9 @@ public class GatePassService {
         if (isAdmin()) {
             gatePasses = gatePassRepo.findByInvoiceNumberContainingIgnoreCaseAndDeletedFalse(invoiceNumber);
         } else {
-            gatePasses = gatePassRepo.findByInvoiceNumberContainingIgnoreCaseAndDeletedFalseAndAssociatedMillIdsIn(
-                    invoiceNumber,
-                    getMillsJson()
-            );
+            List<Long> ids = gatePassRepo.findIdsByInvoiceNumberContainingIgnoreCaseAndDeletedFalseAndAssociatedMillIdsIn(
+                    invoiceNumber, getMillsJson());
+            gatePasses = fetchByIds(ids);
         }
         return gatePasses.stream()
                 .map(this::mapToDTO)
@@ -308,10 +314,9 @@ public class GatePassService {
         if (isAdmin()) {
             gatePasses = gatePassRepo.findBySupplierContainingIgnoreCaseAndDeletedFalse(supplier);
         } else {
-            gatePasses = gatePassRepo.findBySupplierContainingIgnoreCaseAndDeletedFalseAndAssociatedMillIdsIn(
-                    supplier,
-                    getMillsJson()
-            );
+            List<Long> ids = gatePassRepo.findIdsBySupplierContainingIgnoreCaseAndDeletedFalseAndAssociatedMillIdsIn(
+                    supplier, getMillsJson());
+            gatePasses = fetchByIds(ids);
         }
         return gatePasses.stream()
                 .map(this::mapToDTO)
@@ -330,11 +335,9 @@ public class GatePassService {
         if (isAdmin()) {
             gatePasses = gatePassRepo.findByArrivalDateBetweenAndDeletedFalse(startDate, endDate);
         } else {
-            gatePasses = gatePassRepo.findByArrivalDateBetweenAndDeletedFalseAndAssociatedMillIdsIn(
-                    startDate,
-                    endDate,
-                    getMillsJson()
-            );
+            List<Long> ids = gatePassRepo.findIdsByArrivalDateBetweenAndDeletedFalseAndAssociatedMillIdsIn(
+                    startDate, endDate, getMillsJson());
+            gatePasses = fetchByIds(ids);
         }
         return gatePasses.stream()
                 .map(this::mapToDTO)
@@ -352,10 +355,9 @@ public class GatePassService {
         if (isAdmin()) {
             gatePasses = gatePassRepo.findByParkingStationAndDeletedFalse(parkingStation);
         } else {
-            gatePasses = gatePassRepo.findByParkingStationAndDeletedFalseAndAssociatedMillIdsIn(
-                    parkingStation,
-                    getMillsJson()
-            );
+            List<Long> ids = gatePassRepo.findIdsByParkingStationAndDeletedFalseAndAssociatedMillIdsIn(
+                    parkingStation, getMillsJson());
+            gatePasses = fetchByIds(ids);
         }
         return gatePasses.stream()
                 .map(this::mapToDTO)
@@ -497,9 +499,12 @@ public class GatePassService {
             return gatePassRepo.findByIdAndDeletedFalse(id).orElseThrow(() -> new EntityNotFoundException(
                     massagesUtil.languageProcess("GatePassService.gatePass.EntityNotFoundException.message", null)));
         }
-        return gatePassRepo.findByIdAndDeletedFalseAndAssociatedMillIdsIn(id, getMillsJson()).orElseThrow(() ->
-                new EntityNotFoundException(
+        // Two-step: check existence via native ID query, then fetch entity via JPQL
+        Long foundId = gatePassRepo.findIdByIdAndDeletedFalseAndAssociatedMillIdsIn(id, getMillsJson())
+                .orElseThrow(() -> new EntityNotFoundException(
                         massagesUtil.languageProcess("GatePassService.gatePass.EntityNotFoundException.message", null)));
+        return gatePassRepo.findByIdAndDeletedFalse(foundId).orElseThrow(() -> new EntityNotFoundException(
+                massagesUtil.languageProcess("GatePassService.gatePass.EntityNotFoundException.message", null)));
     }
 
     /**
@@ -510,7 +515,8 @@ public class GatePassService {
      */
     public List<GatePassDTO> getAllGatePassesByMill() throws JsonProcessingException {
         String millsJson = getMillsJson();
-        return gatePassRepo.findAllByDeletedFalseAndAssociatedMillIdsIn(millsJson).stream()
+        List<Long> ids = gatePassRepo.findIdsByDeletedFalseAndAssociatedMillIdsIn(millsJson);
+        return fetchByIds(ids).stream()
                 .map(this::mapToDTO)
                 .toList();
     }
@@ -526,15 +532,13 @@ public class GatePassService {
     public ContainWithPageInformation getAllGatePassesPaginatedByMill(int page, int size) throws JsonProcessingException {
         String millsJson = getMillsJson();
         Pageable pageable = PageRequest.of(page, size);
-        Page<GatePass> gatePassPage = gatePassRepo.findAllByDeletedFalseAndAssociatedMillIdsIn(millsJson, pageable);
-
-        List<GatePassDTO> gatePassDTOs = gatePassPage.getContent().stream()
+        Page<Long> idPage = gatePassRepo.findIdsByDeletedFalseAndAssociatedMillIdsInPageable(millsJson, pageable);
+        List<GatePassDTO> gatePassDTOs = fetchByIds(idPage.getContent()).stream()
                 .map(this::mapToDTO)
                 .toList();
-
         return new ContainWithPageInformation(
                 gatePassDTOs,
-                new Pagination(gatePassPage.getNumber(), gatePassPage.getTotalElements(), gatePassPage.getTotalPages())
+                new Pagination(idPage.getNumber(), idPage.getTotalElements(), idPage.getTotalPages())
         );
     }
 
@@ -547,7 +551,8 @@ public class GatePassService {
      */
     public List<GatePassDTO> searchByTruckNumberByMill(String truckNumber) throws JsonProcessingException {
         String millsJson = getMillsJson();
-        return gatePassRepo.findByTruckNumberContainingIgnoreCaseAndDeletedFalseAndAssociatedMillIdsIn(truckNumber, millsJson).stream()
+        List<Long> ids = gatePassRepo.findIdsByTruckNumberContainingIgnoreCaseAndDeletedFalseAndAssociatedMillIdsIn(truckNumber, millsJson);
+        return fetchByIds(ids).stream()
                 .map(this::mapToDTO)
                 .toList();
     }
@@ -561,7 +566,8 @@ public class GatePassService {
      */
     public List<GatePassDTO> searchByInvoiceNumberByMill(String invoiceNumber) throws JsonProcessingException {
         String millsJson = getMillsJson();
-        return gatePassRepo.findByInvoiceNumberContainingIgnoreCaseAndDeletedFalseAndAssociatedMillIdsIn(invoiceNumber, millsJson).stream()
+        List<Long> ids = gatePassRepo.findIdsByInvoiceNumberContainingIgnoreCaseAndDeletedFalseAndAssociatedMillIdsIn(invoiceNumber, millsJson);
+        return fetchByIds(ids).stream()
                 .map(this::mapToDTO)
                 .toList();
     }
@@ -575,7 +581,8 @@ public class GatePassService {
      */
     public List<GatePassDTO> searchBySupplierByMill(String supplier) throws JsonProcessingException {
         String millsJson = getMillsJson();
-        return gatePassRepo.findBySupplierContainingIgnoreCaseAndDeletedFalseAndAssociatedMillIdsIn(supplier, millsJson).stream()
+        List<Long> ids = gatePassRepo.findIdsBySupplierContainingIgnoreCaseAndDeletedFalseAndAssociatedMillIdsIn(supplier, millsJson);
+        return fetchByIds(ids).stream()
                 .map(this::mapToDTO)
                 .toList();
     }
@@ -590,7 +597,8 @@ public class GatePassService {
      */
     public List<GatePassDTO> getGatePassesByDateRangeByMill(LocalDateTime startDate, LocalDateTime endDate) throws JsonProcessingException {
         String millsJson = getMillsJson();
-        return gatePassRepo.findByArrivalDateBetweenAndDeletedFalseAndAssociatedMillIdsIn(startDate, endDate, millsJson).stream()
+        List<Long> ids = gatePassRepo.findIdsByArrivalDateBetweenAndDeletedFalseAndAssociatedMillIdsIn(startDate, endDate, millsJson);
+        return fetchByIds(ids).stream()
                 .map(this::mapToDTO)
                 .toList();
     }
@@ -608,15 +616,13 @@ public class GatePassService {
     public ContainWithPageInformation getGatePassesByDateRangePaginatedByMill(LocalDateTime startDate, LocalDateTime endDate, int page, int size) throws JsonProcessingException {
         String millsJson = getMillsJson();
         Pageable pageable = PageRequest.of(page, size);
-        Page<GatePass> gatePassPage = gatePassRepo.findByArrivalDateBetweenAndDeletedFalseAndAssociatedMillIdsIn(startDate, endDate, millsJson, pageable);
-
-        List<GatePassDTO> gatePassDTOs = gatePassPage.getContent().stream()
+        Page<Long> idPage = gatePassRepo.findIdsByArrivalDateBetweenAndDeletedFalseAndAssociatedMillIdsInPageable(startDate, endDate, millsJson, pageable);
+        List<GatePassDTO> gatePassDTOs = fetchByIds(idPage.getContent()).stream()
                 .map(this::mapToDTO)
                 .toList();
-
         return new ContainWithPageInformation(
                 gatePassDTOs,
-                new Pagination(gatePassPage.getNumber(), gatePassPage.getTotalElements(), gatePassPage.getTotalPages())
+                new Pagination(idPage.getNumber(), idPage.getTotalElements(), idPage.getTotalPages())
         );
     }
 
@@ -629,9 +635,22 @@ public class GatePassService {
      */
     public List<GatePassDTO> getGatePassesByParkingStationByMill(String parkingStation) throws JsonProcessingException {
         String millsJson = getMillsJson();
-        return gatePassRepo.findByParkingStationAndDeletedFalseAndAssociatedMillIdsIn(parkingStation, millsJson).stream()
+        List<Long> ids = gatePassRepo.findIdsByParkingStationAndDeletedFalseAndAssociatedMillIdsIn(parkingStation, millsJson);
+        return fetchByIds(ids).stream()
                 .map(this::mapToDTO)
                 .toList();
+    }
+
+    /**
+     * Fetches GatePass entities by IDs using JPQL (which properly resolves @JoinFormula),
+     * preserving the order of the input ID list from the native query.
+     */
+    private List<GatePass> fetchByIds(List<Long> ids) {
+        if (ids.isEmpty()) return List.of();
+        List<GatePass> entities = gatePassRepo.findAllByIdInAndDeletedFalse(ids);
+        Map<Long, GatePass> map = entities.stream()
+                .collect(Collectors.toMap(GatePass::getId, g -> g, (a, b) -> a, LinkedHashMap::new));
+        return ids.stream().map(map::get).filter(Objects::nonNull).toList();
     }
 
     /**
