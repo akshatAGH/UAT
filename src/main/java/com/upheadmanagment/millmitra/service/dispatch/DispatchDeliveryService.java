@@ -38,6 +38,7 @@ import com.upheadmanagment.millmitra.repository.sauda.sales.ProductSaudaResponse
 import com.upheadmanagment.millmitra.repository.setting.ProductBagMappingRepo;
 import com.upheadmanagment.millmitra.security.auth.UserAuthProvider;
 import com.upheadmanagment.millmitra.service.BaseService;
+import com.upheadmanagment.millmitra.service.inventory.StockManagementService;
 import com.upheadmanagment.millmitra.service.notification.FirebaseService;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import com.upheadmanagment.millmitra.utils.PartialUpdateUtil;
@@ -84,6 +85,8 @@ public class DispatchDeliveryService extends BaseService {
     private ChallanItemRepo challanItemRepo;
     @Autowired
     private SalesSaudaHelper salesSaudaHelper;
+    @Autowired
+    private StockManagementService stockManagementService;
 
     /**
      * Creates a new DispatchDelivery based on the provided DispatchDeliveryDTO.
@@ -179,6 +182,7 @@ public class DispatchDeliveryService extends BaseService {
             productSaudaResponse.setOfficerStatus(status);
             productSaudaResponseRepo.save(productSaudaResponse);
             saveDispatchProductsRecords(dispatchProductsRecords);
+            applyDispatchToStock(dispatchProductsRecords, dispatchDelivery.getCreatedAt());
             log.info(" Update One Status {}", productSaudaResponse.getOfficerStatus());
 
             DispatchDeliveryDTO deliveryDTO = mapFromDispatchDeliveryEntity(dispatchDelivery);
@@ -238,6 +242,7 @@ public class DispatchDeliveryService extends BaseService {
                 }
             }
             saveDispatchProductsRecords(dispatchProductsRecords);
+            applyDispatchToStock(dispatchProductsRecords, dispatchDelivery.getCreatedAt());
             linkChallanOnDispatch(dispatchDelivery.getId());
             return mapFromDispatchDeliveryEntity(dispatchDelivery);
         }
@@ -399,7 +404,7 @@ public class DispatchDeliveryService extends BaseService {
         log.info("linkChallanOnDispatchForDispatch: linking dispatchId={} with challanId={}",
                 dispatchDelivery.getId(), challanToLink.getId());
 
-        List<ChallanItem> items = challanItemRepo.findByDeliveryChallanId(challanToLink.getId());
+        List<ChallanItem> items = challanItemRepo.findByDeliveryChallanIdAndDeletedFalse(challanToLink.getId());
         final Map<Long, BigDecimal> finalProductQtyMap = productQtyMap;
         DeliveryChallan finalChallanToLink = challanToLink;
         items.forEach(item -> directSaudaProductRepo.findById(item.getSaudaItemId()).ifPresent(dsp -> {
@@ -412,7 +417,7 @@ public class DispatchDeliveryService extends BaseService {
         challanItemRepo.saveAll(items);
 
         // Mark challan as DISPATCHED only when every item is fully delivered.
-        boolean allDelivered = items.stream().allMatch(item -> {
+        boolean allDelivered = !items.isEmpty() && items.stream().allMatch(item -> {
             BigDecimal required = item.getQuantityToDispatchInBags();
             if (required == null) {
                 // Backward compatibility: older challans may not have quantityToDispatchInBags populated.
@@ -450,7 +455,29 @@ public class DispatchDeliveryService extends BaseService {
         challanToLink.setStatus(allDelivered ? DispatchStatus.DISPATCHED : DispatchStatus.PENDING);
         deliveryChallanRepo.save(challanToLink);
 
+        productSaudaResponseRepo.findById(productSaudaResponseId).ifPresent(psr -> {
+            psr.setOfficerStatus(allDelivered ? ProductResponse.DISPATCHED : ProductResponse.SCHEDULED);
+            productSaudaResponseRepo.save(psr);
+        });
+
         dispatchDelivery.setChallanId(challanToLink.getId());
+    }
+
+    private void applyDispatchToStock(List<DispatchProductsRecord> records, LocalDateTime fallbackTime) {
+        for (DispatchProductsRecord record : records) {
+            if (record.getProductId() == null || record.getQuantityInQuintal() == null) {
+                continue;
+            }
+            try {
+                stockManagementService.updateDispatch(
+                        record.getProductId(),
+                        record.getQuantityInQuintal(),
+                        Objects.requireNonNullElse(fallbackTime, LocalDateTime.now())
+                );
+            } catch (Exception ex) {
+                log.warn("Stock dispatch update skipped for productId={} due to: {}", record.getProductId(), ex.getMessage());
+            }
+        }
     }
 
 

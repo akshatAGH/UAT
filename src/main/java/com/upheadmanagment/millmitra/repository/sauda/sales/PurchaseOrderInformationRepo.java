@@ -43,4 +43,27 @@ public interface PurchaseOrderInformationRepo extends JpaRepository<PurchaseOrde
             @Param("associatedMillIds") String associatedMillIdsJson
     );
 
+    @Query(
+            value = """
+                    SELECT poi.* FROM purchase_order_information poi
+                    LEFT JOIN broker b ON b.id = poi.broker_id
+                    LEFT JOIN customer c ON c.id = poi.customer_id
+                    LEFT JOIN product_sauda_response psr ON psr.id = poi.product_sauda_response_id
+                    WHERE poi.deleted = 'false'
+                    AND (:from IS NULL OR :to IS NULL OR poi.created_at BETWEEN :from AND :to)
+                    AND (
+                        :search IS NULL
+                        OR b.name LIKE CONCAT('%', :search, '%')
+                        OR c.name LIKE CONCAT('%', :search, '%')
+                        OR psr.product_sauda_id LIKE CONCAT('%', :search, '%')
+                    )
+                    """,
+            nativeQuery = true
+    )
+    List<PurchaseOrderInformation> findAllByCreatedAtBetweenAndDeletedFalseWithSearch(
+            @Param("from") LocalDateTime from,
+            @Param("to") LocalDateTime to,
+            @Param("search") String search
+    );
+
 }

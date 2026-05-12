@@ -18,5 +18,9 @@ import java.util.List;
 public interface DirectSaudaProductRepo extends JpaRepository<DirectSaudaProduct, Long> {
     List<DirectSaudaProduct> findByPurchaseOrderInformationId(PurchaseOrderInformation purchaseOrderInformationId);
 
+    List<DirectSaudaProduct> findByPurchaseOrderInformationIdAndDeletedFalse(PurchaseOrderInformation purchaseOrderInformationId);
+
+    java.util.Optional<DirectSaudaProduct> findByIdAndPurchaseOrderInformationIdAndDeletedFalse(Long id, PurchaseOrderInformation purchaseOrderInformationId);
+
     List<DirectSaudaProduct> findByPurchaseOrderInformationIdIn(Collection<PurchaseOrderInformation> purchaseOrderInformationIds);
 }

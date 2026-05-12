@@ -20,6 +20,7 @@ import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.repository.contactmanagement.PartyRepo;
 import com.upheadmanagment.millmitra.repository.inward.GatePassRepo;
 import com.upheadmanagment.millmitra.repository.sync.WeightSyncRepo;
+import com.upheadmanagment.millmitra.enums.auth.Roles;
 import com.upheadmanagment.millmitra.security.auth.UserAuthProvider;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import jakarta.transaction.Transactional;
@@ -133,9 +134,7 @@ public class GatePassService {
     public GatePassDTO updateGatePass(Long id, GatePassDTO requestDTO) throws EntityNotFoundException, AppException {
         String baseUrl = ServletUriComponentsBuilder.fromCurrentContextPath().build().toUriString();
 
-        GatePass existingGatePass = gatePassRepo.findByIdAndDeletedFalse(id)
-                .orElseThrow(() -> new EntityNotFoundException(
-                        massagesUtil.languageProcess("GatePassService.gatePass.EntityNotFoundException.message", null)));
+        GatePass existingGatePass = findAccessibleGatePassById(id);
 
         try {
             // Update fields if provided
@@ -171,9 +170,7 @@ public class GatePassService {
      * @throws EntityNotFoundException If the gate pass with the given ID is not found.
      */
     public GatePassDTO getGatePassById(Long id) throws EntityNotFoundException {
-        GatePass gatePass = gatePassRepo.findByIdAndDeletedFalse(id)
-                .orElseThrow(() -> new EntityNotFoundException(
-                        massagesUtil.languageProcess("GatePassService.gatePass.EntityNotFoundException.message", null)));
+        GatePass gatePass = findAccessibleGatePassById(id);
         return mapToDTO(gatePass);
     }
 
@@ -183,10 +180,20 @@ public class GatePassService {
      * @return List of GatePassDTO containing all gate pass details.
      */
     public List<GatePassDTO> getAllGatePasses(LocalDateTime requestDate) {
-        return gatePassRepo.findAllByCreatedAtBetweenAndDeletedFalse(
-                        requestDate.toLocalDate().atStartOfDay(),
-                        requestDate.toLocalDate().atTime(LocalTime.MAX)
-                ).stream()
+        List<GatePass> gatePasses;
+        if (isAdmin()) {
+            gatePasses = gatePassRepo.findAllByCreatedAtBetweenAndDeletedFalse(
+                    requestDate.toLocalDate().atStartOfDay(),
+                    requestDate.toLocalDate().atTime(LocalTime.MAX)
+            );
+        } else {
+            gatePasses = gatePassRepo.findAllByCreatedAtBetweenAndDeletedFalseAndAssociatedMillIdsIn(
+                    requestDate.toLocalDate().atStartOfDay(),
+                    requestDate.toLocalDate().atTime(LocalTime.MAX),
+                    getMillsJson()
+            );
+        }
+        return gatePasses.stream()
                 .map(this::mapToDTO)
                 .toList();
     }
@@ -200,11 +207,21 @@ public class GatePassService {
      */
     public ContainWithPageInformation getAllGatePassesPaginated(int page, int size, LocalDateTime requestDate) {
         Pageable pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "arrivalDate"));
-        Page<GatePass> gatePassPage = gatePassRepo.findAllByCreatedAtBetweenAndDeletedFalse(
-                requestDate.toLocalDate().atStartOfDay(),
-                requestDate.toLocalDate().atTime(LocalTime.MAX),
-                pageable
-        );
+        Page<GatePass> gatePassPage;
+        if (isAdmin()) {
+            gatePassPage = gatePassRepo.findAllByCreatedAtBetweenAndDeletedFalse(
+                    requestDate.toLocalDate().atStartOfDay(),
+                    requestDate.toLocalDate().atTime(LocalTime.MAX),
+                    pageable
+            );
+        } else {
+            gatePassPage = gatePassRepo.findAllByCreatedAtBetweenAndDeletedFalseAndAssociatedMillIdsIn(
+                    requestDate.toLocalDate().atStartOfDay(),
+                    requestDate.toLocalDate().atTime(LocalTime.MAX),
+                    getMillsJson(),
+                    pageable
+            );
+        }
 
         List<GatePassDTO> gatePassDTOs = gatePassPage.getContent().stream()
                 .map(this::mapToDTO)
@@ -225,9 +242,7 @@ public class GatePassService {
      */
     @Transactional
     public Boolean deleteGatePass(Long id) throws EntityNotFoundException {
-        GatePass gatePass = gatePassRepo.findByIdAndDeletedFalse(id)
-                .orElseThrow(() -> new EntityNotFoundException(
-                        massagesUtil.languageProcess("GatePassService.gatePass.EntityNotFoundException.message", null)));
+        GatePass gatePass = findAccessibleGatePassById(id);
 
         gatePass.setDeleted(true);
         gatePassRepo.save(gatePass);
@@ -242,7 +257,16 @@ public class GatePassService {
      * @return List of GatePassDTO matching the truck number.
      */
     public List<GatePassDTO> searchByTruckNumber(String truckNumber) {
-        return gatePassRepo.findByTruckNumberContainingIgnoreCaseAndDeletedFalse(truckNumber).stream()
+        List<GatePass> gatePasses;
+        if (isAdmin()) {
+            gatePasses = gatePassRepo.findByTruckNumberContainingIgnoreCaseAndDeletedFalse(truckNumber);
+        } else {
+            gatePasses = gatePassRepo.findByTruckNumberContainingIgnoreCaseAndDeletedFalseAndAssociatedMillIdsIn(
+                    truckNumber,
+                    getMillsJson()
+            );
+        }
+        return gatePasses.stream()
                 .map(this::mapToDTO)
                 .toList();
     }
@@ -254,7 +278,16 @@ public class GatePassService {
      * @return List of GatePassDTO matching the invoice number.
      */
     public List<GatePassDTO> searchByInvoiceNumber(String invoiceNumber) {
-        return gatePassRepo.findByInvoiceNumberContainingIgnoreCaseAndDeletedFalse(invoiceNumber).stream()
+        List<GatePass> gatePasses;
+        if (isAdmin()) {
+            gatePasses = gatePassRepo.findByInvoiceNumberContainingIgnoreCaseAndDeletedFalse(invoiceNumber);
+        } else {
+            gatePasses = gatePassRepo.findByInvoiceNumberContainingIgnoreCaseAndDeletedFalseAndAssociatedMillIdsIn(
+                    invoiceNumber,
+                    getMillsJson()
+            );
+        }
+        return gatePasses.stream()
                 .map(this::mapToDTO)
                 .toList();
     }
@@ -266,7 +299,16 @@ public class GatePassService {
      * @return List of GatePassDTO matching the supplier name.
      */
     public List<GatePassDTO> searchBySupplier(String supplier) {
-        return gatePassRepo.findBySupplierContainingIgnoreCaseAndDeletedFalse(supplier).stream()
+        List<GatePass> gatePasses;
+        if (isAdmin()) {
+            gatePasses = gatePassRepo.findBySupplierContainingIgnoreCaseAndDeletedFalse(supplier);
+        } else {
+            gatePasses = gatePassRepo.findBySupplierContainingIgnoreCaseAndDeletedFalseAndAssociatedMillIdsIn(
+                    supplier,
+                    getMillsJson()
+            );
+        }
+        return gatePasses.stream()
                 .map(this::mapToDTO)
                 .toList();
     }
@@ -279,7 +321,17 @@ public class GatePassService {
      * @return List of GatePassDTO within the date range.
      */
     public List<GatePassDTO> getGatePassesByDateRange(LocalDateTime startDate, LocalDateTime endDate) {
-        return gatePassRepo.findByArrivalDateBetweenAndDeletedFalse(startDate, endDate).stream()
+        List<GatePass> gatePasses;
+        if (isAdmin()) {
+            gatePasses = gatePassRepo.findByArrivalDateBetweenAndDeletedFalse(startDate, endDate);
+        } else {
+            gatePasses = gatePassRepo.findByArrivalDateBetweenAndDeletedFalseAndAssociatedMillIdsIn(
+                    startDate,
+                    endDate,
+                    getMillsJson()
+            );
+        }
+        return gatePasses.stream()
                 .map(this::mapToDTO)
                 .toList();
     }
@@ -291,7 +343,16 @@ public class GatePassService {
      * @return List of GatePassDTO at the parking station.
      */
     public List<GatePassDTO> getGatePassesByParkingStation(String parkingStation) {
-        return gatePassRepo.findByParkingStationAndDeletedFalse(parkingStation).stream()
+        List<GatePass> gatePasses;
+        if (isAdmin()) {
+            gatePasses = gatePassRepo.findByParkingStationAndDeletedFalse(parkingStation);
+        } else {
+            gatePasses = gatePassRepo.findByParkingStationAndDeletedFalseAndAssociatedMillIdsIn(
+                    parkingStation,
+                    getMillsJson()
+            );
+        }
+        return gatePasses.stream()
                 .map(this::mapToDTO)
                 .toList();
     }
@@ -417,9 +478,23 @@ public class GatePassService {
      * @return JSON string representation of the user's associated mill IDs.
      * @throws JsonProcessingException If JSON processing fails.
      */
-    private String getMillsJson() throws JsonProcessingException {
+    private String getMillsJson() {
         AuthUserDetails authUserDetails = userAuthProvider.getUserDetails();
-        return objectMapper.writeValueAsString(Objects.requireNonNullElse(authUserDetails.getMills(), List.of()));
+        return objectMapper.valueToTree(Objects.requireNonNullElse(authUserDetails.getMills(), List.of())).toString();
+    }
+
+    private boolean isAdmin() {
+        return userAuthProvider.getUserDetails().getRoles().contains(Roles.ADMIN.name());
+    }
+
+    private GatePass findAccessibleGatePassById(Long id) throws EntityNotFoundException {
+        if (isAdmin()) {
+            return gatePassRepo.findByIdAndDeletedFalse(id).orElseThrow(() -> new EntityNotFoundException(
+                    massagesUtil.languageProcess("GatePassService.gatePass.EntityNotFoundException.message", null)));
+        }
+        return gatePassRepo.findByIdAndDeletedFalseAndAssociatedMillIdsIn(id, getMillsJson()).orElseThrow(() ->
+                new EntityNotFoundException(
+                        massagesUtil.languageProcess("GatePassService.gatePass.EntityNotFoundException.message", null)));
     }
 
     /**

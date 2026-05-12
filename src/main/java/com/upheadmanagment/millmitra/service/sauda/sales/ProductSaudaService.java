@@ -764,22 +764,58 @@ public class ProductSaudaService extends BaseService {
      * Logic: Fetches Purchase Order Information and product details within the date range.
      * Returns data like getSalesPendingSauda() - quantity in Bag & price in quintal.
      *
-     * @param fromDate The start date of the report.
-     * @param toDate   The end date of the report.
+     * @param fromDate The start date of the report (optional when search is provided).
+     * @param toDate   The end date of the report (optional when search is provided).
+     * @param search   Optional search keyword matched against party name, broker name, or sauda ID.
+     *                 When provided without dates, searches across all records regardless of date.
      * @return A map containing the report and product list.
      */
-    public Map<String, Object> saudaStatusReport(LocalDateTime fromDate, LocalDateTime toDate) {
-        fromDate = Objects.requireNonNullElse(fromDate, LocalDateTime.now()).toLocalDate().atStartOfDay();
-        toDate = Objects.requireNonNullElse(toDate, fromDate.toLocalDate().atTime(23, 59, 59));
+    public Map<String, Object> saudaStatusReport(LocalDateTime fromDate, LocalDateTime toDate, String search) {
+        // Normalise search: treat blank as null so SQL `:search IS NULL` branch fires
+        final String searchParam = (search != null && !search.isBlank()) ? search.trim() : null;
+
+        // Resolve date range only when at least one date is provided or no search term
+        final LocalDateTime resolvedFrom;
+        final LocalDateTime resolvedTo;
+        if (fromDate != null || toDate != null) {
+            // Apply date filter
+            resolvedFrom = Objects.requireNonNullElse(fromDate, LocalDateTime.now()).toLocalDate().atStartOfDay();
+            resolvedTo = Objects.requireNonNullElse(toDate, resolvedFrom.toLocalDate().atTime(23, 59, 59));
+        } else if (searchParam == null) {
+            // No search and no dates – default to today
+            resolvedFrom = LocalDateTime.now().toLocalDate().atStartOfDay();
+            resolvedTo = resolvedFrom.toLocalDate().atTime(23, 59, 59);
+        } else {
+            // Search provided without dates – skip date filter (pass null to repo)
+            resolvedFrom = null;
+            resolvedTo = null;
+        }
+
         Map<Long, User> userMap = new HashMap<>();
 
+        // Fetch entities first so we can build the open-sauda enrichment map in a single DB call
+        List<PurchaseOrderInformation> entities = purchaseOrderInformationRepo
+                .findAllByCreatedAtBetweenAndDeletedFalseWithSearch(resolvedFrom, resolvedTo, searchParam);
+
+        // Build open-sauda map: purchaseOrderInformationId → OpenSalesSauda (one batch query)
+        Map<Long, com.upheadmanagment.millmitra.entity.sauda.sales.OpenSalesSauda> openSaudaMap = new HashMap<>();
+        if (!entities.isEmpty()) {
+            List<Long> poiIds = entities.stream().map(PurchaseOrderInformation::getId).toList();
+            openSalesSaudaRepo.findAllByPurchaseOrderInformationIdInAndDeletedFalse(poiIds)
+                    .forEach(oss -> openSaudaMap.put(oss.getPurchaseOrderInformationId(), oss));
+        }
+
         // Fetch data and apply conversion in a single stream for optimization
-        List<PurchaseOrderInformationDTO> reportData = purchaseOrderInformationRepo
-                .findAllByCreatedAtBetweenAndDeletedFalse(fromDate, toDate)
+        List<PurchaseOrderInformationDTO> reportData = entities
                 .parallelStream()
                 .map(entity -> {
                     PurchaseOrderInformationDTO dto = this.mapFromDirectDispatchEntity(entity);
                     if (dto != null) {
+                        // Enrich with openSauda flag and totalQuantity
+                        if (openSaudaMap.containsKey(entity.getId())) {
+                            dto.setOpenSauda(true);
+                            dto.setTotalQuantity(openSaudaMap.get(entity.getId()).getTotalQuantity());
+                        }
                         // Map officer from the createdBy audit field
                         if (entity.getCreatedBy() != null) {
                             User officer = userMap.computeIfAbsent(entity.getCreatedBy(), userId -> userRepo.findById(userId).orElse(null));
@@ -1800,6 +1836,58 @@ public class ProductSaudaService extends BaseService {
         return this.mapFromDirectDispatchEntity(poi);
     }
 
+    @Transactional
+    public PurchaseOrderInformationDTO updateSaudaProduct(Long purchaseOrderId, Long saudaItemId, UpdateSaudaProductRequest request)
+            throws EntityNotFoundException {
+        PurchaseOrderInformation poi = purchaseOrderInformationRepo.findByIdAndDeletedFalse(purchaseOrderId)
+                .orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess(
+                        "ProductBhaavBookService.switchDeliveryTypeForDirectDispatch.DirectDispatchInformation.EntityNotFound.message", null)));
+
+        DirectSaudaProduct item = directSaudaProductRepo.findByIdAndPurchaseOrderInformationIdAndDeletedFalse(saudaItemId, poi)
+                .orElseThrow(() -> new EntityNotFoundException("Sauda product item not found."));
+
+        ProductBagMapping pbm = productBagMappingRepo.findById(item.getProductId()).orElse(null);
+        BigDecimal bw = (pbm != null && pbm.getBagWeight() != null) ? BigDecimal.valueOf(pbm.getBagWeight()) : BigDecimal.ONE;
+        BigDecimal npu = (pbm != null && pbm.getNoPerUnit() != null) ? pbm.getNoPerUnit() : BigDecimal.ONE;
+
+        if (request.getQuantityPerBag() != null) {
+            item.setProductQuantityPerBag(request.getQuantityPerBag());
+            item.setProductQuantityPerQuintal(salesSaudaHelper.getQuintalValueFromBag(request.getQuantityPerBag(), bw, npu));
+            item.setType("BAG");
+        } else if (request.getQuantityPerUnit() != null) {
+            item.setProductQuantityPerQuintal(request.getQuantityPerUnit());
+            item.setProductQuantityPerBag(salesSaudaHelper.getBagValueFromQuintal(request.getQuantityPerUnit(), bw, npu));
+            item.setType("QUINTAL");
+        }
+
+        if (request.getUnitPricePerQuintal() != null) {
+            item.setUnitPricePerQuintal(request.getUnitPricePerQuintal());
+        }
+        if (request.getFreightAmount() != null) {
+            item.setFreightAmount(request.getFreightAmount());
+        }
+        if (request.getAdditionalAmount() != null) {
+            item.setAdditionalAmount(request.getAdditionalAmount());
+        }
+
+        directSaudaProductRepo.save(item);
+        return this.mapFromDirectDispatchEntity(poi);
+    }
+
+    @Transactional
+    public PurchaseOrderInformationDTO removeSaudaProduct(Long purchaseOrderId, Long saudaItemId)
+            throws EntityNotFoundException {
+        PurchaseOrderInformation poi = purchaseOrderInformationRepo.findByIdAndDeletedFalse(purchaseOrderId)
+                .orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess(
+                        "ProductBhaavBookService.switchDeliveryTypeForDirectDispatch.DirectDispatchInformation.EntityNotFound.message", null)));
+
+        DirectSaudaProduct item = directSaudaProductRepo.findByIdAndPurchaseOrderInformationIdAndDeletedFalse(saudaItemId, poi)
+                .orElseThrow(() -> new EntityNotFoundException("Sauda product item not found."));
+        item.setDeleted(true);
+        directSaudaProductRepo.save(item);
+        return this.mapFromDirectDispatchEntity(poi);
+    }
+
     /**
      * cancelSalesSauda - Cancels a sale Sauda by updating its status to REJECT.
      *
@@ -1955,6 +2043,25 @@ public class ProductSaudaService extends BaseService {
                 productSaudaResponseDTO.setTotalQuantity(remaining);
                 productSaudaResponseDTO.getPurchaseOrderInformation().setTotalQuantity(remaining);
             }
+        }
+
+        // Build outstanding summary for sauda outstanding report clarity.
+        BigDecimal currentBookedQtl = BigDecimal.ZERO;
+        BigDecimal currentBalanceQtl = BigDecimal.ZERO;
+        BigDecimal currentDispatchedQtl = BigDecimal.ZERO;
+        if (productSaudaResponseDTO.getPurchaseOrderInformation() != null
+                && productSaudaResponseDTO.getPurchaseOrderInformation().getProduct() != null) {
+            currentBalanceQtl = productSaudaResponseDTO.getPurchaseOrderInformation().getProduct().stream()
+                    .map(p -> p.getProduct() == null ? BigDecimal.ZERO : Objects.requireNonNullElse(p.getProduct().getQuantityPerUnit(), BigDecimal.ZERO))
+                    .reduce(BigDecimal.ZERO, BigDecimal::add);
+            currentBookedQtl = Objects.requireNonNullElse(productSaudaResponseDTO.getPurchaseOrderInformation().getTotalQuantityInQuintals(), currentBalanceQtl);
+            currentDispatchedQtl = currentBookedQtl.subtract(currentBalanceQtl).max(BigDecimal.ZERO);
+
+            productSaudaResponseDTO.getPurchaseOrderInformation().setDispatchedQuantityInQuintals(currentDispatchedQtl);
+            productSaudaResponseDTO.getPurchaseOrderInformation().setBalanceQuantityInQuintals(currentBalanceQtl);
+            productSaudaResponseDTO.setTotalQuantityInQuintals(currentBookedQtl);
+            productSaudaResponseDTO.setDispatchedQuantityInQuintals(currentDispatchedQtl);
+            productSaudaResponseDTO.setBalanceQuantityInQuintals(currentBalanceQtl);
         }
 
         return productSaudaResponseDTO;
