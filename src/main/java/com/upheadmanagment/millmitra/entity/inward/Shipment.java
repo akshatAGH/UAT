@@ -12,6 +12,9 @@ import com.upheadmanagment.millmitra.entity.contactmanagement.Party;
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.DynamicUpdate;
+import org.hibernate.annotations.JoinColumnOrFormula;
+import org.hibernate.annotations.JoinColumnsOrFormulas;
+import org.hibernate.annotations.JoinFormula;
 import org.hibernate.annotations.SQLRestriction;
 import org.hibernate.envers.Audited;
 import org.hibernate.envers.NotAudited;
@@ -67,10 +70,18 @@ public class Shipment extends BaseEntity {
     @Column(nullable = false)
     private boolean hidden = false;
 
-    // Read-only relationship mapped via supplierId column.
+    // Map supplierEntity by comparing supplier (Shipment) to name (Party) in a case-insensitive way
+    // Use Hibernate's JoinFormula to avoid creating any DB foreign key/column and perform the join using SQL subquery.
+    // NotAudited because Envers doesn't support @JoinFormula
     @NotAudited
     @ManyToOne(fetch = FetchType.EAGER)
-    @JoinColumn(name = "supplier_id", referencedColumnName = "id", insertable = false, updatable = false)
+    @JoinColumnsOrFormulas({
+            @JoinColumnOrFormula(formula = @JoinFormula(value = "(SELECT p.id FROM party p WHERE " +
+                    "(p.name IS NOT NULL AND LOWER(p.name) = LOWER(supplier)) OR " +
+                    "(p.tally_party_ledger IS NOT NULL AND LOWER(p.tally_party_ledger) = LOWER(supplier)) " +
+                    "LIMIT 1)", referencedColumnName = "id"))
+
+    })
     @JsonManagedReference
     private Party supplierEntity;
 }
