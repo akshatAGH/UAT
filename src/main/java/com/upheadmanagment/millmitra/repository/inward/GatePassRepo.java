@@ -35,22 +35,33 @@ public interface GatePassRepo extends JpaRepository<GatePass, Long> {
 
     Page<GatePass> findAllByCreatedAtBetweenAndDeletedFalse(LocalDateTime createdAt, LocalDateTime deletedAt, Pageable pageable);
 
+    // ==================== JPQL entity-fetch by IDs (supports @JoinFormula) ====================
+
+    /**
+     * Fetch full GatePass entities by a list of IDs (JPQL – properly resolves @JoinFormula).
+     * Ordering is done in-memory by the service layer to preserve the native-query order.
+     */
+    @Query("SELECT g FROM GatePass g WHERE g.id IN :ids AND g.deleted = false")
+    List<GatePass> findAllByIdInAndDeletedFalse(@Param("ids") List<Long> ids);
+
+    // ==================== Native ID-only queries (mill-scoped) ====================
+
     @Query(
-            value = "SELECT g.*, (SELECT p.id FROM party p WHERE (p.name IS NOT NULL AND LOWER(p.name) = LOWER(g.supplier)) OR (p.tally_party_ledger IS NOT NULL AND LOWER(p.tally_party_ledger) = LOWER(g.supplier)) LIMIT 1) AS supplier_entity_id FROM gate_pass g WHERE g.created_at BETWEEN :startDate AND :endDate AND JSON_OVERLAPS(g.associated_mill_ids, CAST(:associatedMillIds AS JSON)) AND g.deleted = 'false' ORDER BY g.arrival_date DESC",
+            value = "SELECT g.id FROM gate_pass g WHERE g.created_at BETWEEN :startDate AND :endDate AND JSON_OVERLAPS(g.associated_mill_ids, CAST(:associatedMillIds AS JSON)) AND g.deleted = 'false' ORDER BY g.arrival_date DESC",
             nativeQuery = true
     )
-    List<GatePass> findAllByCreatedAtBetweenAndDeletedFalseAndAssociatedMillIdsIn(
+    List<Long> findIdsByCreatedAtBetweenAndDeletedFalseAndAssociatedMillIdsIn(
             @Param("startDate") LocalDateTime startDate,
             @Param("endDate") LocalDateTime endDate,
             @Param("associatedMillIds") String associatedMillIds
     );
 
     @Query(
-            value = "SELECT g.*, (SELECT p.id FROM party p WHERE (p.name IS NOT NULL AND LOWER(p.name) = LOWER(g.supplier)) OR (p.tally_party_ledger IS NOT NULL AND LOWER(p.tally_party_ledger) = LOWER(g.supplier)) LIMIT 1) AS supplier_entity_id FROM gate_pass g WHERE g.created_at BETWEEN :startDate AND :endDate AND JSON_OVERLAPS(g.associated_mill_ids, CAST(:associatedMillIds AS JSON)) AND g.deleted = 'false' ORDER BY g.arrival_date DESC",
+            value = "SELECT g.id FROM gate_pass g WHERE g.created_at BETWEEN :startDate AND :endDate AND JSON_OVERLAPS(g.associated_mill_ids, CAST(:associatedMillIds AS JSON)) AND g.deleted = 'false' ORDER BY g.arrival_date DESC",
             countQuery = "SELECT COUNT(*) FROM gate_pass g WHERE g.created_at BETWEEN :startDate AND :endDate AND JSON_OVERLAPS(g.associated_mill_ids, CAST(:associatedMillIds AS JSON)) AND g.deleted = 'false'",
             nativeQuery = true
     )
-    Page<GatePass> findAllByCreatedAtBetweenAndDeletedFalseAndAssociatedMillIdsIn(
+    Page<Long> findIdsByCreatedAtBetweenAndDeletedFalseAndAssociatedMillIdsInPageable(
             @Param("startDate") LocalDateTime startDate,
             @Param("endDate") LocalDateTime endDate,
             @Param("associatedMillIds") String associatedMillIds,
@@ -62,11 +73,14 @@ public interface GatePassRepo extends JpaRepository<GatePass, Long> {
      */
     Optional<GatePass> findByIdAndDeletedFalse(Long id);
 
+    /**
+     * Check existence of a gate pass by ID scoped to mills (returns the ID if found).
+     */
     @Query(
-            value = "SELECT g.*, (SELECT p.id FROM party p WHERE (p.name IS NOT NULL AND LOWER(p.name) = LOWER(g.supplier)) OR (p.tally_party_ledger IS NOT NULL AND LOWER(p.tally_party_ledger) = LOWER(g.supplier)) LIMIT 1) AS supplier_entity_id FROM gate_pass g WHERE g.id = :id AND JSON_OVERLAPS(g.associated_mill_ids, CAST(:associatedMillIds AS JSON)) AND g.deleted = 'false' LIMIT 1",
+            value = "SELECT g.id FROM gate_pass g WHERE g.id = :id AND JSON_OVERLAPS(g.associated_mill_ids, CAST(:associatedMillIds AS JSON)) AND g.deleted = 'false' LIMIT 1",
             nativeQuery = true
     )
-    Optional<GatePass> findByIdAndDeletedFalseAndAssociatedMillIdsIn(
+    Optional<Long> findIdByIdAndDeletedFalseAndAssociatedMillIdsIn(
             @Param("id") Long id,
             @Param("associatedMillIds") String associatedMillIds
     );
@@ -112,54 +126,54 @@ public interface GatePassRepo extends JpaRepository<GatePass, Long> {
      */
     Optional<GatePass> findTopByTruckNumberIgnoreCaseAndDeletedFalseOrderByCreatedAtDesc(String truckNumber);
 
-    // ==================== Associated Mill IDs Based Queries ====================
+    // ==================== Associated Mill IDs Based Queries (ID-only) ====================
 
     /**
-     * Find all gate passes by associated mill IDs (not deleted)
+     * Find all gate pass IDs by associated mill IDs (not deleted)
      */
     @Query(
-            value = "SELECT g.*, (SELECT p.id FROM party p WHERE (p.name IS NOT NULL AND LOWER(p.name) = LOWER(g.supplier)) OR (p.tally_party_ledger IS NOT NULL AND LOWER(p.tally_party_ledger) = LOWER(g.supplier)) LIMIT 1) AS supplier_entity_id FROM gate_pass g WHERE JSON_OVERLAPS(g.associated_mill_ids, CAST(:associatedMillIds AS JSON)) AND g.deleted = 'false' ORDER BY g.arrival_date DESC",
+            value = "SELECT g.id FROM gate_pass g WHERE JSON_OVERLAPS(g.associated_mill_ids, CAST(:associatedMillIds AS JSON)) AND g.deleted = 'false' ORDER BY g.arrival_date DESC",
             nativeQuery = true
     )
-    List<GatePass> findAllByDeletedFalseAndAssociatedMillIdsIn(
+    List<Long> findIdsByDeletedFalseAndAssociatedMillIdsIn(
             @Param("associatedMillIds") String associatedMillIds
     );
 
     /**
-     * Find all gate passes by associated mill IDs with pagination (not deleted)
+     * Find all gate pass IDs by associated mill IDs with pagination (not deleted)
      */
     @Query(
-            value = "SELECT g.*, (SELECT p.id FROM party p WHERE (p.name IS NOT NULL AND LOWER(p.name) = LOWER(g.supplier)) OR (p.tally_party_ledger IS NOT NULL AND LOWER(p.tally_party_ledger) = LOWER(g.supplier)) LIMIT 1) AS supplier_entity_id FROM gate_pass g WHERE JSON_OVERLAPS(g.associated_mill_ids, CAST(:associatedMillIds AS JSON)) AND g.deleted = 'false' ORDER BY g.arrival_date DESC",
+            value = "SELECT g.id FROM gate_pass g WHERE JSON_OVERLAPS(g.associated_mill_ids, CAST(:associatedMillIds AS JSON)) AND g.deleted = 'false' ORDER BY g.arrival_date DESC",
             countQuery = "SELECT COUNT(*) FROM gate_pass g WHERE JSON_OVERLAPS(g.associated_mill_ids, CAST(:associatedMillIds AS JSON)) AND g.deleted = 'false'",
             nativeQuery = true
     )
-    Page<GatePass> findAllByDeletedFalseAndAssociatedMillIdsIn(
+    Page<Long> findIdsByDeletedFalseAndAssociatedMillIdsInPageable(
             @Param("associatedMillIds") String associatedMillIds,
             Pageable pageable
     );
 
     /**
-     * Find gate passes by arrival date range and associated mill IDs
+     * Find gate pass IDs by arrival date range and associated mill IDs
      */
     @Query(
-            value = "SELECT g.*, (SELECT p.id FROM party p WHERE (p.name IS NOT NULL AND LOWER(p.name) = LOWER(g.supplier)) OR (p.tally_party_ledger IS NOT NULL AND LOWER(p.tally_party_ledger) = LOWER(g.supplier)) LIMIT 1) AS supplier_entity_id FROM gate_pass g WHERE JSON_OVERLAPS(g.associated_mill_ids, CAST(:associatedMillIds AS JSON)) AND g.arrival_date BETWEEN :startDate AND :endDate AND g.deleted = 'false' ORDER BY g.arrival_date DESC",
+            value = "SELECT g.id FROM gate_pass g WHERE JSON_OVERLAPS(g.associated_mill_ids, CAST(:associatedMillIds AS JSON)) AND g.arrival_date BETWEEN :startDate AND :endDate AND g.deleted = 'false' ORDER BY g.arrival_date DESC",
             nativeQuery = true
     )
-    List<GatePass> findByArrivalDateBetweenAndDeletedFalseAndAssociatedMillIdsIn(
+    List<Long> findIdsByArrivalDateBetweenAndDeletedFalseAndAssociatedMillIdsIn(
             @Param("startDate") LocalDateTime startDate,
             @Param("endDate") LocalDateTime endDate,
             @Param("associatedMillIds") String associatedMillIds
     );
 
     /**
-     * Find gate passes by arrival date range and associated mill IDs with pagination
+     * Find gate pass IDs by arrival date range and associated mill IDs with pagination
      */
     @Query(
-            value = "SELECT g.*, (SELECT p.id FROM party p WHERE (p.name IS NOT NULL AND LOWER(p.name) = LOWER(g.supplier)) OR (p.tally_party_ledger IS NOT NULL AND LOWER(p.tally_party_ledger) = LOWER(g.supplier)) LIMIT 1) AS supplier_entity_id FROM gate_pass g WHERE JSON_OVERLAPS(g.associated_mill_ids, CAST(:associatedMillIds AS JSON)) AND g.arrival_date BETWEEN :startDate AND :endDate AND g.deleted = 'false' ORDER BY g.arrival_date DESC",
+            value = "SELECT g.id FROM gate_pass g WHERE JSON_OVERLAPS(g.associated_mill_ids, CAST(:associatedMillIds AS JSON)) AND g.arrival_date BETWEEN :startDate AND :endDate AND g.deleted = 'false' ORDER BY g.arrival_date DESC",
             countQuery = "SELECT COUNT(*) FROM gate_pass g WHERE JSON_OVERLAPS(g.associated_mill_ids, CAST(:associatedMillIds AS JSON)) AND g.arrival_date BETWEEN :startDate AND :endDate AND g.deleted = 'false'",
             nativeQuery = true
     )
-    Page<GatePass> findByArrivalDateBetweenAndDeletedFalseAndAssociatedMillIdsIn(
+    Page<Long> findIdsByArrivalDateBetweenAndDeletedFalseAndAssociatedMillIdsInPageable(
             @Param("startDate") LocalDateTime startDate,
             @Param("endDate") LocalDateTime endDate,
             @Param("associatedMillIds") String associatedMillIds,
@@ -167,51 +181,50 @@ public interface GatePassRepo extends JpaRepository<GatePass, Long> {
     );
 
     /**
-     * Find gate passes by truck number and associated mill IDs
+     * Find gate pass IDs by truck number and associated mill IDs
      */
     @Query(
-            value = "SELECT g.*, (SELECT p.id FROM party p WHERE (p.name IS NOT NULL AND LOWER(p.name) = LOWER(g.supplier)) OR (p.tally_party_ledger IS NOT NULL AND LOWER(p.tally_party_ledger) = LOWER(g.supplier)) LIMIT 1) AS supplier_entity_id FROM gate_pass g WHERE JSON_OVERLAPS(g.associated_mill_ids, CAST(:associatedMillIds AS JSON)) AND LOWER(g.truck_number) LIKE LOWER(CONCAT('%', :truckNumber, '%')) AND g.deleted = 'false' ORDER BY g.arrival_date DESC",
+            value = "SELECT g.id FROM gate_pass g WHERE JSON_OVERLAPS(g.associated_mill_ids, CAST(:associatedMillIds AS JSON)) AND LOWER(g.truck_number) LIKE LOWER(CONCAT('%', :truckNumber, '%')) AND g.deleted = 'false' ORDER BY g.arrival_date DESC",
             nativeQuery = true
     )
-    List<GatePass> findByTruckNumberContainingIgnoreCaseAndDeletedFalseAndAssociatedMillIdsIn(
+    List<Long> findIdsByTruckNumberContainingIgnoreCaseAndDeletedFalseAndAssociatedMillIdsIn(
             @Param("truckNumber") String truckNumber,
             @Param("associatedMillIds") String associatedMillIds
     );
 
     /**
-     * Find gate passes by invoice number and associated mill IDs
+     * Find gate pass IDs by invoice number and associated mill IDs
      */
     @Query(
-            value = "SELECT g.*, (SELECT p.id FROM party p WHERE (p.name IS NOT NULL AND LOWER(p.name) = LOWER(g.supplier)) OR (p.tally_party_ledger IS NOT NULL AND LOWER(p.tally_party_ledger) = LOWER(g.supplier)) LIMIT 1) AS supplier_entity_id FROM gate_pass g WHERE JSON_OVERLAPS(g.associated_mill_ids, CAST(:associatedMillIds AS JSON)) AND LOWER(g.invoice_number) LIKE LOWER(CONCAT('%', :invoiceNumber, '%')) AND g.deleted = 'false' ORDER BY g.arrival_date DESC",
+            value = "SELECT g.id FROM gate_pass g WHERE JSON_OVERLAPS(g.associated_mill_ids, CAST(:associatedMillIds AS JSON)) AND LOWER(g.invoice_number) LIKE LOWER(CONCAT('%', :invoiceNumber, '%')) AND g.deleted = 'false' ORDER BY g.arrival_date DESC",
             nativeQuery = true
     )
-    List<GatePass> findByInvoiceNumberContainingIgnoreCaseAndDeletedFalseAndAssociatedMillIdsIn(
+    List<Long> findIdsByInvoiceNumberContainingIgnoreCaseAndDeletedFalseAndAssociatedMillIdsIn(
             @Param("invoiceNumber") String invoiceNumber,
             @Param("associatedMillIds") String associatedMillIds
     );
 
     /**
-     * Find gate passes by supplier name and associated mill IDs
+     * Find gate pass IDs by supplier name and associated mill IDs
      */
     @Query(
-            value = "SELECT g.*, (SELECT p.id FROM party p WHERE (p.name IS NOT NULL AND LOWER(p.name) = LOWER(g.supplier)) OR (p.tally_party_ledger IS NOT NULL AND LOWER(p.tally_party_ledger) = LOWER(g.supplier)) LIMIT 1) AS supplier_entity_id FROM gate_pass g WHERE JSON_OVERLAPS(g.associated_mill_ids, CAST(:associatedMillIds AS JSON)) AND LOWER(g.supplier) LIKE LOWER(CONCAT('%', :supplier, '%')) AND g.deleted = 'false' ORDER BY g.arrival_date DESC",
+            value = "SELECT g.id FROM gate_pass g WHERE JSON_OVERLAPS(g.associated_mill_ids, CAST(:associatedMillIds AS JSON)) AND LOWER(g.supplier) LIKE LOWER(CONCAT('%', :supplier, '%')) AND g.deleted = 'false' ORDER BY g.arrival_date DESC",
             nativeQuery = true
     )
-    List<GatePass> findBySupplierContainingIgnoreCaseAndDeletedFalseAndAssociatedMillIdsIn(
+    List<Long> findIdsBySupplierContainingIgnoreCaseAndDeletedFalseAndAssociatedMillIdsIn(
             @Param("supplier") String supplier,
             @Param("associatedMillIds") String associatedMillIds
     );
 
     /**
-     * Find gate passes by parking station and associated mill IDs
+     * Find gate pass IDs by parking station and associated mill IDs
      */
     @Query(
-            value = "SELECT g.*, (SELECT p.id FROM party p WHERE (p.name IS NOT NULL AND LOWER(p.name) = LOWER(g.supplier)) OR (p.tally_party_ledger IS NOT NULL AND LOWER(p.tally_party_ledger) = LOWER(g.supplier)) LIMIT 1) AS supplier_entity_id FROM gate_pass g WHERE JSON_OVERLAPS(g.associated_mill_ids, CAST(:associatedMillIds AS JSON)) AND g.parking_station = :parkingStation AND g.deleted = 'false' ORDER BY g.arrival_date DESC",
+            value = "SELECT g.id FROM gate_pass g WHERE JSON_OVERLAPS(g.associated_mill_ids, CAST(:associatedMillIds AS JSON)) AND g.parking_station = :parkingStation AND g.deleted = 'false' ORDER BY g.arrival_date DESC",
             nativeQuery = true
     )
-    List<GatePass> findByParkingStationAndDeletedFalseAndAssociatedMillIdsIn(
+    List<Long> findIdsByParkingStationAndDeletedFalseAndAssociatedMillIdsIn(
             @Param("parkingStation") String parkingStation,
             @Param("associatedMillIds") String associatedMillIds
     );
 }
-
