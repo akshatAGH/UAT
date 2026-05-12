@@ -191,7 +191,7 @@ public class SecurityConfig {
                 .password(encodedPassword)
                 .roles("DEVELOPER")
                 .build();
-        log.info("BasicAuthenticationEntryPoint.commence() called : {}", SecurityContextHolder.getContext().getAuthentication());
+        log.info("In-memory user details service initialized");
         return new InMemoryUserDetailsManager(user);
     }
 

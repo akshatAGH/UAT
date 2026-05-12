@@ -87,6 +87,7 @@ public class OrderService extends BrokerAppBaseService {
         PartialUpdateUtil.updateIfNotNull(request.getDistributorId(), entity::setDistributorId);
         PartialUpdateUtil.updateIfNotNull(request.getRetailerId(), entity::setRetailerId);
         PartialUpdateUtil.updateIfNotNull(request.getVisitId(), entity::setVisitId);
+        entity.setEdited(true);
         Order updated = orderRepo.save(entity);
         updateProductWiseDetailsEntity(entity.getProductWiseDetails(), request.getProductWiseDetails(), updated.getId());
         return mapToDTO(updated);
@@ -126,7 +127,23 @@ public class OrderService extends BrokerAppBaseService {
         Set<Long> allowedRetailerIds = new HashSet<>();
         Long normalizedUserIdFilter = userId;
 
-        if (userAuthProvider.getUser().getActiveRole() == Roles.SALE_MANAGER) {
+        Roles activeRole = userAuthProvider.getUser().getActiveRole();
+        log.info("Order getAllOrders filters userId={}, distributorId={}, retailerId={}, visitId={}, date={}, fromDate={}, toDate={}, activeRole={}",
+                userId, distributorId, retailerId, visitId, date, fromDate, toDate, activeRole);
+        try {
+            // Helps verify the app is querying the same schema the user is inspecting in SQL.
+            log.info("Order getAllOrders db={} mysqlHost={} mysqlPort={} mysqlUuid={} totalRowsInSalesOrders={} notDeletedRowsInSalesOrders={}",
+                    orderRepo.currentDatabase(),
+                    orderRepo.serverHostname(),
+                    orderRepo.serverPort(),
+                    orderRepo.serverUuid(),
+                    orderRepo.countAllNative(),
+                    orderRepo.countNotDeletedNative());
+        } catch (Exception e) {
+            log.warn("Order getAllOrders unable to read db metadata: {}", e.getMessage());
+        }
+
+        if (activeRole == Roles.SALE_MANAGER) {
             scopedSalesManagerId = userAuthProvider.getUser().getId();
             normalizedUserIdFilter = null;
 
@@ -143,42 +160,64 @@ public class OrderService extends BrokerAppBaseService {
             }
         }
 
-        List<Order> orders = orderRepo.findAll(OrderSpecification.withFiltersAndAccessScope(
-                normalizedUserIdFilter,
-                distributorId,
-                retailerId,
-                visitId,
-                scopedSalesManagerId,
-                allowedDistributorIds,
-                allowedRetailerIds,
-                date,
-                fromDate != null ? fromDate.toLocalDate() : null,
-                toDate != null ? toDate.toLocalDate() : null
-        ));
+        boolean noFiltersProvided = normalizedUserIdFilter == null
+                && distributorId == null
+                && retailerId == null
+                && visitId == null
+                && scopedSalesManagerId == null
+                && (allowedDistributorIds == null || allowedDistributorIds.isEmpty())
+                && (allowedRetailerIds == null || allowedRetailerIds.isEmpty())
+                && date == null
+                && fromDate == null
+                && toDate == null;
+
+        List<Order> orders;
+        if (noFiltersProvided) {
+            // Avoid Criteria/Specification converter quirks for the "plain get-all" call path.
+            orders = orderRepo.findAllNotDeletedNative();
+        } else {
+            orders = orderRepo.findAll(OrderSpecification.withFiltersAndAccessScope(
+                    normalizedUserIdFilter,
+                    distributorId,
+                    retailerId,
+                    visitId,
+                    scopedSalesManagerId,
+                    allowedDistributorIds,
+                    allowedRetailerIds,
+                    date,
+                    fromDate != null ? fromDate.toLocalDate() : null,
+                    toDate != null ? toDate.toLocalDate() : null
+            ));
+        }
+        log.info("Order getAllOrders resultCount={}", orders != null ? orders.size() : 0);
         CompletableFuture<Map<Long, ProductBagMapping>> productBagMappingFuture = CompletableFuture.supplyAsync(() -> productBagMappingRepo.findAllByDeletedFalse()
                 .stream()
                 .collect(Collectors.toMap(ProductBagMapping::getId, pbm -> pbm)));
-        CompletableFuture<Map<Long, ExMillPrice>> exMillPriceFuture = CompletableFuture.supplyAsync(() -> exMillPriceRepo.findAllByMillIdInAndDeletedFalse(userAuthProvider.getUserDetails().getMills())
-                .stream()
-                .collect(Collectors.toMap(ExMillPrice::getProductBagMappingId, emp -> emp)));
-        CompletableFuture.allOf(productBagMappingFuture, exMillPriceFuture).join();
+        // Ex-mill prices are not used for this response; keep fetches minimal to avoid auth-context NPEs.
+        CompletableFuture.allOf(productBagMappingFuture).join();
         Map<Long, ProductBagMapping> productBagMappingMap = productBagMappingFuture.join();
         return orders
                 .stream()
                 .map(order -> {
                             OrderResponse response = mapToDTO(order);
+                            List<ProductWiseDetails> wiseDetails = Optional.ofNullable(order.getProductWiseDetails())
+                                    .orElseGet(Collections::emptyList);
+                            Map<Long, ProductWiseDetails> wiseDetailsMap = wiseDetails.stream()
+                                    .filter(Objects::nonNull)
+                                    .filter(pwd -> pwd.getProductBagMappingId() != null)
+                                    .collect(Collectors.toMap(
+                                            ProductWiseDetails::getProductBagMappingId,
+                                            pwd -> pwd,
+                                            (existing, replacement) -> existing
+                                    ));
                             response.setCategorySummaries(
                                     generateCategorySummaries(
-                                            order.getProductWiseDetails()
+                                            wiseDetailsMap.keySet()
                                                     .stream()
-                                                    .map(pwd -> productBagMappingMap.get(pwd.getProductBagMappingId()))
+                                                    .map(productBagMappingMap::get)
+                                                    .filter(Objects::nonNull)
                                                     .collect(Collectors.toList()),
-                                            order.getProductWiseDetails()
-                                                    .stream()
-                                                    .collect(Collectors.toMap(
-                                                            ProductWiseDetails::getProductBagMappingId,
-                                                            pwd -> pwd
-                                                    ))
+                                            wiseDetailsMap
                                     )
                             );
                             return response;
@@ -298,6 +337,8 @@ public class OrderService extends BrokerAppBaseService {
     private List<OrderResponse.CategorySummaryResponse> generateCategorySummaries(List<ProductBagMapping> productBagMappings, Map<Long, ProductWiseDetails> wiseDetailsMap) {
         return productBagMappings
                 .stream()
+                .filter(Objects::nonNull)
+                .filter(pbm -> pbm.getProduct() != null && pbm.getProduct().getProductName() != null)
                 .filter(e -> wiseDetailsMap.containsKey(e.getId()))
                 .collect(Collectors.groupingBy(pwd -> pwd.getProduct().getProductName()))
                 .entrySet()

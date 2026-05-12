@@ -7,13 +7,17 @@
 package com.upheadmanagment.millmitra.service.dispatch;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.upheadmanagment.millmitra.core.FeatureSource;
 import com.upheadmanagment.millmitra.dto.request_response.dispatch.DeliveryLogDTO;
 import com.upheadmanagment.millmitra.dto.request_response.dispatch.DispatchDeliveryDTO;
 import com.upheadmanagment.millmitra.dto.request_response.dispatch.DispatchProductsRecordDTO;
+import com.upheadmanagment.millmitra.entity.challan.ChallanItem;
+import com.upheadmanagment.millmitra.entity.challan.DeliveryChallan;
 import com.upheadmanagment.millmitra.entity.dispatch.DeliveryLog;
 import com.upheadmanagment.millmitra.entity.dispatch.DispatchDelivery;
 import com.upheadmanagment.millmitra.entity.dispatch.DispatchProductsRecord;
 import com.upheadmanagment.millmitra.entity.sauda.sales.ProductSaudaResponse;
+import com.upheadmanagment.millmitra.entity.sauda.sales.PurchaseOrderInformation;
 import com.upheadmanagment.millmitra.entity.settings.Mill;
 import com.upheadmanagment.millmitra.entity.settings.ProductBagMapping;
 import com.upheadmanagment.millmitra.enums.auth.Roles;
@@ -24,10 +28,6 @@ import com.upheadmanagment.millmitra.enums.sales.ProductResponse;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
-import com.upheadmanagment.millmitra.core.FeatureSource;
-import com.upheadmanagment.millmitra.entity.challan.ChallanItem;
-import com.upheadmanagment.millmitra.entity.challan.DeliveryChallan;
-import com.upheadmanagment.millmitra.entity.sauda.sales.PurchaseOrderInformation;
 import com.upheadmanagment.millmitra.repository.challan.ChallanItemRepo;
 import com.upheadmanagment.millmitra.repository.challan.DeliveryChallanRepo;
 import com.upheadmanagment.millmitra.repository.dispatch.DeliveryLogRepo;
@@ -38,6 +38,7 @@ import com.upheadmanagment.millmitra.repository.sauda.sales.ProductSaudaResponse
 import com.upheadmanagment.millmitra.repository.setting.ProductBagMappingRepo;
 import com.upheadmanagment.millmitra.security.auth.UserAuthProvider;
 import com.upheadmanagment.millmitra.service.BaseService;
+import com.upheadmanagment.millmitra.service.inventory.StockManagementService;
 import com.upheadmanagment.millmitra.service.notification.FirebaseService;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import com.upheadmanagment.millmitra.utils.PartialUpdateUtil;
@@ -84,6 +85,8 @@ public class DispatchDeliveryService extends BaseService {
     private ChallanItemRepo challanItemRepo;
     @Autowired
     private SalesSaudaHelper salesSaudaHelper;
+    @Autowired
+    private StockManagementService stockManagementService;
 
     /**
      * Creates a new DispatchDelivery based on the provided DispatchDeliveryDTO.
@@ -179,12 +182,13 @@ public class DispatchDeliveryService extends BaseService {
             productSaudaResponse.setOfficerStatus(status);
             productSaudaResponseRepo.save(productSaudaResponse);
             saveDispatchProductsRecords(dispatchProductsRecords);
+            applyDispatchToStock(dispatchProductsRecords, dispatchDelivery.getCreatedAt());
             log.info(" Update One Status {}", productSaudaResponse.getOfficerStatus());
 
             DispatchDeliveryDTO deliveryDTO = mapFromDispatchDeliveryEntity(dispatchDelivery);
             sendOrderDispatchNotification(productSaudaResponse, dispatchDelivery.getDeliveryType(), dispatchDelivery.getDispatchType(), deliveryDTO);
             sendOrderDispatchNotificationSalesExecutive(productSaudaResponse, dispatchDelivery.getDeliveryType(), dispatchDelivery.getDispatchType(), deliveryDTO);
-            linkChallanOnDispatch(productSaudaResponse.getId());
+            linkChallanOnDispatch(dispatchDelivery.getId());
             return deliveryDTO;
         } else {
             DispatchDelivery dispatchDelivery = DispatchDelivery.builder()
@@ -238,9 +242,8 @@ public class DispatchDeliveryService extends BaseService {
                 }
             }
             saveDispatchProductsRecords(dispatchProductsRecords);
-            if (dispatchDelivery.getProductSaudaResponseId() != null) {
-                linkChallanOnDispatch(dispatchDelivery.getProductSaudaResponseId());
-            }
+            applyDispatchToStock(dispatchProductsRecords, dispatchDelivery.getCreatedAt());
+            linkChallanOnDispatch(dispatchDelivery.getId());
             return mapFromDispatchDeliveryEntity(dispatchDelivery);
         }
 
@@ -257,73 +260,226 @@ public class DispatchDeliveryService extends BaseService {
      * Exposed as {@code public} so that other dispatch paths (e.g. OpenSaudaService)
      * can trigger the same challan-link logic without duplicating it.
      *
-     * @param productSaudaResponseId the sauda-response id from the dispatch entry
+     * @param dispatchId the dispatch-delivery id
      */
-    public void linkChallanOnDispatch(Long productSaudaResponseId) {
+    public void linkChallanOnDispatch(Long dispatchId) {
         if (!featureSource.isEnabled("feature.delivery_challan.accessibility")) {
             return;
         }
         try {
-            PurchaseOrderInformation poi = purchaseOrderInformationRepo
-                    .findByProductSaudaResponseId(productSaudaResponseId)
-                    .orElse(null);
-            if (poi == null) {
-                log.debug("linkChallanOnDispatch: no PurchaseOrderInformation found for productSaudaResponseId={}", productSaudaResponseId);
+            DispatchDelivery dispatchDelivery = dispatchDeliveryRepo.findByIdAndDeletedFalse(dispatchId).orElse(null);
+            if (dispatchDelivery == null) {
+                log.debug("linkChallanOnDispatch: no DispatchDelivery found for dispatchId={}", dispatchId);
                 return;
             }
-            LocalDateTime dayStart = LocalDateTime.now().toLocalDate().atStartOfDay();
-            LocalDateTime dayEnd   = LocalDateTime.now().toLocalDate().atTime(23, 59, 59);
+            linkChallanOnDispatchForDispatch(dispatchDelivery, null);
+            dispatchDeliveryRepo.save(dispatchDelivery);
+        } catch (Exception e) {
+            log.error("linkChallanOnDispatch: failed for dispatchId={} – {}", dispatchId, e.getMessage());
+        }
+    }
+
+    /**
+     * Backward-compatible wrapper: when only productSaudaResponseId is known,
+     * we link challan against the latest dispatch for that sauda response.
+     */
+    public void linkChallanOnDispatchBySaudaResponseId(Long productSaudaResponseId) {
+        if (!featureSource.isEnabled("feature.delivery_challan.accessibility")) {
+            return;
+        }
+        try {
+            DispatchDelivery latestDispatch = dispatchDeliveryRepo
+                    .findTopByProductSaudaResponseIdAndDeletedFalseOrderByCreatedAtDescIdDesc(productSaudaResponseId)
+                    .orElse(null);
+            if (latestDispatch == null) {
+                log.debug("linkChallanOnDispatchBySaudaResponseId: no DispatchDelivery found for productSaudaResponseId={}", productSaudaResponseId);
+                return;
+            }
+            linkChallanOnDispatch(latestDispatch.getId());
+        } catch (Exception e) {
+            log.error("linkChallanOnDispatchBySaudaResponseId: failed for productSaudaResponseId={} – {}", productSaudaResponseId, e.getMessage());
+        }
+    }
+
+    /**
+     * Manual link: same challan-link logic, but challanId + dispatchId are provided by user.
+     * Stores challanId on dispatch and updates challan status + delivered qty.
+     */
+    @Transactional
+    public DispatchDeliveryDTO linkChallanOnDispatchManually(Long dispatchId, Long challanId) throws EntityNotFoundException, InvalidArgumentException {
+        if (dispatchId == null || challanId == null) {
+            throw new InvalidArgumentException(massagesUtil.languageProcess("DispatchService.badRequest.message", null));
+        }
+
+        DispatchDelivery dispatchDelivery = dispatchDeliveryRepo.findByIdAndDeletedFalse(dispatchId)
+                .orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("DispatchDeliveryService.DispatchDelivery.Invalid.message")));
+
+        DeliveryChallan challan = deliveryChallanRepo.findById(challanId).orElse(null);
+        if (challan == null || challan.isDeleted()) {
+            throw new EntityNotFoundException(massagesUtil.languageProcess("DispatchService.badRequest.message", null));
+        }
+
+        // minimal safety: dispatch sauda should match challan sauda (via POI)
+        if (dispatchDelivery.getProductSaudaResponseId() != null) {
+            PurchaseOrderInformation poi = purchaseOrderInformationRepo
+                    .findByProductSaudaResponseId(dispatchDelivery.getProductSaudaResponseId())
+                    .orElse(null);
+            if (poi != null && challan.getSaudaId() != null && !challan.getSaudaId().equals(poi.getId())) {
+                throw new InvalidArgumentException(massagesUtil.languageProcess("DispatchService.badRequest.message", null));
+            }
+        }
+
+        linkChallanOnDispatchForDispatch(dispatchDelivery, challan);
+        return mapFromDispatchDeliveryEntity(dispatchDeliveryRepo.save(dispatchDelivery));
+    }
+
+    private void linkChallanOnDispatchForDispatch(DispatchDelivery dispatchDelivery, DeliveryChallan explicitChallan) {
+        Long productSaudaResponseId = dispatchDelivery.getProductSaudaResponseId();
+        if (productSaudaResponseId == null) {
+            log.debug("linkChallanOnDispatchForDispatch: dispatchId={} has no productSaudaResponseId", dispatchDelivery.getId());
+            return;
+        }
+
+        PurchaseOrderInformation poi = purchaseOrderInformationRepo
+                .findByProductSaudaResponseId(productSaudaResponseId)
+                .orElse(null);
+        if (poi == null) {
+            log.debug("linkChallanOnDispatchForDispatch: no PurchaseOrderInformation found for productSaudaResponseId={}", productSaudaResponseId);
+            return;
+        }
+
+        DeliveryChallan challanToLink = explicitChallan;
+        if (challanToLink == null) {
+            LocalDateTime base = Objects.requireNonNullElse(dispatchDelivery.getCreatedAt(), LocalDateTime.now());
+            LocalDateTime dayStart = base.toLocalDate().atStartOfDay();
+            LocalDateTime dayEnd = base.toLocalDate().atTime(23, 59, 59);
+
             List<DeliveryChallan> challans = deliveryChallanRepo
                     .findAllBySaudaIdAndChallanDateBetweenAndDeletedFalse(poi.getId(), dayStart, dayEnd);
             if (challans.isEmpty()) {
-                log.debug("linkChallanOnDispatch: no challan found for saudaId={} on {}", poi.getId(), dayStart.toLocalDate());
+                log.debug("linkChallanOnDispatchForDispatch: no challan found for saudaId={} on {}", poi.getId(), dayStart.toLocalDate());
                 return;
             }
+            challanToLink = challans.stream()
+                    .max(Comparator
+                            .comparing(DeliveryChallan::getChallanDate, Comparator.nullsLast(Comparator.naturalOrder()))
+                            .thenComparing(DeliveryChallan::getCreatedAt, Comparator.nullsLast(Comparator.naturalOrder()))
+                            .thenComparing(DeliveryChallan::getId, Comparator.nullsLast(Comparator.naturalOrder()))
+                    )
+                    .orElse(challans.get(0));
+        }
 
-            // ── Build productId → cumulative dispatched bags map ──────────────────
-            // Aggregate ALL dispatch records for this sauda so the delivered quantity
-            // reflects every truck dispatched today (handles partial dispatches too).
-            List<Long> dispatchIds = dispatchDeliveryRepo
-                    .findAllByProductSaudaResponseIdAndDeletedFalse(productSaudaResponseId)
-                    .stream().map(DispatchDelivery::getId).toList();
+        // Build productId → cumulative dispatched bags map for this challan
+        // (sum across all dispatches already linked to challan + current dispatch)
+        List<Long> dispatchIds = dispatchDeliveryRepo.findAllByChallanIdAndDeletedFalse(challanToLink.getId())
+                .stream()
+                .map(DispatchDelivery::getId)
+                .filter(Objects::nonNull)
+                .distinct()
+                .collect(Collectors.toList());
 
-            Map<Long, BigDecimal> dispatchedByProductId = Collections.emptyMap();
-            if (!dispatchIds.isEmpty()) {
-                List<Long> logIds = deliveryLogRepo.findAllByDispatchDeliveryIdIn(dispatchIds)
-                        .stream().map(DeliveryLog::getId).toList();
+        if (dispatchDelivery.getId() != null && !dispatchIds.contains(dispatchDelivery.getId())) {
+            dispatchIds.add(dispatchDelivery.getId());
+        }
+
+        Map<Long, BigDecimal> productQtyMap = Collections.emptyMap();
+        if (!dispatchIds.isEmpty()) {
+            List<DeliveryLog> logs = deliveryLogRepo.findAllByDispatchDeliveryIdIn(dispatchIds);
+            if (!logs.isEmpty()) {
+                List<Long> logIds = logs.stream().map(DeliveryLog::getId).filter(Objects::nonNull).toList();
                 if (!logIds.isEmpty()) {
-                    dispatchedByProductId = dispatchProductsRecordRepo.findAllByDeliveryLogIdIn(logIds)
+                    productQtyMap = dispatchProductsRecordRepo.findAllByDeliveryLogIdIn(logIds)
                             .stream()
                             .collect(Collectors.groupingBy(
                                     DispatchProductsRecord::getProductId,
                                     Collectors.reducing(BigDecimal.ZERO,
-                                            DispatchProductsRecord::getQuantity,
+                                            r -> Objects.requireNonNullElse(r.getQuantity(), BigDecimal.ZERO),
                                             BigDecimal::add)
                             ));
                 }
             }
-            final Map<Long, BigDecimal> productQtyMap = dispatchedByProductId;
+        }
 
-            // ── Update challan status + item delivered quantities ─────────────────
-            for (DeliveryChallan challan : challans) {
-                log.info("linkChallanOnDispatch: updating challan id={} status to DISPATCHED", challan.getId());
-                challan.setStatus(DispatchStatus.DISPATCHED);
+        // Update challan status + item delivered quantities (single challan)
+        log.info("linkChallanOnDispatchForDispatch: linking dispatchId={} with challanId={}",
+                dispatchDelivery.getId(), challanToLink.getId());
 
-                List<ChallanItem> items = challanItemRepo.findByDeliveryChallanId(challan.getId());
-                items.forEach(item -> directSaudaProductRepo.findById(item.getSaudaItemId()).ifPresent(dsp -> {
-                    BigDecimal delivered = productQtyMap.getOrDefault(dsp.getProductId(), BigDecimal.ZERO);
-                    item.setActualDeliveredQuantity(delivered);
-                    log.debug("linkChallanOnDispatch: challan={} item saudaItemId={} productId={} deliveredQty={}",
-                            challan.getId(), item.getSaudaItemId(), dsp.getProductId(), delivered);
-                }));
-                challanItemRepo.saveAll(items);
+        List<ChallanItem> items = challanItemRepo.findByDeliveryChallanIdAndDeletedFalse(challanToLink.getId());
+        final Map<Long, BigDecimal> finalProductQtyMap = productQtyMap;
+        DeliveryChallan finalChallanToLink = challanToLink;
+        items.forEach(item -> directSaudaProductRepo.findById(item.getSaudaItemId()).ifPresent(dsp -> {
+            BigDecimal delivered = finalProductQtyMap.getOrDefault(dsp.getProductId(), BigDecimal.ZERO);
+            item.setActualDeliveredQuantity(delivered);
+            log.debug("linkChallanOnDispatchForDispatch: challan={} item saudaItemId={} productId={} deliveredQty={}",
+                    finalChallanToLink.getId(), item.getSaudaItemId(), dsp.getProductId(), delivered);
+        }));
+
+        challanItemRepo.saveAll(items);
+
+        // Mark challan as DISPATCHED only when every item is fully delivered.
+        boolean allDelivered = !items.isEmpty() && items.stream().allMatch(item -> {
+            BigDecimal required = item.getQuantityToDispatchInBags();
+            if (required == null) {
+                // Backward compatibility: older challans may not have quantityToDispatchInBags populated.
+                // In that case, derive bags from quintal using product bag mapping (if available).
+                BigDecimal inQuintal = item.getQuantityToDispatch();
+                if (inQuintal != null) {
+                    try {
+                        required = directSaudaProductRepo.findById(item.getSaudaItemId())
+                                .flatMap(dsp -> productBagMappingRepo.findByIdAndDeletedFalse(dsp.getProductId())
+                                        .or(() -> productBagMappingRepo.findById(dsp.getProductId())))
+                                .map(mapping -> {
+                                    Double bagWeight = mapping.getBagWeight();
+                                    boolean hasBagWeight = bagWeight != null && bagWeight > 0;
+                                    if (!hasBagWeight) {
+                                        return inQuintal;
+                                    }
+                                    BigDecimal bw = BigDecimal.valueOf(bagWeight);
+                                    BigDecimal npu = mapping.getNoPerUnit() != null ? mapping.getNoPerUnit() : BigDecimal.ONE;
+                                    return salesSaudaHelper.getBagValueFromQuintal(inQuintal, bw, npu);
+                                })
+                                .orElse(inQuintal);
+                    } catch (Exception ignored) {
+                        required = inQuintal;
+                    }
+                }
             }
-            deliveryChallanRepo.saveAll(challans);
+            BigDecimal delivered = Objects.requireNonNullElse(item.getActualDeliveredQuantity(), BigDecimal.ZERO);
+            if (required == null) {
+                return false;
+            }
+            // delivered >= required
+            return delivered.compareTo(required) >= 0;
+        });
 
-        } catch (Exception e) {
-            log.error("linkChallanOnDispatch: failed for productSaudaResponseId={} – {}", productSaudaResponseId, e.getMessage());
+        challanToLink.setStatus(allDelivered ? DispatchStatus.DISPATCHED : DispatchStatus.PENDING);
+        deliveryChallanRepo.save(challanToLink);
+
+        productSaudaResponseRepo.findById(productSaudaResponseId).ifPresent(psr -> {
+            psr.setOfficerStatus(allDelivered ? ProductResponse.DISPATCHED : ProductResponse.SCHEDULED);
+            productSaudaResponseRepo.save(psr);
+        });
+
+        dispatchDelivery.setChallanId(challanToLink.getId());
+    }
+
+    private void applyDispatchToStock(List<DispatchProductsRecord> records, LocalDateTime fallbackTime) {
+        for (DispatchProductsRecord record : records) {
+            if (record.getProductId() == null || record.getQuantityInQuintal() == null) {
+                continue;
+            }
+            try {
+                stockManagementService.updateDispatch(
+                        record.getProductId(),
+                        record.getQuantityInQuintal(),
+                        Objects.requireNonNullElse(fallbackTime, LocalDateTime.now())
+                );
+            } catch (Exception ex) {
+                log.warn("Stock dispatch update skipped for productId={} due to: {}", record.getProductId(), ex.getMessage());
+            }
         }
     }
+
 
     /**
      * Maps a DispatchDelivery entity to a DispatchDeliveryDTO.

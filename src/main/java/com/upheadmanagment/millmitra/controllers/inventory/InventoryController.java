@@ -11,10 +11,12 @@ import com.upheadmanagment.millmitra.controllers.BaseController;
 import com.upheadmanagment.millmitra.dto.request_response.GlobalResponse;
 import com.upheadmanagment.millmitra.dto.request_response.inventory.InventoryDTO;
 import com.upheadmanagment.millmitra.dto.request_response.inventory.InventoryStockReportDTO;
+import com.upheadmanagment.millmitra.service.inventory.WheatStockService;
 import com.upheadmanagment.millmitra.service.inventory.InventoryService;
 import com.upheadmanagment.millmitra.telemetry.annotation.TrackFeature;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -31,6 +33,8 @@ public class InventoryController {
     private static final String successMessage = "global.success.message";
     @Autowired
     private InventoryService inventoryService;
+    @Autowired
+    private WheatStockService wheatStockService;
     @Autowired
     private MassagesUtil massagesUtil;
 
@@ -230,6 +234,32 @@ public class InventoryController {
             response.setData(inventoryService.getInventoryStockReport(fromDate, toDate, productSku, millIds));
         }
         response.setMessage(massagesUtil.languageProcess(successMessage, null));
+        return new ResponseEntity<>(response, HttpStatus.OK);
+    }
+
+    /**
+     * Retrieves the wheat stock in-stock summary for a date range.
+     *
+     * @param fromDate the start date of the summary (optional)
+     * @param toDate   the end date of the summary (optional)
+     * @return ResponseEntity containing the wheat stock range summary
+     * @implNote This endpoint is separate from the existing production controller implementation and is used for the
+     * in-stock summary report.
+     * @apiNote {@code GET /api/v1/mill-mitra/inventory/get/wheat-stock/in-stock-summary?fromDate=2026-04-01&toDate=2026-04-30}
+     * @author SUNIT MAL
+     * @since 11-05-26
+     */
+    @GetMapping("/get/wheat-stock/in-stock-summary")
+    @TrackFeature("WHEAT_STOCK_RANGE_REPORT")
+    public ResponseEntity<Object> getWheatStockInStockSummary(
+            @RequestParam(name = "fromDate", required = false)
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fromDate,
+            @RequestParam(name = "toDate", required = false)
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate toDate) throws JsonProcessingException {
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        response.setStatus(HttpStatus.OK.value());
+        response.setMessage(massagesUtil.languageProcess(successMessage, null));
+        response.setData(wheatStockService.getInStockSummaryByDateRange(fromDate, toDate));
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 

@@ -34,6 +34,7 @@ public class OrderResponse extends BaseDTO {
     private Long distributorId;
     private Long retailerId;
     private Long visitId;
+    private boolean edited;
     private CustomerDto distributor;
     private RetailerDto retailer;
     private List<CategorySummaryResponse> categorySummaries;

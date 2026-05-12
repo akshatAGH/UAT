@@ -9,6 +9,7 @@ package com.upheadmanagment.millmitra.controllers.challan;
 import com.upheadmanagment.millmitra.controllers.BaseController;
 import com.upheadmanagment.millmitra.dto.request_response.GlobalResponse;
 import com.upheadmanagment.millmitra.dto.request_response.challan.DeliveryChallanDTO;
+import com.upheadmanagment.millmitra.dto.request_response.challan.UpdateChallanItemRequest;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.service.challan.DeliveryChallanService;
 import com.upheadmanagment.millmitra.telemetry.annotation.TrackFeature;
@@ -47,11 +48,14 @@ public class DeliveryChallanController {
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<Object> getChallan(@PathVariable Long id) throws EntityNotFoundException {
+    public ResponseEntity<Object> getChallan(
+            @PathVariable Long id,
+            @RequestParam(value = "bagOnly", required = false, defaultValue = "false") boolean bagOnly
+    ) throws EntityNotFoundException {
         return ResponseEntity.ok(
                 GlobalResponse.of(
                         HttpStatus.OK.value(),
-                        deliveryChallanService.getChallan(id),
+                        deliveryChallanService.getChallan(id, bagOnly),
                         massagesUtil.languageProcess("global.success.message", null)
                 )
         );
@@ -59,12 +63,15 @@ public class DeliveryChallanController {
 
     @GetMapping("/all") // TODO : ADMIN USE
     public ResponseEntity<Object> getAllChallan(
-            @RequestParam("requestDate") LocalDateTime localDateTime,
-            @RequestParam(value = "search", required = false) String query) {
+            @RequestParam(value = "requestDate", required = false) LocalDateTime localDateTime,
+            @RequestParam(value = "search", required = false) String query,
+            @RequestParam(value = "bagOnly", required = false, defaultValue = "false") boolean bagOnly,
+            @RequestParam(value = "saudaId", required = false) String saudaId,
+            @RequestParam(value = "poId", required = false) Long poId) {
         return ResponseEntity.ok(
                 GlobalResponse.of(
                         HttpStatus.OK.value(),
-                        deliveryChallanService.getAllChallans(localDateTime, query),
+                        deliveryChallanService.getAllChallans(localDateTime, query, bagOnly, saudaId, poId),
                         massagesUtil.languageProcess("global.success.message", null)
                 )
         );
@@ -76,6 +83,37 @@ public class DeliveryChallanController {
                 GlobalResponse.of(
                         HttpStatus.OK.value(),
                         deliveryChallanService.notifyDispatcher(id),
+                        massagesUtil.languageProcess("global.success.message", null)
+                )
+        );
+    }
+
+    @PutMapping("/{challanId}/items/{itemId}")
+    @TrackFeature("DELIVERY_CHALLAN_ITEM_EDIT")
+    public ResponseEntity<Object> updateChallanItem(
+            @PathVariable Long challanId,
+            @PathVariable Long itemId,
+            @RequestBody UpdateChallanItemRequest request
+    ) throws EntityNotFoundException {
+        return ResponseEntity.ok(
+                GlobalResponse.of(
+                        HttpStatus.OK.value(),
+                        deliveryChallanService.updateChallanItem(challanId, itemId, request),
+                        massagesUtil.languageProcess("global.success.message", null)
+                )
+        );
+    }
+
+    @PutMapping("/{challanId}/items/{itemId}/remove")
+    @TrackFeature("DELIVERY_CHALLAN_ITEM_REMOVE")
+    public ResponseEntity<Object> removeChallanItem(
+            @PathVariable Long challanId,
+            @PathVariable Long itemId
+    ) throws EntityNotFoundException {
+        return ResponseEntity.ok(
+                GlobalResponse.of(
+                        HttpStatus.OK.value(),
+                        deliveryChallanService.removeChallanItem(challanId, itemId),
                         massagesUtil.languageProcess("global.success.message", null)
                 )
         );

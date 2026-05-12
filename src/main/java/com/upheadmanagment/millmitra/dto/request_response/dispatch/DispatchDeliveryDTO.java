@@ -30,6 +30,8 @@ import java.util.List;
 public class DispatchDeliveryDTO extends BaseDTO {
     private Long productSaudaResponseId;
 
+    private Long challanId;
+
     private String senderName;
 
     private Long brokerId;
