@@ -18,6 +18,10 @@ import java.math.BigDecimal;
 @NoArgsConstructor
 @Builder
 public class UpdateSaudaProductRequest {
+    /** New {@code ProductBagMapping} ID to switch this line to a different product. */
+    private Long productId;
+    /** Outsource / secondary product reference (optional). */
+    private Long outsourceMainProductId;
     private BigDecimal quantityPerUnit;
     private BigDecimal quantityPerBag;
     private BigDecimal unitPricePerQuintal;

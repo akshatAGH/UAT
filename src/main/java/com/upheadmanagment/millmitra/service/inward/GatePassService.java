@@ -206,15 +206,20 @@ public class GatePassService {
      * @return ContainWithPageInformation containing the list of gate passes and pagination details.
      */
     public ContainWithPageInformation getAllGatePassesPaginated(int page, int size, LocalDateTime requestDate) {
-        Pageable pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "arrivalDate"));
         Page<GatePass> gatePassPage;
         if (isAdmin()) {
+            // Derived JPQL query – Sort using the Java field name is valid here
+            Pageable pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "arrivalDate"));
             gatePassPage = gatePassRepo.findAllByCreatedAtBetweenAndDeletedFalse(
                     requestDate.toLocalDate().atStartOfDay(),
                     requestDate.toLocalDate().atTime(LocalTime.MAX),
                     pageable
             );
         } else {
+            // Native SQL query already contains ORDER BY arrival_date DESC – passing a
+            // Sort with the Java field name ("arrivalDate") would cause MySQL to see the
+            // unknown column "g.arrivalDate". Use an unsorted Pageable instead.
+            Pageable pageable = PageRequest.of(page, size);
             gatePassPage = gatePassRepo.findAllByCreatedAtBetweenAndDeletedFalseAndAssociatedMillIdsIn(
                     requestDate.toLocalDate().atStartOfDay(),
                     requestDate.toLocalDate().atTime(LocalTime.MAX),
