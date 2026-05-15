@@ -339,7 +339,8 @@ public class InventoryActionService extends BaseService {
 
         List<InventoryRequest> inventoryRequests = inventoryRequestRepo.findAllByCreatedAtBetweenAndRequestStatusIn(requestDate, endDate, List.of(
                 InventoryEnums.ApprovalStatus.DRAFT, InventoryEnums.ApprovalStatus.PENDING, InventoryEnums.ApprovalStatus.SH_APPROVED, InventoryEnums.ApprovalStatus.DH_APPROVED,
-                InventoryEnums.ApprovalStatus.SH_REJECTED, InventoryEnums.ApprovalStatus.DH_REJECTED
+                InventoryEnums.ApprovalStatus.SH_REJECTED, InventoryEnums.ApprovalStatus.DH_REJECTED, InventoryEnums.ApprovalStatus.DELIVERED, InventoryEnums.ApprovalStatus.FULL_DELIVERED,
+                InventoryEnums.ApprovalStatus.PARTIAL_DELIVERED
         ));
 
         Map<String, List<InventoryRequest>> groupedRequests = inventoryRequests.stream()
@@ -474,7 +475,8 @@ public class InventoryActionService extends BaseService {
 
         List<InventoryRequest> inventoryRequests = inventoryRequestRepo.findAllByCreatedAtBetweenAndRequestStatusIn(requestDate, endDate, List.of(
                 InventoryEnums.ApprovalStatus.PENDING, InventoryEnums.ApprovalStatus.SH_APPROVED, InventoryEnums.ApprovalStatus.DH_APPROVED,
-                InventoryEnums.ApprovalStatus.SH_REJECTED, InventoryEnums.ApprovalStatus.DH_REJECTED
+                InventoryEnums.ApprovalStatus.SH_REJECTED, InventoryEnums.ApprovalStatus.DH_REJECTED, InventoryEnums.ApprovalStatus.DELIVERED,
+                InventoryEnums.ApprovalStatus.FULL_DELIVERED, InventoryEnums.ApprovalStatus.PARTIAL_DELIVERED
         ));
 
 
