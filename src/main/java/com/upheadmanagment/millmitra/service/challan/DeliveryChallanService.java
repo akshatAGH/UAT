@@ -20,8 +20,10 @@ import com.upheadmanagment.millmitra.entity.settings.ProductBagMapping;
 import com.upheadmanagment.millmitra.enums.sales.DispatchStatus;
 import com.upheadmanagment.millmitra.enums.sales.ProductResponse;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
+import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.repository.challan.ChallanItemRepo;
 import com.upheadmanagment.millmitra.repository.challan.DeliveryChallanRepo;
+import com.upheadmanagment.millmitra.repository.sauda.sales.LoadingScheduleRepo;
 import com.upheadmanagment.millmitra.repository.sauda.sales.OpenSalesSaudaRepo;
 import com.upheadmanagment.millmitra.repository.setting.OutsourceMainProductRepo;
 import com.upheadmanagment.millmitra.serializer.BigDecimalFormat;
@@ -57,6 +59,7 @@ public class DeliveryChallanService extends BaseService {
     private final DeliveryChallanRepo deliveryChallanRepo;
     private final ChallanItemRepo challanItemRepo;
     private final OpenSalesSaudaRepo openSalesSaudaRepo;
+    private final LoadingScheduleRepo loadingScheduleRepo;
     private final SalesSaudaHelper salesSaudaHelper;
     private final OutsourceProductStockService outsourceProductStockService;
     private final OutsourceMainProductRepo outsourceMainProductRepo;
@@ -74,6 +77,29 @@ public class DeliveryChallanService extends BaseService {
         challan.setStatus(DispatchStatus.PENDING);
         challan.setNotifiedToDispatcher(false);
         challan.setRemarks(dto.getRemarks());
+        challan.setLoadingScheduleId(dto.getLoadingScheduleId());
+
+        // --- Cumulative Quantity Validation ---
+        BigDecimal saudaTotalQty = BigDecimal.ZERO;
+        Optional<OpenSalesSauda> openSaudaOpt = openSalesSaudaRepo.findByPurchaseOrderInformationIdAndDeletedFalse(dto.getSaudaId());
+        if (openSaudaOpt.isPresent()) {
+            saudaTotalQty = openSaudaOpt.get().getTotalQuantity();
+        } else {
+            // For Direct Sauda, sum the quantity of all associated products
+            saudaTotalQty = directSaudaProductRepo.findAllByPurchaseOrderInformationIdIdAndDeletedFalse(dto.getSaudaId())
+                    .stream()
+                    .map(p -> "BAG".equalsIgnoreCase(p.getType()) ? p.getProductQuantityPerQuintal() : p.getProductQuantityPerQuintal()) // Defaulting to quintals
+                    .filter(Objects::nonNull)
+                    .reduce(BigDecimal.ZERO, BigDecimal::add);
+        }
+
+        BigDecimal alreadyChallaned = deliveryChallanRepo.sumTotalQuantityBySaudaId(dto.getSaudaId());
+        BigDecimal totalPlanned = alreadyChallaned.add(dto.getTotalQuantity() != null ? dto.getTotalQuantity() : BigDecimal.ZERO);
+        
+        if (saudaTotalQty != null && saudaTotalQty.compareTo(BigDecimal.ZERO) > 0 && totalPlanned.compareTo(saudaTotalQty) > 0) {
+             log.warn("Challan creation failed: Cumulative quantity {} exceeds Sauda quantity {}", totalPlanned, saudaTotalQty);
+             throw new InvalidArgumentException(massagesUtil.languageProcess("DispatchService.quantity.exceeds.message", null));
+        }
 
 
         // Generate Challan Number
@@ -192,6 +218,14 @@ public class DeliveryChallanService extends BaseService {
                     }
                 });
             }
+        }
+
+        // Update Loading Schedule status if linked
+        if (dto.getLoadingScheduleId() != null) {
+            loadingScheduleRepo.findById(dto.getLoadingScheduleId()).ifPresent(schedule -> {
+                schedule.setStatus("CHALLANED");
+                loadingScheduleRepo.save(schedule);
+            });
         }
 
         return mapToDTO(savedChallan, null);

@@ -23,4 +23,6 @@ public interface DirectSaudaProductRepo extends JpaRepository<DirectSaudaProduct
     java.util.Optional<DirectSaudaProduct> findByIdAndPurchaseOrderInformationIdAndDeletedFalse(Long id, PurchaseOrderInformation purchaseOrderInformationId);
 
     List<DirectSaudaProduct> findByPurchaseOrderInformationIdIn(Collection<PurchaseOrderInformation> purchaseOrderInformationIds);
+
+    List<DirectSaudaProduct> findAllByPurchaseOrderInformationIdIdAndDeletedFalse(Long poId);
 }
