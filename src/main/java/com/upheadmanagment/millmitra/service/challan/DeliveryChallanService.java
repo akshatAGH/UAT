@@ -66,7 +66,7 @@ public class DeliveryChallanService extends BaseService {
     private final FeatureSource featureSource;
 
     @Transactional
-    public DeliveryChallanDTO createChallan(DeliveryChallanDTO dto) {
+    public DeliveryChallanDTO createChallan(DeliveryChallanDTO dto) throws InvalidArgumentException {
         DeliveryChallan challan = new DeliveryChallan();
         challan.setSaudaId(dto.getSaudaId());
         challan.setSaudaNumber(null);
