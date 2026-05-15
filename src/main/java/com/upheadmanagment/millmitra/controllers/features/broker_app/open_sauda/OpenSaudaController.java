@@ -106,7 +106,7 @@ public class OpenSaudaController {
     @PostMapping("/{id}/products/add") // TODO: APP USE
     public ResponseEntity<Object> addSaudaProduct(
             @PathVariable("id") Long id,
-            @RequestBody DirectProductRequest product) throws EntityNotFoundException {
+            @RequestBody DirectProductRequest product) throws EntityNotFoundException, InvalidArgumentException {
         return ResponseEntity.ok(
                 GlobalResponse.of(
                         HttpStatus.OK.value(),

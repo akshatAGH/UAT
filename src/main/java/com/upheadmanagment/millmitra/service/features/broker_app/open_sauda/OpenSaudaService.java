@@ -582,7 +582,7 @@ public class OpenSaudaService extends BrokerAppBaseService {
      */
     @Transactional
     public PurchaseOrderInformationDTO addSaudaProduct(Long purchaseOrderId, DirectProductRequest product)
-            throws EntityNotFoundException {
+            throws EntityNotFoundException, InvalidArgumentException {
 
         if (product.id() == null) {
             throw new InvalidArgumentException("Product ID is required.");
