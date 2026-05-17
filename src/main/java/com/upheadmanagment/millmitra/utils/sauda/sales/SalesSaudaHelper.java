@@ -31,6 +31,7 @@ import com.upheadmanagment.millmitra.repository.setting.ProductBagMappingRepo;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
+import lombok.SneakyThrows;
 import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
 
@@ -43,6 +44,7 @@ import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Objects;
+import java.util.stream.Collectors;
 
 /**
  * SalesSaudaHelper
@@ -407,6 +409,8 @@ public class SalesSaudaHelper {
      * Ensures the sauda is still editable ({@link ProductResponse#SCHEDULED}).
      * Corrections are blocked once the deal is fully dispatched ({@link ProductResponse#DISPATCHED}).
      */
+
+    @SneakyThrows
     public void assertSaudaEditable(PurchaseOrderInformation poi) {
         if (poi == null || poi.getProductSaudaResponseId() == null) {
             return;
@@ -427,6 +431,45 @@ public class SalesSaudaHelper {
         }
         purchaseOrderInformationRepo.findByIdAndDeletedFalse(purchaseOrderId)
                 .ifPresent(this::assertSaudaEditable);
+    }
+
+    /**
+     * Applies {@code scheduledDeliveryDate} on the sauda book and keeps {@code expectedDeliveryDate}
+     * aligned to the earliest slot (end-of-day). When only {@code legacyExpectedDeliveryDate} is
+     * provided, a single-entry schedule is derived from it.
+     */
+    public void applyScheduledDeliveryDates(
+            PurchaseOrderInformation poi,
+            List<LocalDateTime> scheduledDeliveryDate,
+            LocalDateTime legacyExpectedDeliveryDate) {
+
+        List<LocalDateTime> effective = resolveScheduledDeliveryDates(scheduledDeliveryDate, legacyExpectedDeliveryDate);
+        if (effective.isEmpty()) {
+            return;
+        }
+
+        List<LocalDateTime> normalized = effective.stream()
+                .filter(Objects::nonNull)
+                .map(dt -> dt.toLocalDate().atTime(23, 59, 59))
+                .sorted()
+                .distinct()
+                .collect(Collectors.toList());
+
+        poi.setScheduledDeliveryDate(normalized);
+        poi.setExpectedDeliveryDate(normalized.get(0));
+    }
+
+    public List<LocalDateTime> resolveScheduledDeliveryDates(
+            List<LocalDateTime> scheduledDeliveryDate,
+            LocalDateTime legacyExpectedDeliveryDate) {
+
+        if (scheduledDeliveryDate != null && !scheduledDeliveryDate.isEmpty()) {
+            return scheduledDeliveryDate.stream().filter(Objects::nonNull).collect(Collectors.toList());
+        }
+        if (legacyExpectedDeliveryDate != null) {
+            return List.of(legacyExpectedDeliveryDate);
+        }
+        return List.of();
     }
 
     /**

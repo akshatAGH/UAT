@@ -70,6 +70,9 @@ public class EditOpenSaudaRequest {
     private LocalDateTime expectedDeliveryDate;
 
     @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ss.SSS", timezone = "Asia/Kolkata")
+    private List<LocalDateTime> scheduledDeliveryDate;
+
+    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ss.SSS", timezone = "Asia/Kolkata")
     private LocalDateTime saudaExpiry;
 
     // ── Open-sauda specific ───────────────────────────────────────────────────

@@ -21,6 +21,7 @@ import com.upheadmanagment.millmitra.dto.request_response.sauda.sales.UpdateSaud
 import com.upheadmanagment.millmitra.dto.request_response.sauda.sales.UpdateBillingInformationRequest;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
+import com.upheadmanagment.millmitra.exception.ExecutionNotAllowException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.service.sauda.sales.ProductSaudaService;
 import com.upheadmanagment.millmitra.telemetry.annotation.TrackFeature;
@@ -511,7 +512,7 @@ public class ProductBhaavBookController {
     @PutMapping("/purchase-order/{id}/billing-edit")
     public ResponseEntity<Object> updateBillingInformation(
             @PathVariable("id") Long id,
-            @RequestBody UpdateBillingInformationRequest request) throws EntityNotFoundException {
+            @RequestBody UpdateBillingInformationRequest request) throws EntityNotFoundException, ExecutionNotAllowException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setData(productSaudaService.updateBillingInformation(id, request));
         response.setStatus(HttpStatus.OK.value());
@@ -524,7 +525,7 @@ public class ProductBhaavBookController {
     public ResponseEntity<Object> updateSaudaProduct(
             @PathVariable("id") Long purchaseOrderId,
             @PathVariable("saudaItemId") Long saudaItemId,
-            @RequestBody UpdateSaudaProductRequest request) throws EntityNotFoundException {
+            @RequestBody UpdateSaudaProductRequest request) throws EntityNotFoundException, ExecutionNotAllowException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setData(productSaudaService.updateSaudaProduct(purchaseOrderId, saudaItemId, request));
         response.setStatus(HttpStatus.OK.value());
@@ -536,7 +537,7 @@ public class ProductBhaavBookController {
     @PutMapping("/purchase-order/{id}/products/{saudaItemId}/remove")
     public ResponseEntity<Object> removeSaudaProduct(
             @PathVariable("id") Long purchaseOrderId,
-            @PathVariable("saudaItemId") Long saudaItemId) throws EntityNotFoundException {
+            @PathVariable("saudaItemId") Long saudaItemId) throws EntityNotFoundException, ExecutionNotAllowException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setData(productSaudaService.removeSaudaProduct(purchaseOrderId, saudaItemId));
         response.setStatus(HttpStatus.OK.value());
@@ -564,7 +565,7 @@ public class ProductBhaavBookController {
     @PutMapping("/purchase-order/{id}/edit")
     public ResponseEntity<Object> editDirectSauda(
             @PathVariable("id") Long id,
-            @RequestBody EditDirectSaudaRequest request) throws EntityNotFoundException, InvalidArgumentException {
+            @RequestBody EditDirectSaudaRequest request) throws EntityNotFoundException, InvalidArgumentException, ExecutionNotAllowException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setData(productSaudaService.editDirectSauda(id, request));
         response.setStatus(HttpStatus.OK.value());
@@ -592,7 +593,7 @@ public class ProductBhaavBookController {
     @PostMapping("/purchase-order/{id}/products/add")
     public ResponseEntity<Object> addSaudaProduct(
             @PathVariable("id") Long id,
-            @RequestBody DirectProductRequest product) throws EntityNotFoundException, InvalidArgumentException {
+            @RequestBody DirectProductRequest product) throws EntityNotFoundException, InvalidArgumentException, ExecutionNotAllowException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setData(productSaudaService.addSaudaProduct(id, product));
         response.setStatus(HttpStatus.OK.value());

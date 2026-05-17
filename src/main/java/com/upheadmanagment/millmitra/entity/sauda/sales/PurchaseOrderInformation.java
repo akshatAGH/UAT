@@ -8,6 +8,7 @@ package com.upheadmanagment.millmitra.entity.sauda.sales;
 
 import com.upheadmanagment.millmitra.entity.BaseEntity;
 import com.upheadmanagment.millmitra.enums.sales.DeliveryType;
+import com.upheadmanagment.millmitra.serializer.ListSerializerLocalDateTime;
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.DynamicUpdate;
@@ -15,6 +16,7 @@ import org.hibernate.envers.Audited;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.List;
 
 @EqualsAndHashCode(callSuper = true)
 @Entity
@@ -55,6 +57,9 @@ public class PurchaseOrderInformation extends BaseEntity {
     private String supplierName;
 
     private LocalDateTime expectedDeliveryDate;
+    @Column(columnDefinition = "json")
+    @Convert(converter = ListSerializerLocalDateTime.class)
+    private List<LocalDateTime> scheduledDeliveryDate;
     private LocalDateTime saudaExpiry;
     private boolean networkSauda;
     private boolean swapSauda;
