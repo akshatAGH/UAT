@@ -27,6 +27,12 @@ public interface InventoryStockReportRepo extends JpaRepository<com.upheadmanagm
     @Query(value = "SELECT * FROM inventory_stock_report i WHERE i.mill_id = :millId AND i.inventory_id=:inventoryId AND i.deleted = false ORDER BY i.created_at desc limit 1", nativeQuery = true)
     Optional<com.upheadmanagment.millmitra.entity.inward.InventoryStockReport> findLastInventoryStock(@Param("inventoryId") Long inventoryId, @Param("millId") Long millId);
 
+    @Query(value = "SELECT * FROM inventory_stock_report i WHERE i.mill_id = :millId AND i.inventory_id = :inventoryId AND i.deleted = false AND i.created_at < :before ORDER BY i.created_at DESC LIMIT 1", nativeQuery = true)
+    Optional<com.upheadmanagment.millmitra.entity.inward.InventoryStockReport> findLastInventoryStockBefore(
+            @Param("inventoryId") Long inventoryId,
+            @Param("millId") Long millId,
+            @Param("before") LocalDateTime before);
+
     List<com.upheadmanagment.millmitra.entity.inward.InventoryStockReport> findAllByMillIdInAndDeletedFalseAndCreatedAtBetween(
             List<Long> millIds,
             LocalDateTime createdAtAfter,
