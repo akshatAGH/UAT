@@ -140,13 +140,14 @@ public class ReceiptGenerated extends BaseService {
                 BigDecimal advanceDeducted = inboundingDTO.getDeductedPaymentAmount() != null ?
                         inboundingDTO.getDeductedPaymentAmount() : BigDecimal.ZERO;
 
-                // 4. Discount Amount – 1% CD only for SEVEN_DAYS payment term, otherwise 0%
-                boolean isSevenDays = inboundingDTO.getSauda() != null
+                // 4. Discount Amount – TRN_DAYS 1% CD, THREE_TO_FOUR_DAYS 2% CD
+                SaudaTermEnums.PaymentTerm paymentTerm = inboundingDTO.getSauda() != null
                         && inboundingDTO.getSauda().getSaudaTerm() != null
-                        && SaudaTermEnums.PaymentTerm.SEVEN_DAYS.equals(
-                        inboundingDTO.getSauda().getSaudaTerm().getPaymentTerm());
-                BigDecimal discountAmount = isSevenDays
-                        ? grossAmount.divide(BigDecimal.valueOf(100), 0, RoundingMode.HALF_UP)
+                        ? inboundingDTO.getSauda().getSaudaTerm().getPaymentTerm() : null;
+                int cashDiscountPercent = paymentTerm != null ? paymentTerm.getCashDiscountPercent() : 0;
+                BigDecimal discountAmount = cashDiscountPercent > 0
+                        ? grossAmount.multiply(BigDecimal.valueOf(cashDiscountPercent))
+                                .divide(BigDecimal.valueOf(100), 0, RoundingMode.HALF_UP)
                         : BigDecimal.ZERO;
 
                 // 5. Amount after discount (subtotal)
