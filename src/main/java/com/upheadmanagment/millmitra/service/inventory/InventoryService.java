@@ -22,7 +22,7 @@ import com.upheadmanagment.millmitra.dto.request_response.inventory.record.Inven
 import com.upheadmanagment.millmitra.dto.request_response.inventory.record.InventoryProductSpec;
 import com.upheadmanagment.millmitra.dto.request_response.production.ConsumptionReport;
 import com.upheadmanagment.millmitra.entity.inventory.Inventory;
-import com.upheadmanagment.millmitra.entity.inward.InventoryStockReport;
+import com.upheadmanagment.millmitra.entity.inventory.InventoryStockReport;
 import com.upheadmanagment.millmitra.enums.auth.Roles;
 import com.upheadmanagment.millmitra.enums.inventory.InventoryEnums;
 import com.upheadmanagment.millmitra.repository.inventory.InventoryRepo;
@@ -102,13 +102,7 @@ public class InventoryService extends BaseService {
                             for (Long millId : millIds) {
                                 InventoryStockReport lastInventoryStock = inventoryStockReportRepo.findLastInventoryStock(inventory.getId(), millId)
                                         .orElse(InventoryStockReport.builder().build());
-                                BigDecimal millClosingStock = Objects.requireNonNullElse(lastInventoryStock.getOpeningStock(), BigDecimal.ZERO)
-                                        .add(Objects.requireNonNullElse(lastInventoryStock.getReceivedStock(), BigDecimal.ZERO))
-                                        .subtract(Objects.requireNonNullElse(lastInventoryStock.getIssuedStock(), BigDecimal.ZERO))
-                                        .subtract(Objects.requireNonNullElse(lastInventoryStock.getPaltiStock(), BigDecimal.ZERO))
-                                        .add(Objects.requireNonNullElse(lastInventoryStock.getUnusedStock(), BigDecimal.ZERO))
-                                        .add(Objects.requireNonNullElse(lastInventoryStock.getExcessStock(), BigDecimal.ZERO));
-                                closingStock = closingStock.add(millClosingStock);
+                                closingStock = closingStock.add(computeClosingStockFromEntity(lastInventoryStock));
                             }
 
                             return new InventoryProductSpec(
@@ -319,13 +313,7 @@ public class InventoryService extends BaseService {
             InventoryStockReport lastReport = inventoryStockReportRepo
                     .findLastInventoryStock(inventory.getId(), millId)
                     .orElse(InventoryStockReport.builder().build());
-            BigDecimal millClosing = Objects.requireNonNullElse(lastReport.getOpeningStock(), BigDecimal.ZERO)
-                    .add(Objects.requireNonNullElse(lastReport.getReceivedStock(), BigDecimal.ZERO))
-                    .subtract(Objects.requireNonNullElse(lastReport.getIssuedStock(), BigDecimal.ZERO))
-                    .subtract(Objects.requireNonNullElse(lastReport.getPaltiStock(), BigDecimal.ZERO))
-                    .add(Objects.requireNonNullElse(lastReport.getUnusedStock(), BigDecimal.ZERO))
-                    .add(Objects.requireNonNullElse(lastReport.getExcessStock(), BigDecimal.ZERO));
-            closingStock = closingStock.add(millClosing);
+            closingStock = closingStock.add(computeClosingStockFromEntity(lastReport));
         }
         inventoryDTO.setStockQuantity(closingStock);
         return inventoryDTO;
@@ -460,22 +448,54 @@ public class InventoryService extends BaseService {
         return totalClosing;
     }
 
+    /**
+     * closingStock = openingStock + receivedStock - issuedStock - paltiStock - productionStock
+     *              + unusedStock - shortageStock + excessStock
+     */
+    private BigDecimal computeClosingStock(
+            BigDecimal openingStock,
+            BigDecimal receivedStock,
+            BigDecimal issuedStock,
+            BigDecimal paltiStock,
+            BigDecimal productionStock,
+            BigDecimal unusedStock,
+            BigDecimal shortageStock,
+            BigDecimal excessStock
+    ) {
+        return Objects.requireNonNullElse(openingStock, BigDecimal.ZERO)
+                .add(Objects.requireNonNullElse(receivedStock, BigDecimal.ZERO))
+                .subtract(Objects.requireNonNullElse(issuedStock, BigDecimal.ZERO))
+                .subtract(Objects.requireNonNullElse(paltiStock, BigDecimal.ZERO))
+                .subtract(Objects.requireNonNullElse(productionStock, BigDecimal.ZERO))
+                .add(Objects.requireNonNullElse(unusedStock, BigDecimal.ZERO))
+                .subtract(Objects.requireNonNullElse(shortageStock, BigDecimal.ZERO))
+                .add(Objects.requireNonNullElse(excessStock, BigDecimal.ZERO));
+    }
+
     private BigDecimal computeClosingStock(InventoryStockReportEntryDTO entry) {
-        return Objects.requireNonNullElse(entry.getOpeningStock(), BigDecimal.ZERO)
-                .add(Objects.requireNonNullElse(entry.getReceivedStock(), BigDecimal.ZERO))
-                .subtract(Objects.requireNonNullElse(entry.getIssuedStock(), BigDecimal.ZERO))
-                .subtract(Objects.requireNonNullElse(entry.getPaltiStock(), BigDecimal.ZERO))
-                .add(Objects.requireNonNullElse(entry.getUnusedStock(), BigDecimal.ZERO))
-                .add(Objects.requireNonNullElse(entry.getExcessStock(), BigDecimal.ZERO));
+        return computeClosingStock(
+                entry.getOpeningStock(),
+                entry.getReceivedStock(),
+                entry.getIssuedStock(),
+                entry.getPaltiStock(),
+                entry.getProductionStock(),
+                entry.getUnusedStock(),
+                entry.getShortageStock(),
+                entry.getExcessStock()
+        );
     }
 
     private BigDecimal computeClosingStockFromEntity(InventoryStockReport report) {
-        return Objects.requireNonNullElse(report.getOpeningStock(), BigDecimal.ZERO)
-                .add(Objects.requireNonNullElse(report.getReceivedStock(), BigDecimal.ZERO))
-                .subtract(Objects.requireNonNullElse(report.getIssuedStock(), BigDecimal.ZERO))
-                .subtract(Objects.requireNonNullElse(report.getPaltiStock(), BigDecimal.ZERO))
-                .add(Objects.requireNonNullElse(report.getUnusedStock(), BigDecimal.ZERO))
-                .add(Objects.requireNonNullElse(report.getExcessStock(), BigDecimal.ZERO));
+        return computeClosingStock(
+                report.getOpeningStock(),
+                report.getReceivedStock(),
+                report.getIssuedStock(),
+                report.getPaltiStock(),
+                report.getProductionStock(),
+                report.getUnusedStock(),
+                report.getShortageStock(),
+                report.getExcessStock()
+        );
     }
 
     private InventoryStockReportDTO toInventoryStockReportDto(InventoryStockReportEntryDTO entry, Inventory inventory) {
@@ -658,7 +678,16 @@ public class InventoryService extends BaseService {
                 .unusedStock(monthlyTotal.getUnusedStock())
                 .shortageStock(monthlyTotal.getShortageStock())
                 .excessStock(monthlyTotal.getExcessStock())
-                .closingStock(monthlyTotal.getClosingStock())
+                .closingStock(computeClosingStock(
+                        monthlyTotal.getOpeningStock(),
+                        monthlyTotal.getReceivedStock(),
+                        monthlyTotal.getIssuedStock(),
+                        monthlyTotal.getPaltiStock(),
+                        monthlyTotal.getProductionStock(),
+                        monthlyTotal.getUnusedStock(),
+                        monthlyTotal.getShortageStock(),
+                        monthlyTotal.getExcessStock()
+                ))
                 .build();
     }
 
@@ -727,15 +756,16 @@ public class InventoryService extends BaseService {
     }
 
     private BigDecimal resolveMonthlyClosingStock(MonthlyConsumptionReportEntryDTO entry) {
-        if (entry.getClosingStock() != null) {
-            return entry.getClosingStock();
-        }
-        return Objects.requireNonNullElse(entry.getOpeningStock(), BigDecimal.ZERO)
-                .add(Objects.requireNonNullElse(entry.getReceivedStock(), BigDecimal.ZERO))
-                .subtract(Objects.requireNonNullElse(entry.getIssuedStock(), BigDecimal.ZERO))
-                .subtract(Objects.requireNonNullElse(entry.getPaltiStock(), BigDecimal.ZERO))
-                .add(Objects.requireNonNullElse(entry.getUnusedStock(), BigDecimal.ZERO))
-                .add(Objects.requireNonNullElse(entry.getExcessStock(), BigDecimal.ZERO));
+        return computeClosingStock(
+                entry.getOpeningStock(),
+                entry.getReceivedStock(),
+                entry.getIssuedStock(),
+                entry.getPaltiStock(),
+                entry.getProductionStock(),
+                entry.getUnusedStock(),
+                entry.getShortageStock(),
+                entry.getExcessStock()
+        );
     }
 
     private String formatMonthKey(YearMonth yearMonth) {
@@ -817,13 +847,7 @@ public class InventoryService extends BaseService {
                         for (Long mId : millIds) {
                             InventoryStockReport lastInventoryStock = inventoryStockReportRepo.findLastInventoryStock(inventory.getId(), mId)
                                     .orElse(InventoryStockReport.builder().build());
-                            BigDecimal millClosingStock = Objects.requireNonNullElse(lastInventoryStock.getOpeningStock(), BigDecimal.ZERO)
-                                    .add(Objects.requireNonNullElse(lastInventoryStock.getReceivedStock(), BigDecimal.ZERO))
-                                    .subtract(Objects.requireNonNullElse(lastInventoryStock.getIssuedStock(), BigDecimal.ZERO))
-                                    .subtract(Objects.requireNonNullElse(lastInventoryStock.getPaltiStock(), BigDecimal.ZERO))
-                                    .add(Objects.requireNonNullElse(lastInventoryStock.getUnusedStock(), BigDecimal.ZERO))
-                                    .add(Objects.requireNonNullElse(lastInventoryStock.getExcessStock(), BigDecimal.ZERO));
-                            closingStock = closingStock.add(millClosingStock);
+                            closingStock = closingStock.add(computeClosingStockFromEntity(lastInventoryStock));
                         }
 
                         return new InventoryProductSpec(
@@ -881,13 +905,7 @@ public class InventoryService extends BaseService {
                         InventoryStockReport lastReport = inventoryStockReportRepo
                                 .findLastInventoryStock(inventory.getId(), mId)
                                 .orElse(InventoryStockReport.builder().build());
-                        BigDecimal millClosing = Objects.requireNonNullElse(lastReport.getOpeningStock(), BigDecimal.ZERO)
-                                .add(Objects.requireNonNullElse(lastReport.getReceivedStock(), BigDecimal.ZERO))
-                                .subtract(Objects.requireNonNullElse(lastReport.getIssuedStock(), BigDecimal.ZERO))
-                                .subtract(Objects.requireNonNullElse(lastReport.getPaltiStock(), BigDecimal.ZERO))
-                                .add(Objects.requireNonNullElse(lastReport.getUnusedStock(), BigDecimal.ZERO))
-                                .add(Objects.requireNonNullElse(lastReport.getExcessStock(), BigDecimal.ZERO));
-                        closingStock = closingStock.add(millClosing);
+                        closingStock = closingStock.add(computeClosingStockFromEntity(lastReport));
                     }
                     inventoryDTO.setStockQuantity(closingStock);
                     return inventoryDTO;

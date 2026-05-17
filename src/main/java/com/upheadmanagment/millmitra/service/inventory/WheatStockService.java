@@ -466,12 +466,12 @@ public class WheatStockService extends BaseService {
      * productionConsumed is computed from production tables for that day;
      * closing = opening + received − consumed − productionConsumed +
      * adjustment.</li>
-     * <li><b>productStocks</b> – latest stock statement per product as of
-     * {@code toDate}.</li>
+     * <li><b>productStocks</b> – one merged stock entry per product per day in the
+     * range (missing days carry forward closing stock).</li>
      * <li><b>reprocessing</b> – all reprocessing records created within the
      * range.</li>
-     * <li><b>hessianBag / hdpeBag</b> – totals from all unloading reports in
-     * range.</li>
+     * <li><b>hessianBag / hdpeBag</b> – daily bag stock lists with carry-forward
+     * closing.</li>
      * </ul>
      *
      * @param fromDate start date (inclusive); defaults to today when null
@@ -536,9 +536,9 @@ public class WheatStockService extends BaseService {
             cursor = cursor.plusDays(1);
         }
 
-        // Unloading reports – bag counts across full range
+        // Unloading reports – include day before range for bag carry-forward opening
         List<UnloadingReport> unloadingReports = unloadingReportRepo
-                .findAllByCreatedAtBetweenAndDeletedFalse(rangeStart, rangeEnd);
+                .findAllByCreatedAtBetweenAndDeletedFalse(fromDate.minusDays(1).atStartOfDay(), rangeEnd);
 
         // Reprocessing – all records within range
         List<ReprocessingDTO> reprocessingList = reprocessingRepo
@@ -547,7 +547,8 @@ public class WheatStockService extends BaseService {
 
         return WheatStockRangeSummaryDTO.builder().fromDate(fromDate).toDate(toDate).wheatStock(wheatStockList)
                 .productStocks(getStockStatementByDateRange(fromDate, toDate)).reprocessing(reprocessingList)
-                .hessianBag(collectAllJuteBag(unloadingReports)).hdpeBag(collectAllPlasticBag(unloadingReports))
+                .hessianBag(buildBagStockByDateRange(unloadingReports, fromDate, toDate, true))
+                .hdpeBag(buildBagStockByDateRange(unloadingReports, fromDate, toDate, false))
                 .build();
     }
 
@@ -781,36 +782,213 @@ public class WheatStockService extends BaseService {
     }
 
     /**
-     * Retrieves date-range filtered stock statements grouped by product.
+     * Retrieves date-range filtered stock statements grouped by product with one merged
+     * entry per calendar day (opening = first record, closing = last, movements summed).
+     * Missing days carry forward the previous closing stock.
      */
     private List<ProductStockRangeDTO> getStockStatementByDateRange(LocalDate fromDate, LocalDate toDate) {
         LocalDate safeFromDate = Objects.requireNonNullElse(fromDate, LocalDate.now());
         LocalDate safeToDate = Objects.requireNonNullElse(toDate, safeFromDate);
-        LocalDateTime rangeStart = safeFromDate.atStartOfDay();
+        LocalDateTime fetchStart = safeFromDate.minusDays(1).atStartOfDay();
         LocalDateTime rangeEnd = safeToDate.atTime(23, 59, 59);
 
-        List<ProductBagMappingDTO> products = productBagMappingRepo.findAllByDeletedFalse().stream()
-                .map(super::mapFromProductBagMapping).toList();
+        Map<Long, ProductBagMappingDTO> productById = productBagMappingRepo.findAllByDeletedFalse().stream()
+                .map(super::mapFromProductBagMapping)
+                .collect(Collectors.toMap(ProductBagMappingDTO::getId, product -> product, (a, b) -> a));
 
-        Map<Long, List<StockStatementDTO>> stockByProduct = stockStatementRepo
-                .findAllByCreatedAtBetweenAndDeletedFalse(rangeStart, rangeEnd).stream().map(entity -> {
-                    StockStatementDTO dto = modelMapper.map(entity, StockStatementDTO.class);
-                    dto.setProductBagMappingId(entity.getProductBagMappingId());
-                    return dto;
+        Map<Long, List<StockStatement>> statementsByProduct = stockStatementRepo
+                .findAllByCreatedAtBetweenAndDeletedFalse(fetchStart, rangeEnd).stream()
+                .collect(Collectors.groupingBy(StockStatement::getProductBagMappingId));
+
+        return statementsByProduct.entrySet().stream()
+                .map(entry -> {
+                    ProductBagMappingDTO product = productById.get(entry.getKey());
+                    if (product == null) {
+                        return null;
+                    }
+
+                    Map<LocalDate, List<StockStatement>> byDate = entry.getValue().stream()
+                            .collect(Collectors.groupingBy(s -> s.getCreatedAt().toLocalDate()));
+
+                    Map<LocalDate, StockStatementDTO> recordsByDate = new HashMap<>();
+                    byDate.forEach((date, dayStatements) ->
+                            recordsByDate.put(date, mergeStockStatementsForDay(dayStatements, product)));
+
+                    List<StockStatementDTO> dailyStock = fillProductStockGaps(
+                            recordsByDate, safeFromDate, safeToDate, entry.getKey(), product);
+
+                    return ProductStockRangeDTO.builder()
+                            .productBagMapping(product)
+                            .stock(dailyStock)
+                            .build();
                 })
-                .collect(Collectors.groupingBy(StockStatementDTO::getProductBagMappingId, Collectors.collectingAndThen(
-                        Collectors.toList(),
-                        list -> list.stream().sorted(Comparator.comparing(StockStatementDTO::getCreatedAt)).toList())));
+                .filter(Objects::nonNull)
+                .filter(productStock -> !productStock.getStock().isEmpty())
+                .toList();
+    }
 
-        return products.stream().map(product -> {
-            List<StockStatementDTO> stocks = stockByProduct.getOrDefault(product.getId(), List.of()).stream()
-                    .peek(stock -> {
-                        stock.setProductBagMapping(product);
-                        stock.setProductName(product.getProductSKU());
-                        stock.setProductSKU(product.getProductSKU());
-                    }).toList();
-            return ProductStockRangeDTO.builder().productBagMapping(product).stock(stocks).build();
-        }).filter(productStock -> !productStock.getStock().isEmpty()).toList();
+    private StockStatementDTO mergeStockStatementsForDay(List<StockStatement> dayStatements,
+            ProductBagMappingDTO product) {
+        List<StockStatement> sorted = dayStatements.stream()
+                .sorted(Comparator.comparing(StockStatement::getCreatedAt))
+                .toList();
+        StockStatement first = sorted.get(0);
+        StockStatement last = sorted.get(sorted.size() - 1);
+        LocalDate date = first.getCreatedAt().toLocalDate();
+
+        BigDecimal production = sumBigDecimal(sorted, StockStatement::getProduction);
+        BigDecimal repackagingIn = sumBigDecimal(sorted, StockStatement::getRepackagingIn);
+        BigDecimal dispatch = sumBigDecimal(sorted, StockStatement::getDispatch);
+        BigDecimal adjustment = sumBigDecimal(sorted, StockStatement::getAdjustment);
+
+        BigDecimal opening = first.getOpening();
+        BigDecimal closing = last.getClosing() != null
+                ? last.getClosing()
+                : computeStockStatementClosing(opening, production, repackagingIn, dispatch, adjustment);
+
+        StockStatementDTO dto = new StockStatementDTO();
+        dto.setCreatedAt(date.atStartOfDay());
+        dto.setUpdatedAt(date.plusDays(1).atStartOfDay());
+        dto.setProductBagMappingId(product.getId());
+        dto.setProductName(product.getProductSKU());
+        dto.setProductSKU(product.getProductSKU());
+        dto.setOpening(opening);
+        dto.setProduction(production);
+        dto.setRepackagingIn(repackagingIn);
+        dto.setDispatch(dispatch);
+        dto.setAdjustment(adjustment);
+        dto.setClosing(closing);
+        return dto;
+    }
+
+    private List<StockStatementDTO> fillProductStockGaps(
+            Map<LocalDate, StockStatementDTO> recordsByDate,
+            LocalDate fromDate,
+            LocalDate toDate,
+            Long productBagMappingId,
+            ProductBagMappingDTO product
+    ) {
+        List<StockStatementDTO> result = new ArrayList<>();
+        BigDecimal previousClosing = resolveProductClosingBeforeDate(productBagMappingId, fromDate, recordsByDate);
+
+        for (LocalDate current = fromDate; !current.isAfter(toDate); current = current.plusDays(1)) {
+            StockStatementDTO entry = recordsByDate.get(current);
+            if (entry != null) {
+                result.add(entry);
+                previousClosing = entry.getClosing();
+            } else {
+                result.add(buildCarriedForwardStockStatement(current, previousClosing, product));
+            }
+        }
+        return result;
+    }
+
+    private StockStatementDTO buildCarriedForwardStockStatement(
+            LocalDate date,
+            BigDecimal closingStock,
+            ProductBagMappingDTO product
+    ) {
+        StockStatementDTO dto = new StockStatementDTO();
+        dto.setCreatedAt(date.atStartOfDay());
+        dto.setUpdatedAt(date.atStartOfDay());
+        dto.setProductBagMappingId(product.getId());
+        dto.setProductName(product.getProductSKU());
+        dto.setProductSKU(product.getProductSKU());
+        dto.setOpening(closingStock);
+        dto.setClosing(closingStock);
+        return dto;
+    }
+
+    private BigDecimal resolveProductClosingBeforeDate(
+            Long productBagMappingId,
+            LocalDate beforeDate,
+            Map<LocalDate, StockStatementDTO> recordsByDate
+    ) {
+        StockStatementDTO previousDayEntry = recordsByDate.get(beforeDate.minusDays(1));
+        if (previousDayEntry != null && previousDayEntry.getClosing() != null) {
+            return previousDayEntry.getClosing();
+        }
+
+        Optional<LocalDate> latestPriorDate = recordsByDate.keySet().stream()
+                .filter(date -> date.isBefore(beforeDate))
+                .max(Comparator.naturalOrder());
+        if (latestPriorDate.isPresent() && recordsByDate.get(latestPriorDate.get()).getClosing() != null) {
+            return recordsByDate.get(latestPriorDate.get()).getClosing();
+        }
+
+        return stockStatementRepo
+                .findTop1ByProductBagMappingIdAndDeletedFalseAndCreatedAtLessThanEqualOrderByCreatedAtDesc(
+                        productBagMappingId, beforeDate.atStartOfDay())
+                .map(StockStatement::getClosing)
+                .orElse(BigDecimal.ZERO);
+    }
+
+    private BigDecimal computeStockStatementClosing(
+            BigDecimal opening,
+            BigDecimal production,
+            BigDecimal repackagingIn,
+            BigDecimal dispatch,
+            BigDecimal adjustment
+    ) {
+        return Objects.requireNonNullElse(opening, BigDecimal.ZERO)
+                .add(Objects.requireNonNullElse(production, BigDecimal.ZERO))
+                .add(Objects.requireNonNullElse(repackagingIn, BigDecimal.ZERO))
+                .subtract(Objects.requireNonNullElse(dispatch, BigDecimal.ZERO))
+                .add(Objects.requireNonNullElse(adjustment, BigDecimal.ZERO));
+    }
+
+    private BigDecimal sumBigDecimal(List<StockStatement> statements,
+            java.util.function.Function<StockStatement, BigDecimal> getter) {
+        return statements.stream()
+                .map(getter)
+                .filter(Objects::nonNull)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+    }
+
+    /**
+     * Builds per-day bag totals from unloading reports with carry-forward closing stock.
+     */
+    private List<BagStockRangeDayDTO> buildBagStockByDateRange(
+            List<UnloadingReport> unloadingReports,
+            LocalDate fromDate,
+            LocalDate toDate,
+            boolean hessian
+    ) {
+        Map<LocalDate, Long> receiveByDate = unloadingReports.stream()
+                .collect(Collectors.groupingBy(
+                        report -> report.getCreatedAt().toLocalDate(),
+                        Collectors.summingLong(report -> hessian ? sumJuteBags(report) : sumPlasticBags(report))
+                ));
+
+        long previousClosing = unloadingReports.stream()
+                .filter(report -> report.getCreatedAt().toLocalDate().isBefore(fromDate))
+                .mapToLong(report -> hessian ? sumJuteBags(report) : sumPlasticBags(report))
+                .sum();
+
+        List<BagStockRangeDayDTO> result = new ArrayList<>();
+        for (LocalDate current = fromDate; !current.isAfter(toDate); current = current.plusDays(1)) {
+            long receive = receiveByDate.getOrDefault(current, 0L);
+            long opening = previousClosing;
+            long closing = opening + receive;
+            result.add(BagStockRangeDayDTO.builder()
+                    .date(current)
+                    .opening(opening)
+                    .receive(receive)
+                    .closing(closing)
+                    .build());
+            previousClosing = closing;
+        }
+        return result;
+    }
+
+    private long sumJuteBags(UnloadingReport report) {
+        return (report.getJuteQuality1() == null ? 0L : report.getJuteQuality1())
+                + (report.getJuteQuality2() == null ? 0L : report.getJuteQuality2())
+                + (report.getJuteQuality3() == null ? 0L : report.getJuteQuality3());
+    }
+
+    private long sumPlasticBags(UnloadingReport report) {
+        return report.getPlasticBags() == null ? 0L : report.getPlasticBags();
     }
 
     private List<WheatStockRangeProductDTO> buildInStockProductStocksByDateRange(LocalDate fromDate, LocalDate toDate) {
@@ -1068,16 +1246,11 @@ public class WheatStockService extends BaseService {
     }
 
     private Long collectAllJuteBag(List<UnloadingReport> unloadingReports) {
-        return unloadingReports.stream()
-                .map(e -> (e.getJuteQuality1() == null ? 0L : e.getJuteQuality1())
-                        + (e.getJuteQuality2() == null ? 0L : e.getJuteQuality2())
-                        + (e.getJuteQuality3() == null ? 0L : e.getJuteQuality3()))
-                .reduce(0L, Long::sum);
+        return unloadingReports.stream().mapToLong(this::sumJuteBags).sum();
     }
 
     private Long collectAllPlasticBag(List<UnloadingReport> unloadingReports) {
-        return unloadingReports.stream().map(e -> e.getPlasticBags() == null ? 0L : e.getPlasticBags()).reduce(0L,
-                Long::sum);
+        return unloadingReports.stream().mapToLong(this::sumPlasticBags).sum();
     }
 
     private ReprocessingDTO mapFromEntity(Reprocessing reprocessing) {

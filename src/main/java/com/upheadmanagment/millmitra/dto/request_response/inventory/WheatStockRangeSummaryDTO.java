@@ -37,10 +37,10 @@ public class WheatStockRangeSummaryDTO {
     /** All reprocessing records created within the date range. */
     private List<ReprocessingDTO> reprocessing;
 
-    /** Total jute / hessian bags received (from unloading reports) in the range. */
-    private long hessianBag;
+    /** Daily hessian / jute bag stock derived from unloading reports in the range. */
+    private List<BagStockRangeDayDTO> hessianBag;
 
-    /** Total HDPE / plastic bags received (from unloading reports) in the range. */
-    private long hdpeBag;
+    /** Daily HDPE / plastic bag stock derived from unloading reports in the range. */
+    private List<BagStockRangeDayDTO> hdpeBag;
 }
 

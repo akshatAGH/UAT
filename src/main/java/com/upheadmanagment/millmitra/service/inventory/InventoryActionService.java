@@ -16,7 +16,7 @@ import com.upheadmanagment.millmitra.entity.auth.User;
 import com.upheadmanagment.millmitra.entity.inventory.Inventory;
 import com.upheadmanagment.millmitra.entity.inventory.InventoryLog;
 import com.upheadmanagment.millmitra.entity.inventory.InventoryRequest;
-import com.upheadmanagment.millmitra.entity.inward.InventoryStockReport;
+import com.upheadmanagment.millmitra.entity.inventory.InventoryStockReport;
 import com.upheadmanagment.millmitra.entity.settings.Mill;
 import com.upheadmanagment.millmitra.entity.settings.RequisitionIdParameter;
 import com.upheadmanagment.millmitra.enums.auth.Roles;
