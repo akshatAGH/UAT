@@ -26,12 +26,24 @@ public class SaudaTermEnums {
         THIRTY_DAYS("No CD"),
         ADVANCE("Advance"),
         FIVE_DAYS("No CD"),
+        TEN_DAYS("1% CD"),
+        THREE_TO_FOUR_DAYS("2% CD"),
+        TWENTY_ONE_DAYS("No CD"),
         FORTY_DAYS("No CD");
 
         private final String description;
 
         PaymentTerm(String description) {
             this.description = description;
+        }
+
+        /** Cash discount (CD) percentage for payment advice and Tally voucher preview. */
+        public int getCashDiscountPercent() {
+            return switch (this) {
+                case SEVEN_DAYS, TEN_DAYS -> 1;
+                case THREE_TO_FOUR_DAYS -> 2;
+                default -> 0;
+            };
         }
     }
 
