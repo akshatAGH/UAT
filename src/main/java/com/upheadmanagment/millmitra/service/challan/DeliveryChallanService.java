@@ -318,6 +318,7 @@ public class DeliveryChallanService extends BaseService {
     public DeliveryChallanDTO updateChallanItem(Long challanId, Long itemId, UpdateChallanItemRequest request) throws EntityNotFoundException {
         DeliveryChallan challan = deliveryChallanRepo.findById(challanId)
                 .orElseThrow(() -> new EntityNotFoundException("Delivery Challan not found with id: " + challanId));
+        salesSaudaHelper.assertSaudaEditableByPurchaseOrderId(challan.getSaudaId());
         ChallanItem item = challanItemRepo.findByIdAndDeliveryChallanIdAndDeletedFalse(itemId, challanId)
                 .orElseThrow(() -> new EntityNotFoundException("Challan Item not found with id: " + itemId));
 
@@ -361,6 +362,7 @@ public class DeliveryChallanService extends BaseService {
     public DeliveryChallanDTO removeChallanItem(Long challanId, Long itemId) throws EntityNotFoundException {
         DeliveryChallan challan = deliveryChallanRepo.findById(challanId)
                 .orElseThrow(() -> new EntityNotFoundException("Delivery Challan not found with id: " + challanId));
+        salesSaudaHelper.assertSaudaEditableByPurchaseOrderId(challan.getSaudaId());
         ChallanItem item = challanItemRepo.findByIdAndDeliveryChallanIdAndDeletedFalse(itemId, challanId)
                 .orElseThrow(() -> new EntityNotFoundException("Challan Item not found with id: " + itemId));
         item.setDeleted(true);

@@ -564,7 +564,7 @@ public class ProductBhaavBookController {
     @PutMapping("/purchase-order/{id}/edit")
     public ResponseEntity<Object> editDirectSauda(
             @PathVariable("id") Long id,
-            @RequestBody EditDirectSaudaRequest request) throws EntityNotFoundException {
+            @RequestBody EditDirectSaudaRequest request) throws EntityNotFoundException, InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setData(productSaudaService.editDirectSauda(id, request));
         response.setStatus(HttpStatus.OK.value());

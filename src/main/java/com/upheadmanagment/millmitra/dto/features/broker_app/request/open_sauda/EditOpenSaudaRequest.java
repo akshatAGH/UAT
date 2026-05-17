@@ -7,6 +7,7 @@
 package com.upheadmanagment.millmitra.dto.features.broker_app.request.open_sauda;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
+import com.upheadmanagment.millmitra.dto.request_response.sauda.sales.EditSaudaProductRequest;
 import com.upheadmanagment.millmitra.enums.sales.DeliveryType;
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -16,6 +17,7 @@ import lombok.experimental.SuperBuilder;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.List;
 
 /**
  * Request DTO for a full edit of an Open Sales Sauda.
@@ -84,4 +86,10 @@ public class EditOpenSaudaRequest {
     private String discountUnit;
     private BigDecimal GST;
     private BigDecimal totalAmount;
+
+    /**
+     * Product lines to create or update in the same request.
+     * {@code id} null → create (requires {@code productId}); {@code id} set → update existing line.
+     */
+    private List<EditSaudaProductRequest> products;
 }

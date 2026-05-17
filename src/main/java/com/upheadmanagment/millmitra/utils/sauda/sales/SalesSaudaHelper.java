@@ -6,12 +6,29 @@
 
 package com.upheadmanagment.millmitra.utils.sauda.sales;
 
+import com.upheadmanagment.millmitra.dto.request_response.sauda.sales.EditSaudaProductRequest;
+import com.upheadmanagment.millmitra.entity.prices.ExMillPrice;
+import com.upheadmanagment.millmitra.entity.sauda.sales.DirectSaudaProduct;
+import com.upheadmanagment.millmitra.entity.sauda.sales.ProductSaudaResponse;
+import com.upheadmanagment.millmitra.entity.sauda.sales.PurchaseOrderInformation;
+import com.upheadmanagment.millmitra.entity.settings.ProductBagMapping;
 import com.upheadmanagment.millmitra.entity.settings.sales.PoNumberParams;
 import com.upheadmanagment.millmitra.entity.settings.sales.ProductSaudaIdParams;
 import com.upheadmanagment.millmitra.enums.global.Separator;
 import com.upheadmanagment.millmitra.enums.purchase.form.SuffixFiledType;
+import com.upheadmanagment.millmitra.enums.sales.DeliveryType;
+import com.upheadmanagment.millmitra.enums.sales.ProductResponse;
+import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
+import com.upheadmanagment.millmitra.exception.ExecutionNotAllowException;
+import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
+import com.upheadmanagment.millmitra.repository.prices.ExMillPriceRepo;
+import com.upheadmanagment.millmitra.repository.sauda.sales.DirectSaudaProductRepo;
 import com.upheadmanagment.millmitra.repository.sauda.sales.PoNumberParamsRepo;
 import com.upheadmanagment.millmitra.repository.sauda.sales.ProductSaudaIdParamsRepo;
+import com.upheadmanagment.millmitra.repository.sauda.sales.ProductSaudaResponseRepo;
+import com.upheadmanagment.millmitra.repository.sauda.sales.PurchaseOrderInformationRepo;
+import com.upheadmanagment.millmitra.repository.setting.ProductBagMappingRepo;
+import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -38,6 +55,12 @@ import java.util.Objects;
 public class SalesSaudaHelper {
     private final ProductSaudaIdParamsRepo productSaudaIdParamsRepo;
     private final PoNumberParamsRepo poNumberParamsRepo;
+    private final ProductSaudaResponseRepo productSaudaResponseRepo;
+    private final PurchaseOrderInformationRepo purchaseOrderInformationRepo;
+    private final DirectSaudaProductRepo directSaudaProductRepo;
+    private final ProductBagMappingRepo productBagMappingRepo;
+    private final ExMillPriceRepo exMillPriceRepo;
+    private final MassagesUtil massagesUtil;
 
     @Transactional
     public String generateSaudaId(List<String> saudaIds) {
@@ -378,5 +401,174 @@ public class SalesSaudaHelper {
      */
     public BigDecimal getBagPriceFromQuintalPrice(BigDecimal quintalPrice, BigDecimal bagWeight, BigDecimal noPerUnit) {
         return getPricePerBag(quintalPrice, bagWeight, noPerUnit);
+    }
+
+    /**
+     * Ensures the sauda is still editable ({@link ProductResponse#SCHEDULED}).
+     * Corrections are blocked once the deal is fully dispatched ({@link ProductResponse#DISPATCHED}).
+     */
+    public void assertSaudaEditable(PurchaseOrderInformation poi) {
+        if (poi == null || poi.getProductSaudaResponseId() == null) {
+            return;
+        }
+        ProductSaudaResponse psr = productSaudaResponseRepo.findById(poi.getProductSaudaResponseId()).orElse(null);
+        if (psr == null) {
+            return;
+        }
+        if (!ProductResponse.SCHEDULED.equals(psr.getOfficerStatus())) {
+            throw new ExecutionNotAllowException(
+                    massagesUtil.languageProcess("SalesSaudaHelper.sauda.edit.notAllowed.message", null));
+        }
+    }
+
+    public void assertSaudaEditableByPurchaseOrderId(Long purchaseOrderId) {
+        if (purchaseOrderId == null) {
+            return;
+        }
+        purchaseOrderInformationRepo.findByIdAndDeletedFalse(purchaseOrderId)
+                .ifPresent(this::assertSaudaEditable);
+    }
+
+    /**
+     * Keeps {@link ProductSaudaResponse} party / logistics fields aligned with the edited sauda book header.
+     */
+    @Transactional
+    public void syncProductSaudaResponseHeader(PurchaseOrderInformation poi) {
+        if (poi == null || poi.getProductSaudaResponseId() == null) {
+            return;
+        }
+        productSaudaResponseRepo.findById(poi.getProductSaudaResponseId()).ifPresent(psr -> {
+            psr.setBrokerId(poi.getBrokerId());
+            psr.setCustomerId(poi.getCustomerId());
+            psr.setRegionId(poi.getRegionId());
+            psr.setDeliveryType(poi.getDeliveryType());
+            psr.setExpectedDeliveryDate(poi.getExpectedDeliveryDate());
+            productSaudaResponseRepo.save(psr);
+        });
+    }
+
+    /**
+     * Creates or updates product lines from an edit request list.
+     *
+     * @param poi     parent sauda book
+     * @param products lines to apply; skipped when {@code null} or empty
+     * @param millIds  mills for default Ex-Mill pricing on new lines
+     */
+    @Transactional
+    public void applyProductListEdits(PurchaseOrderInformation poi, List<EditSaudaProductRequest> products, List<Long> millIds)
+            throws EntityNotFoundException, InvalidArgumentException {
+        if (products == null || products.isEmpty()) {
+            return;
+        }
+        for (EditSaudaProductRequest line : products) {
+            if (line == null) {
+                continue;
+            }
+            if (line.getId() == null) {
+                createProductLine(poi, line, millIds);
+            } else {
+                updateProductLine(poi, line);
+            }
+        }
+    }
+
+    private void createProductLine(PurchaseOrderInformation poi, EditSaudaProductRequest line, List<Long> millIds)
+            throws InvalidArgumentException {
+        if (line.getProductId() == null) {
+            throw new InvalidArgumentException(
+                    massagesUtil.languageProcess("SalesSaudaHelper.sauda.product.productId.required.message", null));
+        }
+
+        ProductBagMapping pbm = productBagMappingRepo.findById(line.getProductId()).orElse(null);
+        BigDecimal bw = (pbm != null && pbm.getBagWeight() != null) ? BigDecimal.valueOf(pbm.getBagWeight()) : BigDecimal.ONE;
+        BigDecimal npu = (pbm != null && pbm.getNoPerUnit() != null) ? pbm.getNoPerUnit() : BigDecimal.ONE;
+
+        BigDecimal valuePerQuintal;
+        BigDecimal valuePerBag;
+        String type;
+
+        if (line.getQuantityPerBag() != null) {
+            valuePerQuintal = getQuintalValueFromBag(line.getQuantityPerBag(), bw, npu);
+            valuePerBag = line.getQuantityPerBag();
+            type = "BAG";
+        } else if (line.getQuantityPerUnit() != null) {
+            valuePerQuintal = line.getQuantityPerUnit();
+            valuePerBag = getBagValueFromQuintal(line.getQuantityPerUnit(), bw, npu);
+            type = "QUINTAL";
+        } else {
+            valuePerQuintal = null;
+            valuePerBag = null;
+            type = null;
+        }
+
+        BigDecimal unitPrice = Objects.requireNonNullElseGet(line.getProductUnitPrice(), () -> {
+            List<ExMillPrice> prices = exMillPriceRepo.findAllByProductBagMappingIdAndMillIdInAndDeletedFalse(
+                    line.getProductId(), millIds);
+            return prices.stream()
+                    .map(ExMillPrice::getUnitPricePerQuintal)
+                    .reduce(BigDecimal.ZERO, BigDecimal::add)
+                    .divide(prices.isEmpty() ? BigDecimal.ONE : BigDecimal.valueOf(prices.size()), 3, RoundingMode.DOWN);
+        });
+
+        DirectSaudaProduct newItem = DirectSaudaProduct.builder()
+                .productId(line.getProductId())
+                .outsourceMainProductId(line.getOutsourceMainProductId())
+                .productQuantityPerQuintal(valuePerQuintal)
+                .productQuantityPerBag(valuePerBag)
+                .unitPricePerQuintal(unitPrice)
+                .type(type)
+                .purchaseOrderInformationId(poi)
+                .build();
+
+        if (DeliveryType.EX_MILL.equals(poi.getDeliveryType())) {
+            newItem.setFreightAmount(BigDecimal.ZERO);
+            newItem.setAdditionalAmount(BigDecimal.ZERO);
+        } else {
+            newItem.setFreightAmount(line.getFreightAmount());
+            newItem.setAdditionalAmount(line.getAdditionalAmount());
+        }
+
+        directSaudaProductRepo.save(newItem);
+    }
+
+    private void updateProductLine(PurchaseOrderInformation poi, EditSaudaProductRequest line)
+            throws EntityNotFoundException {
+        DirectSaudaProduct item = directSaudaProductRepo
+                .findByIdAndPurchaseOrderInformationIdAndDeletedFalse(line.getId(), poi)
+                .orElseThrow(() -> new EntityNotFoundException(
+                        massagesUtil.languageProcess("SalesSaudaHelper.sauda.product.notFound.message", null)));
+
+        if (line.getProductId() != null) {
+            item.setProductId(line.getProductId());
+        }
+        if (line.getOutsourceMainProductId() != null) {
+            item.setOutsourceMainProductId(line.getOutsourceMainProductId());
+        }
+
+        ProductBagMapping pbm = productBagMappingRepo.findById(item.getProductId()).orElse(null);
+        BigDecimal bw = (pbm != null && pbm.getBagWeight() != null) ? BigDecimal.valueOf(pbm.getBagWeight()) : BigDecimal.ONE;
+        BigDecimal npu = (pbm != null && pbm.getNoPerUnit() != null) ? pbm.getNoPerUnit() : BigDecimal.ONE;
+
+        if (line.getQuantityPerBag() != null) {
+            item.setProductQuantityPerBag(line.getQuantityPerBag());
+            item.setProductQuantityPerQuintal(getQuintalValueFromBag(line.getQuantityPerBag(), bw, npu));
+            item.setType("BAG");
+        } else if (line.getQuantityPerUnit() != null) {
+            item.setProductQuantityPerQuintal(line.getQuantityPerUnit());
+            item.setProductQuantityPerBag(getBagValueFromQuintal(line.getQuantityPerUnit(), bw, npu));
+            item.setType("QUINTAL");
+        }
+
+        if (line.getProductUnitPrice() != null) {
+            item.setUnitPricePerQuintal(line.getProductUnitPrice());
+        }
+        if (line.getFreightAmount() != null) {
+            item.setFreightAmount(line.getFreightAmount());
+        }
+        if (line.getAdditionalAmount() != null) {
+            item.setAdditionalAmount(line.getAdditionalAmount());
+        }
+
+        directSaudaProductRepo.save(item);
     }
 }
