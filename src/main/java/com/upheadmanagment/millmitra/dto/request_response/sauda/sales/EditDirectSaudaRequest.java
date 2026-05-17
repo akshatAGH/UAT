@@ -15,6 +15,7 @@ import lombok.NoArgsConstructor;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.List;
 
 /**
  * Request DTO for a full header-level edit of a Direct Sales Sauda
@@ -60,6 +61,9 @@ public class EditDirectSaudaRequest {
     private LocalDateTime expectedDeliveryDate;
 
     @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ss.SSS", timezone = "Asia/Kolkata")
+    private List<LocalDateTime> scheduledDeliveryDate;
+
+    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ss.SSS", timezone = "Asia/Kolkata")
     private LocalDateTime saudaExpiry;
 
     // ── Billing fields (optional; omit if only header needs updating) ────────
@@ -71,4 +75,10 @@ public class EditDirectSaudaRequest {
     private String discountUnit;
     private BigDecimal GST;
     private BigDecimal totalAmount;
+
+    /**
+     * Product lines to create or update in the same request.
+     * {@code id} null → create (requires {@code productId}); {@code id} set → update existing line.
+     */
+    private List<EditSaudaProductRequest> products;
 }

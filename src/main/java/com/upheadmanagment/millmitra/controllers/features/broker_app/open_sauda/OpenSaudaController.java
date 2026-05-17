@@ -12,8 +12,10 @@ import com.upheadmanagment.millmitra.dto.features.broker_app.request.open_sauda.
 import com.upheadmanagment.millmitra.dto.request_response.GlobalResponse;
 import com.upheadmanagment.millmitra.dto.request_response.dispatch.DispatchDeliveryDTO;
 import com.upheadmanagment.millmitra.dto.request_response.sauda.record.DirectProductRequest;
+import com.upheadmanagment.millmitra.dto.request_response.sauda.sales.UpdateSaudaProductRequest;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
+import com.upheadmanagment.millmitra.exception.ExecutionNotAllowException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.service.features.broker_app.open_sauda.OpenSaudaService;
 import com.upheadmanagment.millmitra.telemetry.annotation.TrackFeature;
@@ -76,7 +78,7 @@ public class OpenSaudaController {
     @PutMapping("/{id}/edit") // TODO: APP USE
     public ResponseEntity<Object> editOpenSauda(
             @PathVariable("id") Long id,
-            @RequestBody EditOpenSaudaRequest request) throws EntityNotFoundException {
+            @RequestBody EditOpenSaudaRequest request) throws EntityNotFoundException, InvalidArgumentException, ExecutionNotAllowException {
         return ResponseEntity.ok(
                 GlobalResponse.of(
                         HttpStatus.OK.value(),
@@ -106,11 +108,40 @@ public class OpenSaudaController {
     @PostMapping("/{id}/products/add") // TODO: APP USE
     public ResponseEntity<Object> addSaudaProduct(
             @PathVariable("id") Long id,
-            @RequestBody DirectProductRequest product) throws EntityNotFoundException, InvalidArgumentException {
+            @RequestBody DirectProductRequest product) throws EntityNotFoundException, InvalidArgumentException, ExecutionNotAllowException {
         return ResponseEntity.ok(
                 GlobalResponse.of(
                         HttpStatus.OK.value(),
                         openSaudaService.addSaudaProduct(id, product),
+                        massagesUtil.languageProcess("global.success.message", null)
+                )
+        );
+    }
+
+    @TrackFeature("OPEN_SAUDA_PRODUCT_EDIT")
+    @PutMapping("/{id}/products/{saudaItemId}/edit")
+    public ResponseEntity<Object> updateSaudaProduct(
+            @PathVariable("id") Long purchaseOrderId,
+            @PathVariable("saudaItemId") Long saudaItemId,
+            @RequestBody UpdateSaudaProductRequest request) throws EntityNotFoundException, ExecutionNotAllowException {
+        return ResponseEntity.ok(
+                GlobalResponse.of(
+                        HttpStatus.OK.value(),
+                        openSaudaService.updateSaudaProduct(purchaseOrderId, saudaItemId, request),
+                        massagesUtil.languageProcess("global.success.message", null)
+                )
+        );
+    }
+
+    @TrackFeature("OPEN_SAUDA_PRODUCT_REMOVE")
+    @PutMapping("/{id}/products/{saudaItemId}/remove")
+    public ResponseEntity<Object> removeSaudaProduct(
+            @PathVariable("id") Long purchaseOrderId,
+            @PathVariable("saudaItemId") Long saudaItemId) throws EntityNotFoundException, ExecutionNotAllowException {
+        return ResponseEntity.ok(
+                GlobalResponse.of(
+                        HttpStatus.OK.value(),
+                        openSaudaService.removeSaudaProduct(purchaseOrderId, saudaItemId),
                         massagesUtil.languageProcess("global.success.message", null)
                 )
         );

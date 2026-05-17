@@ -1157,6 +1157,10 @@ public class BaseService {
 
         if (!StringUtils.hasLength(purchaseOrderInformation.getSupplierName()))
             response.setSupplierName(Objects.requireNonNullElse(response.getCustomer(), new CustomerDto()).getName());
+        if ((response.getScheduledDeliveryDate() == null || response.getScheduledDeliveryDate().isEmpty())
+                && response.getExpectedDeliveryDate() != null) {
+            response.setScheduledDeliveryDate(List.of(response.getExpectedDeliveryDate()));
+        }
         return response;
     }
 
