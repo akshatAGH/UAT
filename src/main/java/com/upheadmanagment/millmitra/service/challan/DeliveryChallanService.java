@@ -816,12 +816,13 @@ public class DeliveryChallanService extends BaseService {
 
         BigDecimal bagPrice = item.getUnitPriceInBags();
         if (bagPrice == null && quintalPrice != null) {
+            BigDecimal finalQuintalPrice = quintalPrice;
             bagPrice = getProductBagMappingForItem(item)
                     .filter(m -> m.getBagWeight() != null && m.getBagWeight() > 0)
                     .map(m -> {
                         BigDecimal bw = BigDecimal.valueOf(m.getBagWeight());
                         BigDecimal npu = m.getNoPerUnit() != null ? m.getNoPerUnit() : BigDecimal.ONE;
-                        return salesSaudaHelper.getBagPriceFromQuintalPrice(quintalPrice, bw, npu);
+                        return salesSaudaHelper.getBagPriceFromQuintalPrice(finalQuintalPrice, bw, npu);
                     })
                     .orElse(null);
         }
