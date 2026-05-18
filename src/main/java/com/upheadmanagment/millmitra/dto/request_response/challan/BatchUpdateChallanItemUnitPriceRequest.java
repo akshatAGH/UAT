@@ -28,6 +28,9 @@ public class BatchUpdateChallanItemUnitPriceRequest {
     public static class BatchItemUnitPriceUpdate {
         private Long itemId;
         private BigDecimal unitPrice;
+        private BigDecimal quantityToDispatch;
+        private BigDecimal quantityToDispatchInBags;
     }
 }
+
 
