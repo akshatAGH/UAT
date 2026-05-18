@@ -2180,8 +2180,8 @@ public class BaseService {
         dto.setRepackagedQuantity(Objects.requireNonNullElse(entity.getRepackagedQuantity(), entity.getQuantity()));
         dto.setInventoryAdjustment(Objects.requireNonNullElse(entity.getInventoryAdjustment(), BigDecimal.ZERO));
         dto.setQuantity(Objects.requireNonNullElse(dto.getRepackagedQuantity(), entity.getQuantity()));
-        // Repackaging "eventTime" is the effective timestamp for the operation (stored as createdAt).
-        dto.setEventTime(entity.getCreatedAt());
+        // Prefer explicit eventTime; fall back to createdAt for legacy rows.
+        dto.setEventTime(Objects.requireNonNullElse(entity.getEventTime(), entity.getCreatedAt()));
 
         if (entity.getOutsourceMainProduct() != null) {
             OutsourceMainProductDTO outsourceProductDTO = modelMapper.map(entity.getOutsourceMainProduct(), OutsourceMainProductDTO.class);
