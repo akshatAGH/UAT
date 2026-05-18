@@ -704,9 +704,14 @@ public class DeliveryChallanService extends BaseService {
                     ChallanItem item = challanItemRepo.findByIdAndDeliveryChallanIdAndDeletedFalse(itemUpdate.getItemId(), challanId)
                             .orElseThrow(() -> new EntityNotFoundException("Challan Item not found with id: " + itemUpdate.getItemId()));
 
+                    boolean updated = false;
+                    Map<String, Object> result = new LinkedHashMap<>();
+                    result.put("itemId", itemUpdate.getItemId());
+
                     if (itemUpdate.getUnitPrice() != null) {
                         BigDecimal previousPrice = item.getUnitPrice();
                         item.setUnitPrice(itemUpdate.getUnitPrice());
+                        updated = true;
 
                         // Update associated sauda product if exists
                         DirectSaudaProduct saudaProduct = directSaudaProductRepo.findById(item.getSaudaItemId()).orElse(null);
@@ -715,16 +720,44 @@ public class DeliveryChallanService extends BaseService {
                             directSaudaProductRepo.save(saudaProduct);
                         }
 
+                        result.put("previousPrice", previousPrice);
+                        result.put("newPrice", itemUpdate.getUnitPrice());
+                    }
+
+                    if (itemUpdate.getQuantityToDispatch() != null || itemUpdate.getQuantityToDispatchInBags() != null) {
+                        ChallanItemDTO pseudoRequest = ChallanItemDTO.builder()
+                                .quantityToDispatch(itemUpdate.getQuantityToDispatch())
+                                .quantityToDispatchInBags(itemUpdate.getQuantityToDispatchInBags())
+                                .build();
+
+                        DirectSaudaProduct saudaProduct = directSaudaProductRepo.findById(item.getSaudaItemId()).orElse(null);
+                        if (saudaProduct != null) {
+                            ProductBagMapping mapping = productBagMappingRepo.findByIdAndDeletedFalse(saudaProduct.getProductId())
+                                    .or(() -> productBagMappingRepo.findById(saudaProduct.getProductId()))
+                                    .orElse(null);
+                            if (mapping != null) {
+                                resolveAndSetQuantities(item, pseudoRequest, mapping);
+                            } else {
+                                if (itemUpdate.getQuantityToDispatch() != null) {
+                                    item.setQuantityToDispatch(itemUpdate.getQuantityToDispatch());
+                                }
+                                if (itemUpdate.getQuantityToDispatchInBags() != null) {
+                                    item.setQuantityToDispatchInBags(itemUpdate.getQuantityToDispatchInBags());
+                                }
+                            }
+                            updated = true;
+                        }
+                        result.put("quantityToDispatch", item.getQuantityToDispatch());
+                        result.put("quantityToDispatchInBags", item.getQuantityToDispatchInBags());
+                    }
+
+                    if (updated) {
                         challanItemRepo.save(item);
+                    }
                         successCount++;
 
-                        updatedItems.add(Map.of(
-                                "itemId", itemUpdate.getItemId(),
-                                "previousPrice", previousPrice,
-                                "newPrice", itemUpdate.getUnitPrice(),
-                                "status", "SUCCESS"
-                        ));
-                    }
+                    result.put("status", "SUCCESS");
+                    updatedItems.add(result);
                 } catch (EntityNotFoundException e) {
                     failureCount++;
                     updatedItems.add(Map.of(
