@@ -96,7 +96,7 @@ public class DeliveryChallanController {
             @PathVariable Long challanId,
             @PathVariable Long itemId,
             @RequestBody UpdateChallanItemRequest request
-    ) throws EntityNotFoundException {
+    ) throws EntityNotFoundException, InvalidArgumentException {
         return ResponseEntity.ok(
                 GlobalResponse.of(
                         HttpStatus.OK.value(),
