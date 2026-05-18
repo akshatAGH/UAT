@@ -33,8 +33,13 @@ public class ChallanItem extends BaseEntity {
     @Column(name = "product_name")
     private String productName;
 
+    /** Unit price per Quintal. */
     @Column(name = "unit_price")
     private BigDecimal unitPrice;
+
+    /** Unit price per Bag; auto-calculated from {@link #unitPrice} when only quintal price is supplied. */
+    @Column(name = "unit_price_in_bags")
+    private BigDecimal unitPriceInBags;
 
     @Column(name = "quantity_to_dispatch", nullable = false)
     private BigDecimal quantityToDispatch;

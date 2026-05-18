@@ -27,7 +27,10 @@ public class BatchUpdateChallanItemUnitPriceRequest {
     @Builder
     public static class BatchItemUnitPriceUpdate {
         private Long itemId;
+        /** Unit price per Quintal. */
         private BigDecimal unitPrice;
+        /** Unit price per Bag. */
+        private BigDecimal unitPriceInBags;
         private BigDecimal quantityToDispatch;
         private BigDecimal quantityToDispatchInBags;
     }
