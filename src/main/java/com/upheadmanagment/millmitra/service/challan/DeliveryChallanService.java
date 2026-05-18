@@ -7,6 +7,7 @@
 package com.upheadmanagment.millmitra.service.challan;
 
 import com.upheadmanagment.millmitra.core.FeatureSource;
+import com.upheadmanagment.millmitra.dto.request_response.challan.BatchUpdateChallanItemUnitPriceRequest;
 import com.upheadmanagment.millmitra.dto.request_response.challan.ChallanItemDTO;
 import com.upheadmanagment.millmitra.dto.request_response.challan.DeliveryChallanDTO;
 import com.upheadmanagment.millmitra.dto.request_response.challan.UpdateChallanItemRequest;
@@ -441,8 +442,19 @@ public class DeliveryChallanService extends BaseService {
     }
 
     /**
-     * Overload with bagOnly view toggle (no saudaId filter).
+     * Apply quantity view based on bagOnly flag.
+     * If bagOnly is true and there are items with quantities to dispatch,
+     * adjust quantities based on delivered amounts.
      */
+    private DeliveryChallanDTO applyQuantityView(DeliveryChallanDTO dto, boolean bagOnly) {
+        if (!bagOnly || dto == null || dto.getItems() == null) {
+            return dto;
+        }
+        // When bagOnly is true, set quantityToDispatch to null (only show bags)
+        dto.getItems().forEach(item -> item.setQuantityToDispatch(null));
+        return dto;
+    }
+
     public List<DeliveryChallanDTO> getAllChallans(LocalDateTime requestDate, String query, boolean bagOnly) {
         return getAllChallans(requestDate, query, null, null).stream()
                 .map(dto -> applyQuantityView(dto, bagOnly))
@@ -708,13 +720,108 @@ public class DeliveryChallanService extends BaseService {
         cell.setCellStyle(style);
     }
 
-    private DeliveryChallanDTO applyQuantityView(DeliveryChallanDTO dto, boolean bagOnly) {
-         if (!bagOnly || dto == null || dto.getItems() == null) {
-             return dto;
-         }
-         dto.getItems().forEach(item -> item.setQuantityToDispatch(null));
-         return dto;
-     }
+    @Transactional
+    public Map<String, Object> batchUpdateChallanItemUnitPrice(Long challanId, BatchUpdateChallanItemUnitPriceRequest request) throws EntityNotFoundException {
+        DeliveryChallan challan = deliveryChallanRepo.findById(challanId)
+                .orElseThrow(() -> new EntityNotFoundException("Delivery Challan not found with id: " + challanId));
+
+        // ensure sauda is editable
+        salesSaudaHelper.assertSaudaEditableByPurchaseOrderId(challan.getSaudaId());
+
+        List<Map<String, Object>> updatedItems = new ArrayList<>();
+        int successCount = 0;
+        int failureCount = 0;
+
+        if (request.getItems() != null && !request.getItems().isEmpty()) {
+            for (BatchUpdateChallanItemUnitPriceRequest.BatchItemUnitPriceUpdate itemUpdate : request.getItems()) {
+                try {
+                    ChallanItem item = challanItemRepo.findByIdAndDeliveryChallanIdAndDeletedFalse(itemUpdate.getItemId(), challanId)
+                            .orElseThrow(() -> new EntityNotFoundException("Challan Item not found with id: " + itemUpdate.getItemId()));
+
+                    boolean updated = false;
+                    Map<String, Object> result = new LinkedHashMap<>();
+                    result.put("itemId", itemUpdate.getItemId());
+
+                    if (itemUpdate.getUnitPrice() != null) {
+                        BigDecimal previousPrice = item.getUnitPrice();
+                        item.setUnitPrice(itemUpdate.getUnitPrice());
+                        updated = true;
+
+                        // Update associated sauda product if exists
+                        DirectSaudaProduct saudaProduct = directSaudaProductRepo.findById(item.getSaudaItemId()).orElse(null);
+                        if (saudaProduct != null) {
+                            saudaProduct.setUnitPricePerQuintal(itemUpdate.getUnitPrice());
+                            directSaudaProductRepo.save(saudaProduct);
+                        }
+
+                        result.put("previousPrice", previousPrice);
+                        result.put("newPrice", itemUpdate.getUnitPrice());
+                    }
+
+                    if (itemUpdate.getQuantityToDispatch() != null || itemUpdate.getQuantityToDispatchInBags() != null) {
+                        updated = true;
+
+                        ChallanItemDTO pseudoRequest = ChallanItemDTO.builder()
+                                .quantityToDispatch(itemUpdate.getQuantityToDispatch())
+                                .quantityToDispatchInBags(itemUpdate.getQuantityToDispatchInBags())
+                                .build();
+
+                        DirectSaudaProduct saudaProduct = directSaudaProductRepo.findById(item.getSaudaItemId()).orElse(null);
+                        if (saudaProduct != null) {
+                            ProductBagMapping mapping = productBagMappingRepo.findByIdAndDeletedFalse(saudaProduct.getProductId())
+                                    .or(() -> productBagMappingRepo.findById(saudaProduct.getProductId()))
+                                    .orElse(null);
+                            if (mapping != null) {
+                                resolveAndSetQuantities(item, pseudoRequest, mapping);
+                            } else {
+                                if (itemUpdate.getQuantityToDispatch() != null) {
+                                    item.setQuantityToDispatch(itemUpdate.getQuantityToDispatch());
+                                }
+                                if (itemUpdate.getQuantityToDispatchInBags() != null) {
+                                    item.setQuantityToDispatchInBags(itemUpdate.getQuantityToDispatchInBags());
+                                }
+                            }
+                        } else {
+                            if (itemUpdate.getQuantityToDispatch() != null) {
+                                item.setQuantityToDispatch(itemUpdate.getQuantityToDispatch());
+                            }
+                            if (itemUpdate.getQuantityToDispatchInBags() != null) {
+                                item.setQuantityToDispatchInBags(itemUpdate.getQuantityToDispatchInBags());
+                            }
+                        }
+                        result.put("quantityToDispatch", item.getQuantityToDispatch());
+                        result.put("quantityToDispatchInBags", item.getQuantityToDispatchInBags());
+                    }
+
+                    if (updated) {
+                        challanItemRepo.save(item);
+                        successCount++;
+                    }
+
+                    result.put("status", "SUCCESS");
+                    updatedItems.add(result);
+                } catch (EntityNotFoundException e) {
+                    failureCount++;
+                    updatedItems.add(Map.of(
+                            "itemId", itemUpdate.getItemId(),
+                            "error", e.getMessage(),
+                            "status", "FAILED"
+                    ));
+                }
+            }
+        }
+
+        // Auto-update status if all items fully delivered
+        updateChallanStatusIfFullyDispatched(challan);
+
+        return Map.of(
+                "challanId", challanId,
+                "totalRequested", request.getItems() != null ? request.getItems().size() : 0,
+                "successCount", successCount,
+                "failureCount", failureCount,
+                "updatedItems", updatedItems
+        );
+    }
 
     /**
      * Checks if all challan items are fully delivered (delivered >= required) and

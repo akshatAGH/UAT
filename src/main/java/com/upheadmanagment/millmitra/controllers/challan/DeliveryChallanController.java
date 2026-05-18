@@ -8,6 +8,7 @@ package com.upheadmanagment.millmitra.controllers.challan;
 
 import com.upheadmanagment.millmitra.controllers.BaseController;
 import com.upheadmanagment.millmitra.dto.request_response.GlobalResponse;
+import com.upheadmanagment.millmitra.dto.request_response.challan.BatchUpdateChallanItemUnitPriceRequest;
 import com.upheadmanagment.millmitra.dto.request_response.challan.DeliveryChallanDTO;
 import com.upheadmanagment.millmitra.dto.request_response.challan.UpdateChallanItemRequest;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
@@ -115,6 +116,21 @@ public class DeliveryChallanController {
                 GlobalResponse.of(
                         HttpStatus.OK.value(),
                         deliveryChallanService.removeChallanItem(challanId, itemId),
+                        massagesUtil.languageProcess("global.success.message", null)
+                )
+        );
+    }
+
+    @PutMapping("/{challanId}/items/batch-update-prices")
+    @TrackFeature("DELIVERY_CHALLAN_BATCH_UPDATE_PRICES")
+    public ResponseEntity<Object> batchUpdateChallanItemUnitPrices(
+            @PathVariable Long challanId,
+            @RequestBody BatchUpdateChallanItemUnitPriceRequest request
+    ) throws EntityNotFoundException {
+        return ResponseEntity.ok(
+                GlobalResponse.of(
+                        HttpStatus.OK.value(),
+                        deliveryChallanService.batchUpdateChallanItemUnitPrice(challanId, request),
                         massagesUtil.languageProcess("global.success.message", null)
                 )
         );
