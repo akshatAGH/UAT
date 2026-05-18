@@ -43,6 +43,9 @@ public class DeliveryChallan extends BaseEntity {
     @Column(name = "total_quantity")
     private BigDecimal totalQuantity;
 
+    @Column(name = "total_amount")
+    private BigDecimal totalAmount;
+
     @Column(name = "global_quantity")
     private BigDecimal globalQuantity;
 

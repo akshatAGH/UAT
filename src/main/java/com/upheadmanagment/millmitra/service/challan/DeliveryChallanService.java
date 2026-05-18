@@ -74,6 +74,7 @@ public class DeliveryChallanService extends BaseService {
         challan.setMillId(dto.getMillId());
         challan.setChallanDate(dto.getChallanDate() != null ? dto.getChallanDate() : LocalDateTime.now());
         challan.setTotalQuantity(dto.getTotalQuantity());
+        challan.setTotalAmount(dto.getTotalAmount());
         challan.setGlobalQuantity(dto.getGlobalQuantity());
         challan.setStatus(DispatchStatus.PENDING);
         challan.setNotifiedToDispatcher(false);
@@ -172,6 +173,7 @@ public class DeliveryChallanService extends BaseService {
             }
 
             challanItemRepo.saveAll(items);
+            recalculateChallanTotals(savedChallan);
 
             if (featureSource.isEnabled(FEATURE_OUTSOURCE_STOCK_LIFECYCLE)) {
                 for (ChallanItem challanItem : items) {
@@ -764,15 +766,19 @@ public class DeliveryChallanService extends BaseService {
 
         ChallanTotals totals = recalculateChallanTotals(challan);
         updateChallanStatusIfFullyDispatched(challan);
-        deliveryChallanRepo.findById(challanId).ifPresent(refreshed -> challan.setStatus(refreshed.getStatus()));
+        deliveryChallanRepo.findById(challanId).ifPresent(refreshed -> {
+            challan.setStatus(refreshed.getStatus());
+            challan.setTotalQuantity(refreshed.getTotalQuantity());
+            challan.setTotalAmount(refreshed.getTotalAmount());
+        });
 
         Map<String, Object> response = new LinkedHashMap<>();
         response.put("challanId", challanId);
         response.put("totalRequested", request.getItems() != null ? request.getItems().size() : 0);
         response.put("successCount", successCount);
         response.put("failureCount", failureCount);
-        response.put("totalQuantity", totals.totalQuantity());
-        response.put("totalAmount", totals.totalAmount());
+        response.put("totalQuantity", challan.getTotalQuantity());
+        response.put("totalAmount", challan.getTotalAmount());
         response.put("status", challan.getStatus());
         response.put("updatedItems", updatedItems);
         return response;
@@ -855,6 +861,7 @@ public class DeliveryChallanService extends BaseService {
             totalAmount = totalAmount.add(calculateChallanItemLineAmount(item));
         }
         challan.setTotalQuantity(totalQuintal);
+        challan.setTotalAmount(totalAmount);
         deliveryChallanRepo.save(challan);
         return new ChallanTotals(totalQuintal, totalAmount);
     }
