@@ -317,7 +317,7 @@ public class DeliveryChallanService extends BaseService {
     }
 
     @Transactional
-    public DeliveryChallanDTO updateChallanItem(Long challanId, Long itemId, UpdateChallanItemRequest request) throws EntityNotFoundException {
+    public DeliveryChallanDTO updateChallanItem(Long challanId, Long itemId, UpdateChallanItemRequest request) throws EntityNotFoundException, InvalidArgumentException {
         DeliveryChallan challan = deliveryChallanRepo.findById(challanId)
                 .orElseThrow(() -> new EntityNotFoundException("Delivery Challan not found with id: " + challanId));
         ChallanItem item = challanItemRepo.findByIdAndDeliveryChallanIdAndDeletedFalse(itemId, challanId)
@@ -774,7 +774,7 @@ public class DeliveryChallanService extends BaseService {
     /**
      * Ensures qty-to-dispatch (quintal) does not exceed delivered qty (converted to quintal).
      */
-    private void assertChallanItemQuantityWithinDelivered(ChallanItem item) {
+    private void assertChallanItemQuantityWithinDelivered(ChallanItem item) throws InvalidArgumentException {
         BigDecimal deliveredQuintal = getDeliveredQuantityInQuintal(item);
         if (deliveredQuintal.compareTo(BigDecimal.ZERO) <= 0) {
             return;

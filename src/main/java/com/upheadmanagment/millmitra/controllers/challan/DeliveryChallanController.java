@@ -12,6 +12,7 @@ import com.upheadmanagment.millmitra.dto.request_response.challan.BatchUpdateCha
 import com.upheadmanagment.millmitra.dto.request_response.challan.DeliveryChallanDTO;
 import com.upheadmanagment.millmitra.dto.request_response.challan.UpdateChallanItemRequest;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
+import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.service.challan.DeliveryChallanService;
 import com.upheadmanagment.millmitra.telemetry.annotation.TrackFeature;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
@@ -95,7 +96,7 @@ public class DeliveryChallanController {
             @PathVariable Long challanId,
             @PathVariable Long itemId,
             @RequestBody UpdateChallanItemRequest request
-    ) throws EntityNotFoundException {
+    ) throws EntityNotFoundException, InvalidArgumentException {
         return ResponseEntity.ok(
                 GlobalResponse.of(
                         HttpStatus.OK.value(),
