@@ -12,6 +12,7 @@ import com.upheadmanagment.millmitra.dto.request_response.setting.product.Produc
 import lombok.*;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 
 /**
  * RepackagingDTO
@@ -38,6 +39,7 @@ public class RepackagingDTO extends BaseDTO {
     private BigDecimal inventoryAdjustment;
 
     private BigDecimal quantity;
+    private LocalDateTime eventTime; // optional: represent the production/repackaging date-time (allows previous-day entries)
 
     private String outsourceProductName;
     private String repackedProductName;
