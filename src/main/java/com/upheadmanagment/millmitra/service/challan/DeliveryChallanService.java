@@ -314,48 +314,52 @@ public class DeliveryChallanService extends BaseService {
         return applyQuantityView(getChallan(id), bagOnly);
     }
 
-    @Transactional
-    public DeliveryChallanDTO updateChallanItem(Long challanId, Long itemId, UpdateChallanItemRequest request) throws EntityNotFoundException {
-        DeliveryChallan challan = deliveryChallanRepo.findById(challanId)
-                .orElseThrow(() -> new EntityNotFoundException("Delivery Challan not found with id: " + challanId));
-        ChallanItem item = challanItemRepo.findByIdAndDeliveryChallanIdAndDeletedFalse(itemId, challanId)
-                .orElseThrow(() -> new EntityNotFoundException("Challan Item not found with id: " + itemId));
+     @Transactional
+     public DeliveryChallanDTO updateChallanItem(Long challanId, Long itemId, UpdateChallanItemRequest request) throws EntityNotFoundException {
+         DeliveryChallan challan = deliveryChallanRepo.findById(challanId)
+                 .orElseThrow(() -> new EntityNotFoundException("Delivery Challan not found with id: " + challanId));
+         ChallanItem item = challanItemRepo.findByIdAndDeliveryChallanIdAndDeletedFalse(itemId, challanId)
+                 .orElseThrow(() -> new EntityNotFoundException("Challan Item not found with id: " + itemId));
 
-        DirectSaudaProduct saudaProduct = directSaudaProductRepo.findById(item.getSaudaItemId()).orElse(null);
-        if (request.getUnitPrice() != null) {
-            item.setUnitPrice(request.getUnitPrice());
-            if (saudaProduct != null) {
-                saudaProduct.setUnitPricePerQuintal(request.getUnitPrice());
-                directSaudaProductRepo.save(saudaProduct);
-            }
-        }
+         DirectSaudaProduct saudaProduct = directSaudaProductRepo.findById(item.getSaudaItemId()).orElse(null);
+         if (request.getUnitPrice() != null) {
+             item.setUnitPrice(request.getUnitPrice());
+             if (saudaProduct != null) {
+                 saudaProduct.setUnitPricePerQuintal(request.getUnitPrice());
+                 directSaudaProductRepo.save(saudaProduct);
+             }
+         }
 
-        ProductBagMapping mapping = null;
-        if (saudaProduct != null) {
-            mapping = productBagMappingRepo.findByIdAndDeletedFalse(saudaProduct.getProductId())
-                    .or(() -> productBagMappingRepo.findById(saudaProduct.getProductId()))
-                    .orElse(null);
-        }
+         ProductBagMapping mapping = null;
+         if (saudaProduct != null) {
+             mapping = productBagMappingRepo.findByIdAndDeletedFalse(saudaProduct.getProductId())
+                     .or(() -> productBagMappingRepo.findById(saudaProduct.getProductId()))
+                     .orElse(null);
+         }
 
-        ChallanItemDTO pseudoRequest = ChallanItemDTO.builder()
-                .quantityToDispatch(request.getQuantityToDispatch())
-                .quantityToDispatchInBags(request.getQuantityToDispatchInBags())
-                .build();
-        if (mapping != null) {
-            resolveAndSetQuantities(item, pseudoRequest, mapping);
-        } else {
-            if (request.getQuantityToDispatch() != null) {
-                item.setQuantityToDispatch(request.getQuantityToDispatch());
-            }
-            if (request.getQuantityToDispatchInBags() != null) {
-                item.setQuantityToDispatchInBags(request.getQuantityToDispatchInBags());
-            }
-        }
+         ChallanItemDTO pseudoRequest = ChallanItemDTO.builder()
+                 .quantityToDispatch(request.getQuantityToDispatch())
+                 .quantityToDispatchInBags(request.getQuantityToDispatchInBags())
+                 .build();
+         if (mapping != null) {
+             resolveAndSetQuantities(item, pseudoRequest, mapping);
+         } else {
+             if (request.getQuantityToDispatch() != null) {
+                 item.setQuantityToDispatch(request.getQuantityToDispatch());
+             }
+             if (request.getQuantityToDispatchInBags() != null) {
+                 item.setQuantityToDispatchInBags(request.getQuantityToDispatchInBags());
+             }
+         }
 
-        challanItemRepo.save(item);
-        PurchaseOrderInformation poi = purchaseOrderInformationRepo.findByIdAndDeletedFalse(challan.getSaudaId()).orElse(null);
-        return mapToDTO(challan, poi);
-    }
+         challanItemRepo.save(item);
+
+         // ── Auto-update status: if all items fully delivered, mark as DISPATCHED ──
+         updateChallanStatusIfFullyDispatched(challan);
+
+         PurchaseOrderInformation poi = purchaseOrderInformationRepo.findByIdAndDeletedFalse(challan.getSaudaId()).orElse(null);
+         return mapToDTO(challan, poi);
+     }
 
     @Transactional
     public DeliveryChallanDTO removeChallanItem(Long challanId, Long itemId) throws EntityNotFoundException {
@@ -465,6 +469,21 @@ public class DeliveryChallanService extends BaseService {
             if (itemDTO.getProductName() == null && item.getProductName() != null) {
                 itemDTO.setProductName(item.getProductName());
             }
+
+            // ── Adjust Qty to Dispatch: if Qty to Dispatch > Delivered Qty, use Delivered Qty ──
+            BigDecimal actualDelivered = Objects.requireNonNullElse(item.getActualDeliveredQuantity(), BigDecimal.ZERO);
+            BigDecimal qtyToDispatch = Objects.requireNonNullElse(item.getQuantityToDispatchInBags(), BigDecimal.ZERO);
+
+            if (actualDelivered.compareTo(BigDecimal.ZERO) > 0 && qtyToDispatch.compareTo(actualDelivered) > 0) {
+                // If Qty to Dispatch > Delivered Qty, adjust Qty to Dispatch to match Delivered Qty
+                itemDTO.setQuantityToDispatchInBags(actualDelivered);
+                if (item.getQuantityToDispatch() != null) {
+                    // Also adjust quintal quantity proportionally
+                    BigDecimal adjustmentRatio = actualDelivered.divide(qtyToDispatch, 10, java.math.RoundingMode.HALF_UP);
+                    itemDTO.setQuantityToDispatch(item.getQuantityToDispatch().multiply(adjustmentRatio));
+                }
+            }
+
             response.getItems().add(itemDTO);
         });
 
@@ -653,11 +672,42 @@ public class DeliveryChallanService extends BaseService {
     }
 
     private DeliveryChallanDTO applyQuantityView(DeliveryChallanDTO dto, boolean bagOnly) {
-        if (!bagOnly || dto == null || dto.getItems() == null) {
-            return dto;
+         if (!bagOnly || dto == null || dto.getItems() == null) {
+             return dto;
+         }
+         dto.getItems().forEach(item -> item.setQuantityToDispatch(null));
+         return dto;
+     }
+
+    /**
+     * Checks if all challan items are fully delivered (delivered >= required) and
+     * auto-updates the challan status to DISPATCHED if so.
+     *
+     * @param challan the DeliveryChallan to check
+     */
+    private void updateChallanStatusIfFullyDispatched(DeliveryChallan challan) {
+        try {
+            List<ChallanItem> items = challanItemRepo.findByDeliveryChallanIdAndDeletedFalse(challan.getId());
+            if (items.isEmpty()) {
+                return;
+            }
+
+            // Check if all items are fully delivered
+            boolean allDelivered = items.stream().allMatch(item -> {
+                BigDecimal required = Objects.requireNonNullElse(item.getQuantityToDispatchInBags(), BigDecimal.ZERO);
+                BigDecimal delivered = Objects.requireNonNullElse(item.getActualDeliveredQuantity(), BigDecimal.ZERO);
+                // delivered >= required
+                return delivered.compareTo(required) >= 0;
+            });
+
+            if (allDelivered && !DispatchStatus.DISPATCHED.equals(challan.getStatus())) {
+                challan.setStatus(DispatchStatus.DISPATCHED);
+                deliveryChallanRepo.save(challan);
+                log.info("Challan {} auto-updated to DISPATCHED status – all items fully delivered", challan.getId());
+            }
+        } catch (Exception e) {
+            log.warn("Failed to auto-update challan status for challanId={}: {}", challan.getId(), e.getMessage());
         }
-        dto.getItems().forEach(item -> item.setQuantityToDispatch(null));
-        return dto;
     }
 }
 
