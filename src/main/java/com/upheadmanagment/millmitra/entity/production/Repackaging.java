@@ -15,6 +15,7 @@ import org.hibernate.annotations.DynamicUpdate;
 import org.hibernate.envers.Audited;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 
 /**
  * Repackaging
@@ -53,4 +54,6 @@ public class Repackaging extends BaseEntity {
     private BigDecimal inventoryAdjustment;
 
     private BigDecimal quantity;
+
+    private LocalDateTime eventTime;
 }
