@@ -11,6 +11,8 @@ import com.upheadmanagment.millmitra.enums.purchase.form.ArithmeticOperation;
 import lombok.*;
 
 import java.math.BigDecimal;
+import com.fasterxml.jackson.annotation.JsonFormat;
+import java.time.LocalDateTime;
 
 @EqualsAndHashCode(callSuper = true)
 @Data
@@ -39,4 +41,7 @@ public class ProductBagMappingDTO extends BaseDTO {
     private BigDecimal operationValue;
 
     private BigDecimal gstPercentage;
+
+    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ss.SSS", timezone = "Asia/Kolkata")
+    private LocalDateTime eventTime;
 }
