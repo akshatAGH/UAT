@@ -725,6 +725,8 @@ public class DeliveryChallanService extends BaseService {
                     }
 
                     if (itemUpdate.getQuantityToDispatch() != null || itemUpdate.getQuantityToDispatchInBags() != null) {
+                        updated = true;
+
                         ChallanItemDTO pseudoRequest = ChallanItemDTO.builder()
                                 .quantityToDispatch(itemUpdate.getQuantityToDispatch())
                                 .quantityToDispatchInBags(itemUpdate.getQuantityToDispatchInBags())
@@ -745,7 +747,13 @@ public class DeliveryChallanService extends BaseService {
                                     item.setQuantityToDispatchInBags(itemUpdate.getQuantityToDispatchInBags());
                                 }
                             }
-                            updated = true;
+                        } else {
+                            if (itemUpdate.getQuantityToDispatch() != null) {
+                                item.setQuantityToDispatch(itemUpdate.getQuantityToDispatch());
+                            }
+                            if (itemUpdate.getQuantityToDispatchInBags() != null) {
+                                item.setQuantityToDispatchInBags(itemUpdate.getQuantityToDispatchInBags());
+                            }
                         }
                         result.put("quantityToDispatch", item.getQuantityToDispatch());
                         result.put("quantityToDispatchInBags", item.getQuantityToDispatchInBags());
@@ -753,8 +761,8 @@ public class DeliveryChallanService extends BaseService {
 
                     if (updated) {
                         challanItemRepo.save(item);
-                    }
                         successCount++;
+                    }
 
                     result.put("status", "SUCCESS");
                     updatedItems.add(result);
