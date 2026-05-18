@@ -61,6 +61,7 @@ import com.upheadmanagment.millmitra.entity.helper.QCDynamicField;
 import com.upheadmanagment.millmitra.entity.inventory.Inventory;
 import com.upheadmanagment.millmitra.entity.inventory.InventoryLog;
 import com.upheadmanagment.millmitra.entity.inventory.InventoryRequest;
+import com.upheadmanagment.millmitra.entity.inventory.InventoryStockReport;
 import com.upheadmanagment.millmitra.entity.inward.*;
 import com.upheadmanagment.millmitra.entity.inward.qc.QCClaim;
 import com.upheadmanagment.millmitra.entity.inward.qc.QualityCheckReport;
@@ -1157,6 +1158,10 @@ public class BaseService {
 
         if (!StringUtils.hasLength(purchaseOrderInformation.getSupplierName()))
             response.setSupplierName(Objects.requireNonNullElse(response.getCustomer(), new CustomerDto()).getName());
+        if ((response.getScheduledDeliveryDate() == null || response.getScheduledDeliveryDate().isEmpty())
+                && response.getExpectedDeliveryDate() != null) {
+            response.setScheduledDeliveryDate(List.of(response.getExpectedDeliveryDate()));
+        }
         return response;
     }
 

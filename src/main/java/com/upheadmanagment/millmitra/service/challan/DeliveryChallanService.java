@@ -314,12 +314,14 @@ public class DeliveryChallanService extends BaseService {
         return applyQuantityView(getChallan(id), bagOnly);
     }
 
-     @Transactional
-     public DeliveryChallanDTO updateChallanItem(Long challanId, Long itemId, UpdateChallanItemRequest request) throws EntityNotFoundException {
-         DeliveryChallan challan = deliveryChallanRepo.findById(challanId)
-                 .orElseThrow(() -> new EntityNotFoundException("Delivery Challan not found with id: " + challanId));
-         ChallanItem item = challanItemRepo.findByIdAndDeliveryChallanIdAndDeletedFalse(itemId, challanId)
-                 .orElseThrow(() -> new EntityNotFoundException("Challan Item not found with id: " + itemId));
+    @Transactional
+    public DeliveryChallanDTO updateChallanItem(Long challanId, Long itemId, UpdateChallanItemRequest request) throws EntityNotFoundException {
+        DeliveryChallan challan = deliveryChallanRepo.findById(challanId)
+                .orElseThrow(() -> new EntityNotFoundException("Delivery Challan not found with id: " + challanId));
+        // ensure sauda is editable (present on uat/sunit branch)
+        salesSaudaHelper.assertSaudaEditableByPurchaseOrderId(challan.getSaudaId());
+        ChallanItem item = challanItemRepo.findByIdAndDeliveryChallanIdAndDeletedFalse(itemId, challanId)
+                .orElseThrow(() -> new EntityNotFoundException("Challan Item not found with id: " + itemId));
 
          DirectSaudaProduct saudaProduct = directSaudaProductRepo.findById(item.getSaudaItemId()).orElse(null);
          if (request.getUnitPrice() != null) {
@@ -365,6 +367,7 @@ public class DeliveryChallanService extends BaseService {
     public DeliveryChallanDTO removeChallanItem(Long challanId, Long itemId) throws EntityNotFoundException {
         DeliveryChallan challan = deliveryChallanRepo.findById(challanId)
                 .orElseThrow(() -> new EntityNotFoundException("Delivery Challan not found with id: " + challanId));
+        salesSaudaHelper.assertSaudaEditableByPurchaseOrderId(challan.getSaudaId());
         ChallanItem item = challanItemRepo.findByIdAndDeliveryChallanIdAndDeletedFalse(itemId, challanId)
                 .orElseThrow(() -> new EntityNotFoundException("Challan Item not found with id: " + itemId));
         item.setDeleted(true);
