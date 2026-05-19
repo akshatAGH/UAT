@@ -139,16 +139,6 @@ public interface GatePassRepo extends JpaRepository<GatePass, Long> {
     );
 
     /**
-     * Find gate passes by arrival date range with pagination (admin path)
-     */
-    @Query("SELECT g FROM GatePass g WHERE g.arrivalDate BETWEEN :startDate AND :endDate AND g.deleted = false")
-    Page<GatePass> findByArrivalDateBetweenAndDeletedFalse(
-            @Param("startDate") LocalDateTime startDate,
-            @Param("endDate") LocalDateTime endDate,
-            Pageable pageable
-    );
-
-    /**
      * Find gate passes by arrival date range and associated mill IDs
      */
     @Query(

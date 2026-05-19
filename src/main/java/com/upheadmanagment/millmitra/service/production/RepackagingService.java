@@ -12,6 +12,7 @@ import com.upheadmanagment.millmitra.entity.production.Repackaging;
 import com.upheadmanagment.millmitra.entity.settings.OutsourceMainProduct;
 import com.upheadmanagment.millmitra.entity.settings.ProductBagMapping;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
+import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.repository.inventory.StockStatementRepo;
 import com.upheadmanagment.millmitra.repository.production.RepackagingRepo;
 import com.upheadmanagment.millmitra.repository.setting.OutsourceMainProductRepo;
@@ -61,7 +62,7 @@ public class RepackagingService extends BaseService {
      * @throws EntityNotFoundException If the outsource product or target product is not found
      */
     @Transactional
-    public RepackagingDTO createRepackaging(RepackagingDTO request) throws EntityNotFoundException {
+    public RepackagingDTO createRepackaging(RepackagingDTO request) throws EntityNotFoundException, InvalidArgumentException {
         SourceReferences sourceReferences = resolveSourceReferences(request);
         BigDecimal mainProductQuantity = resolveMainProductQuantity(request);
         BigDecimal repackagedQuantity = resolveRepackagedQuantity(request, mainProductQuantity);
@@ -82,16 +83,24 @@ public class RepackagingService extends BaseService {
                 .quantity(repackagedQuantity)
                 .build();
 
+        // Validate eventTime: do not allow future-dated entries
+        if (request.getEventTime() != null && request.getEventTime().isAfter(LocalDateTime.now())) {
+            throw new InvalidArgumentException(massagesUtil.languageProcess("global.not.valid.request.message", null));
+        }
+        // Determine event time (allows previous-day entries)
+        LocalDateTime eventTime = request.getEventTime() != null ? request.getEventTime() : LocalDateTime.now();
+        // Persist with the desired createdAt so reports/stock reflect the requested date
+        repackaging.setCreatedAt(eventTime);
         repackaging = repackagingRepo.save(repackaging);
 
-        LocalDateTime now = LocalDateTime.now();
-        stockUpdate(toProductBagMapping, repackagedQuantity, now);
+        // Update stock statements and consumption using the eventTime
+        stockUpdate(toProductBagMapping, repackagedQuantity, eventTime);
         outsourceProductStockService.updateRepackagingConsumption(
                 sourceReferences.outsourceMainProduct() != null ? sourceReferences.outsourceMainProduct().getId() : null,
                 sourceReferences.fromProductBagMapping() != null ? sourceReferences.fromProductBagMapping().getId() : null,
                 mainProductQuantity,
                 inventoryAdjustment,
-                now
+                eventTime
         );
         return mapToDTO(repackaging);
     }
@@ -107,7 +116,7 @@ public class RepackagingService extends BaseService {
      * @throws EntityNotFoundException If the repackaging record is not found
      */
     @Transactional
-    public RepackagingDTO updateRepackaging(RepackagingDTO request) throws EntityNotFoundException {
+    public RepackagingDTO updateRepackaging(RepackagingDTO request) throws EntityNotFoundException, InvalidArgumentException {
         Repackaging repackaging = repackagingRepo.findByIdAndDeletedFalse(request.getId())
                 .orElseThrow(() -> new EntityNotFoundException(
                         massagesUtil.languageProcess("RepackagingService.Global.EntityNotFoundException.message", null)));
@@ -117,6 +126,8 @@ public class RepackagingService extends BaseService {
         OutsourceMainProduct previousOutsource = repackaging.getOutsourceMainProduct();
         ProductBagMapping previousFromProduct = repackaging.getFromProductBagMapping();
         ProductBagMapping previousToProduct = repackaging.getToProductBagMapping();
+        // Capture the previous createdAt (used to reverse earlier stock entries)
+        LocalDateTime previousEventTime = Objects.requireNonNullElse(repackaging.getCreatedAt(), LocalDateTime.now());
 
         SourceReferences sourceReferences = resolveSourceReferences(request);
 
@@ -162,27 +173,38 @@ public class RepackagingService extends BaseService {
         }
         repackaging = repackagingRepo.save(repackaging);
 
-        LocalDateTime eventTime = Objects.requireNonNullElse(repackaging.getCreatedAt(), LocalDateTime.now());
-        stockUpdate(previousToProduct, previousRepackagedQuantity.negate(), eventTime);
+        // Validate eventTime for updates: do not allow future-dated entries
+        if (request.getEventTime() != null && request.getEventTime().isAfter(LocalDateTime.now())) {
+            throw new InvalidArgumentException(massagesUtil.languageProcess("global.not.valid.request.message", null));
+        }
+        // Determine the new event time (if client requested a different date)
+        LocalDateTime newEventTime = request.getEventTime() != null ? request.getEventTime() : previousEventTime;
+        // Apply new createdAt so the saved entity represents the requested date/time
+        repackaging.setCreatedAt(newEventTime);
+        repackaging = repackagingRepo.save(repackaging);
+
+        // Reverse previous stock/consumption using the previous event time
+        stockUpdate(previousToProduct, previousRepackagedQuantity.negate(), previousEventTime);
         outsourceProductStockService.updateRepackagingConsumption(
                 previousOutsource != null ? previousOutsource.getId() : null,
                 previousFromProduct != null ? previousFromProduct.getId() : null,
                 previousMainProductQuantity.negate(),
                 previousInventoryAdjustment.negate(),
-                eventTime
+                previousEventTime
         );
 
+        // Add current stock/consumption using the new event time
         BigDecimal currentMainProductQuantity = resolveMainProductQuantity(repackaging);
         BigDecimal currentRepackagedQuantity = resolveRepackagedQuantity(repackaging);
         BigDecimal currentInventoryAdjustment = Objects.requireNonNullElse(repackaging.getInventoryAdjustment(), BigDecimal.ZERO);
 
-        stockUpdate(repackaging.getToProductBagMapping(), currentRepackagedQuantity, eventTime);
+        stockUpdate(repackaging.getToProductBagMapping(), currentRepackagedQuantity, newEventTime);
         outsourceProductStockService.updateRepackagingConsumption(
                 repackaging.getOutsourceMainProduct() != null ? repackaging.getOutsourceMainProduct().getId() : null,
                 repackaging.getFromProductBagMapping() != null ? repackaging.getFromProductBagMapping().getId() : null,
                 currentMainProductQuantity,
                 currentInventoryAdjustment,
-                eventTime
+                newEventTime
         );
         return mapToDTO(repackaging);
     }
@@ -197,7 +219,7 @@ public class RepackagingService extends BaseService {
      * @return A list of updated repackaging records as RepackagingDTOs
      */
     @Transactional
-    public List<RepackagingDTO> bulkUpdateRepackaging(List<RepackagingDTO> repackagingList) {
+    public List<RepackagingDTO> bulkUpdateRepackaging(List<RepackagingDTO> repackagingList) throws InvalidArgumentException {
         List<RepackagingDTO> updatedRepackaging = new ArrayList<>();
         for (RepackagingDTO repackagingDTO : repackagingList) {
             try {

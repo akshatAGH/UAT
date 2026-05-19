@@ -49,6 +49,7 @@ import com.upheadmanagment.millmitra.enums.sales.LoadingChargesState;
 import com.upheadmanagment.millmitra.enums.sales.ProductDiscountState;
 import com.upheadmanagment.millmitra.enums.sales.ProductResponse;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
+import com.upheadmanagment.millmitra.exception.ExecutionNotAllowException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.repository.challan.ChallanItemRepo;
 import com.upheadmanagment.millmitra.repository.challan.DeliveryChallanRepo;
@@ -660,7 +661,15 @@ public class ProductSaudaService extends BaseService {
             purchaseOrderInformationDTO.setCustomerId(null);
         }
         PurchaseOrderInformation purchaseOrderInformation = modelMapper.map(purchaseOrderInformationDTO, PurchaseOrderInformation.class);
-        purchaseOrderInformation.setExpectedDeliveryDate(purchaseOrderInformationDTO.getExpectedDeliveryDate().toLocalDate().atTime(23, 59, 59));
+        salesSaudaHelper.applyScheduledDeliveryDates(
+                purchaseOrderInformation,
+                purchaseOrderInformationDTO.getScheduledDeliveryDate(),
+                purchaseOrderInformationDTO.getExpectedDeliveryDate());
+        if (purchaseOrderInformation.getExpectedDeliveryDate() == null
+                && purchaseOrderInformationDTO.getExpectedDeliveryDate() != null) {
+            purchaseOrderInformation.setExpectedDeliveryDate(
+                    purchaseOrderInformationDTO.getExpectedDeliveryDate().toLocalDate().atTime(23, 59, 59));
+        }
         if (purchaseOrderInformationDTO.getSaudaExpiry() != null)
             purchaseOrderInformation.setSaudaExpiry(purchaseOrderInformationDTO.getSaudaExpiry().toLocalDate().atTime(23, 59, 59));
         else
@@ -1801,11 +1810,13 @@ public class ProductSaudaService extends BaseService {
      */
     @Transactional
     public PurchaseOrderInformationDTO updateBillingInformation(Long id, UpdateBillingInformationRequest request)
-            throws EntityNotFoundException {
+            throws EntityNotFoundException, ExecutionNotAllowException {
 
         PurchaseOrderInformation poi = purchaseOrderInformationRepo.findByIdAndDeletedFalse(id)
                 .orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess(
                         "ProductBhaavBookService.switchDeliveryTypeForDirectDispatch.DirectDispatchInformation.EntityNotFound.message", null)));
+
+        salesSaudaHelper.assertSaudaEditable(poi);
 
         // Apply only the non-null fields from the request (partial update)
         if (request.getBillingAmount() != null) {
@@ -1838,14 +1849,25 @@ public class ProductSaudaService extends BaseService {
 
     @Transactional
     public PurchaseOrderInformationDTO updateSaudaProduct(Long purchaseOrderId, Long saudaItemId, UpdateSaudaProductRequest request)
-            throws EntityNotFoundException {
+            throws EntityNotFoundException, ExecutionNotAllowException {
         PurchaseOrderInformation poi = purchaseOrderInformationRepo.findByIdAndDeletedFalse(purchaseOrderId)
                 .orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess(
                         "ProductBhaavBookService.switchDeliveryTypeForDirectDispatch.DirectDispatchInformation.EntityNotFound.message", null)));
 
+        salesSaudaHelper.assertSaudaEditable(poi);
+
         DirectSaudaProduct item = directSaudaProductRepo.findByIdAndPurchaseOrderInformationIdAndDeletedFalse(saudaItemId, poi)
                 .orElseThrow(() -> new EntityNotFoundException("Sauda product item not found."));
 
+        // Allow switching the product (ProductBagMapping) on an existing line
+        if (request.getProductId() != null) {
+            item.setProductId(request.getProductId());
+        }
+        if (request.getOutsourceMainProductId() != null) {
+            item.setOutsourceMainProductId(request.getOutsourceMainProductId());
+        }
+
+        // Re-resolve bag/weight ratios using the (possibly updated) product mapping
         ProductBagMapping pbm = productBagMappingRepo.findById(item.getProductId()).orElse(null);
         BigDecimal bw = (pbm != null && pbm.getBagWeight() != null) ? BigDecimal.valueOf(pbm.getBagWeight()) : BigDecimal.ONE;
         BigDecimal npu = (pbm != null && pbm.getNoPerUnit() != null) ? pbm.getNoPerUnit() : BigDecimal.ONE;
@@ -1876,15 +1898,225 @@ public class ProductSaudaService extends BaseService {
 
     @Transactional
     public PurchaseOrderInformationDTO removeSaudaProduct(Long purchaseOrderId, Long saudaItemId)
-            throws EntityNotFoundException {
+            throws EntityNotFoundException, ExecutionNotAllowException {
         PurchaseOrderInformation poi = purchaseOrderInformationRepo.findByIdAndDeletedFalse(purchaseOrderId)
                 .orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess(
                         "ProductBhaavBookService.switchDeliveryTypeForDirectDispatch.DirectDispatchInformation.EntityNotFound.message", null)));
+
+        salesSaudaHelper.assertSaudaEditable(poi);
 
         DirectSaudaProduct item = directSaudaProductRepo.findByIdAndPurchaseOrderInformationIdAndDeletedFalse(saudaItemId, poi)
                 .orElseThrow(() -> new EntityNotFoundException("Sauda product item not found."));
         item.setDeleted(true);
         directSaudaProductRepo.save(item);
+        return this.mapFromDirectDispatchEntity(poi);
+    }
+
+    /**
+     * editDirectSauda – Full header-level edit of a Direct Sales Sauda.
+     *
+     * <p>Updates all party / logistical / billing fields on a
+     * {@link PurchaseOrderInformation} record in a single call.  Only non-{@code null}
+     * fields in the request are applied (partial-update semantics); a {@code null}
+     * value means "keep the existing value".
+     *
+     * <p>Special rules:
+     * <ul>
+     *   <li>{@code brokerId} / {@code customerId} &le; 0 → field is set to {@code null}
+     *       (clearing the association).</li>
+     *   <li>{@code expectedDeliveryDate} / {@code saudaExpiry} are normalised to
+     *       end-of-day ({@code 23:59:59}) before persistence.</li>
+     *   <li>{@code discountUnit} – skipped when blank.</li>
+     *   <li>{@code products} – optional list: {@code id} null + {@code productId} set creates a line;
+     *       {@code id} set updates that line (partial fields).</li>
+     * </ul>
+     *
+     * @param id      The {@code PurchaseOrderInformation} entity ID.
+     * @param request DTO carrying the fields to be updated.
+     * @return Updated {@link PurchaseOrderInformationDTO}.
+     * @throws EntityNotFoundException If no active record exists for the given ID.
+     * @author SUNIT MAL
+     * @since 14-05-26
+     */
+    @Transactional
+    public PurchaseOrderInformationDTO editDirectSauda(Long id, EditDirectSaudaRequest request)
+            throws EntityNotFoundException, InvalidArgumentException, ExecutionNotAllowException {
+
+        PurchaseOrderInformation poi = purchaseOrderInformationRepo.findByIdAndDeletedFalse(id)
+                .orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess(
+                        "ProductBhaavBookService.switchDeliveryTypeForDirectDispatch.DirectDispatchInformation.EntityNotFound.message", null)));
+
+        salesSaudaHelper.assertSaudaEditable(poi);
+        applyDirectSaudaHeaderEdits(poi, request);
+        if (request.getProducts() != null && !request.getProducts().isEmpty()) {
+            salesSaudaHelper.applyProductListEdits(
+                    poi, request.getProducts(), userAuthProvider.getUserDetails().getMills());
+        }
+
+        poi = purchaseOrderInformationRepo.save(poi);
+        salesSaudaHelper.syncProductSaudaResponseHeader(poi);
+        log.info("Direct sauda header updated for PurchaseOrderInformation id={}", id);
+        return this.mapFromDirectDispatchEntity(poi);
+    }
+
+    private void applyDirectSaudaHeaderEdits(PurchaseOrderInformation poi, EditDirectSaudaRequest request) {
+        // ── Party fields ─────────────────────────────────────────────────────
+        if (request.getBrokerId() != null) {
+            poi.setBrokerId(request.getBrokerId() > 0 ? request.getBrokerId() : null);
+        }
+        if (request.getCustomerId() != null) {
+            poi.setCustomerId(request.getCustomerId() > 0 ? request.getCustomerId() : null);
+        }
+        if (request.getContactName() != null) {
+            poi.setContactName(request.getContactName());
+        }
+        if (request.getMobileNumber() != null) {
+            poi.setMobileNumber(request.getMobileNumber());
+        }
+        if (request.getSupplierName() != null) {
+            poi.setSupplierName(request.getSupplierName());
+        }
+
+        // ── Location / logistics ─────────────────────────────────────────────
+        if (request.getStateId() != null) {
+            poi.setStateId(request.getStateId());
+        }
+        if (request.getRegionId() != null) {
+            poi.setRegionId(request.getRegionId());
+        }
+        if (request.getAddress() != null) {
+            poi.setAddress(request.getAddress());
+        }
+        if (request.getDeliveryType() != null) {
+            poi.setDeliveryType(request.getDeliveryType());
+        }
+
+        // ── PO identification ────────────────────────────────────────────────
+        if (StringUtils.hasText(request.getPurchaseOrderNumber())) {
+            poi.setPurchaseOrderNumber(request.getPurchaseOrderNumber());
+        }
+        if (request.getPurchaseOrderDate() != null) {
+            poi.setPurchaseOrderDate(request.getPurchaseOrderDate());
+        }
+
+        // ── Dates (normalised to end-of-day) ─────────────────────────────────
+        if (request.getScheduledDeliveryDate() != null) {
+            salesSaudaHelper.applyScheduledDeliveryDates(
+                    poi, request.getScheduledDeliveryDate(), request.getExpectedDeliveryDate());
+        } else if (request.getExpectedDeliveryDate() != null) {
+            salesSaudaHelper.applyScheduledDeliveryDates(poi, null, request.getExpectedDeliveryDate());
+        }
+        if (request.getSaudaExpiry() != null) {
+            poi.setSaudaExpiry(request.getSaudaExpiry().toLocalDate().atTime(23, 59, 59));
+        }
+
+        // ── Billing fields (mirrors updateBillingInformation) ────────────────
+        if (request.getBillingAmount() != null) {
+            poi.setBillingAmount(request.getBillingAmount());
+        }
+        if (request.getFreightAmount() != null) {
+            poi.setFreightAmount(request.getFreightAmount());
+        }
+        if (request.getAdditionalAmount() != null) {
+            poi.setAdditionalAmount(request.getAdditionalAmount());
+        }
+        if (request.getDiscount() != null) {
+            poi.setDiscount(request.getDiscount());
+        }
+        if (request.getDiscountUnit() != null && !request.getDiscountUnit().isBlank()) {
+            poi.setDiscountUnit(request.getDiscountUnit());
+        }
+        if (request.getGST() != null) {
+            poi.setGST(request.getGST());
+        }
+        if (request.getTotalAmount() != null) {
+            poi.setTotalAmount(request.getTotalAmount());
+        }
+    }
+
+    /**
+     * addSaudaProduct – Appends a new product line to an existing Direct Sales Sauda.
+     *
+     * <p>The product pricing follows the same logic as {@code standardLoanSauda}: if
+     * {@code productUnitPrice} is omitted in the request the current Ex-Mill price for
+     * the mill is used as the default.  Freight / additional charges are set to zero
+     * when the sauda's delivery type is {@code EX_MILL}.
+     *
+     * @param purchaseOrderId The {@code PurchaseOrderInformation} entity ID.
+     * @param product         Product line details (id, qty, unit price, freight, additional).
+     * @return Updated {@link PurchaseOrderInformationDTO} with the new line included.
+     * @throws EntityNotFoundException  If the {@code PurchaseOrderInformation} is not found.
+     * @throws InvalidArgumentException If the {@code product.id()} is {@code null}.
+     * @author SUNIT MAL
+     * @since 14-05-26
+     */
+    @Transactional
+    public PurchaseOrderInformationDTO addSaudaProduct(Long purchaseOrderId, DirectProductRequest product)
+            throws EntityNotFoundException, InvalidArgumentException, ExecutionNotAllowException {
+
+        if (product.id() == null) {
+            throw new InvalidArgumentException("Product ID is required.");
+        }
+
+        AuthUserDetails authUserDetails = userAuthProvider.getUserDetails();
+
+        PurchaseOrderInformation poi = purchaseOrderInformationRepo.findByIdAndDeletedFalse(purchaseOrderId)
+                .orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess(
+                        "ProductBhaavBookService.switchDeliveryTypeForDirectDispatch.DirectDispatchInformation.EntityNotFound.message", null)));
+
+        salesSaudaHelper.assertSaudaEditable(poi);
+
+        ProductBagMapping pbm = productBagMappingRepo.findById(product.id()).orElse(null);
+        BigDecimal bw = (pbm != null && pbm.getBagWeight() != null) ? BigDecimal.valueOf(pbm.getBagWeight()) : BigDecimal.ONE;
+        BigDecimal npu = (pbm != null && pbm.getNoPerUnit() != null) ? pbm.getNoPerUnit() : BigDecimal.ONE;
+
+        BigDecimal valuePerQuintal;
+        BigDecimal valuePerBag;
+        String type;
+
+        if (product.quantityPerBag() != null) {
+            valuePerQuintal = salesSaudaHelper.getQuintalValueFromBag(product.quantityPerBag(), bw, npu);
+            valuePerBag = product.quantityPerBag();
+            type = "BAG";
+        } else if (product.quantityPerUnit() != null) {
+            valuePerQuintal = product.quantityPerUnit();
+            valuePerBag = salesSaudaHelper.getBagValueFromQuintal(product.quantityPerUnit(), bw, npu);
+            type = "QUINTAL";
+        } else {
+            valuePerQuintal = null;
+            valuePerBag = null;
+            type = null;
+        }
+
+        BigDecimal unitPrice = Objects.requireNonNullElseGet(product.productUnitPrice(), () -> {
+            List<ExMillPrice> prices = exMillPriceRepo.findAllByProductBagMappingIdAndMillIdInAndDeletedFalse(
+                    product.id(), authUserDetails.getMills());
+            return prices.stream()
+                    .map(ExMillPrice::getUnitPricePerQuintal)
+                    .reduce(BigDecimal.ZERO, BigDecimal::add)
+                    .divide(prices.isEmpty() ? BigDecimal.ONE : BigDecimal.valueOf(prices.size()), 3, RoundingMode.DOWN);
+        });
+
+        DirectSaudaProduct newItem = DirectSaudaProduct.builder()
+                .productId(product.id())
+                .outsourceMainProductId(product.outsourceMainProductId())
+                .productQuantityPerQuintal(valuePerQuintal)
+                .productQuantityPerBag(valuePerBag)
+                .unitPricePerQuintal(unitPrice)
+                .type(type)
+                .purchaseOrderInformationId(poi)
+                .build();
+
+        if (DeliveryType.EX_MILL.equals(poi.getDeliveryType())) {
+            newItem.setFreightAmount(BigDecimal.ZERO);
+            newItem.setAdditionalAmount(BigDecimal.ZERO);
+        } else {
+            newItem.setFreightAmount(product.freightAmount());
+            newItem.setAdditionalAmount(product.additionalAmount());
+        }
+
+        directSaudaProductRepo.save(newItem);
+        log.info("New product line {} added to PurchaseOrderInformation id={}", product.id(), purchaseOrderId);
         return this.mapFromDirectDispatchEntity(poi);
     }
 
