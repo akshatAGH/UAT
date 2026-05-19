@@ -24,13 +24,19 @@ public class ChallanItemDTO {
     private Long outsourceMainProductId;
     private String outsourceProductName;
     private String productName;
-    /** Unit price per Quintal. */
+    /**
+     * Unit price per Quintal.
+     * <p>
+     * For bag-type products, send either this field or {@link #unitPriceInBags}; the other is
+     * auto-calculated on create/update.
+     */
     private BigDecimal unitPrice;
     /**
      * Unit price per Bag.
      * <p>
      * <b>Priority rule:</b> same as {@link #quantityToDispatchInBags} — when both unit prices are
      * provided for a bag-type product, the bag price wins and the quintal price is recalculated.
+     * When only one price is sent, the missing price is derived from the product bag mapping.
      */
     private BigDecimal unitPriceInBags;
     /** {@code unitPrice × quantity} (quintal) or {@code unitPriceInBags × quantityToDispatchInBags} for bag products. */
