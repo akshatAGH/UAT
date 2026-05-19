@@ -435,9 +435,9 @@ public class InboundService extends BaseService {
                     voucher.setRate(sauda != null && sauda.getPrice() != null ? sauda.getPrice().doubleValue() : 0);
                     voucher.setQuantity(inbound.getFinalWeight() != null ? inbound.getFinalWeight().doubleValue() : 0);
                     voucher.setGrossWeightOrNetWeight(inbound.getFinalGrossWeight() != null ? "GROSS" : "NET");
-                    double discountCollect = inbound.getSauda() != null ?
-                            inbound.getSauda().getSaudaTerm() != null ? inbound.getSauda().getSaudaTerm().getPaymentTerm().equals(SaudaTermEnums.PaymentTerm.SEVEN_DAYS) ? 1 : 0 : 0 : 0;
-                    voucher.setDiscount(discountCollect);
+                    SaudaTermEnums.PaymentTerm paymentTerm = sauda != null && sauda.getSaudaTerm() != null
+                            ? sauda.getSaudaTerm().getPaymentTerm() : null;
+                    voucher.setDiscount(paymentTerm != null ? paymentTerm.getCashDiscountPercent() : 0);
                     voucher.setSoudaRetention(sauda != null && sauda.getSaudaTerm() != null && sauda.getSaudaTerm().getSaudaRetention() != null ?
                             sauda.getSaudaTerm().getSaudaRetention().doubleValue() : 0
                     );
@@ -748,10 +748,10 @@ public class InboundService extends BaseService {
                     voucher.setRate(sauda != null && sauda.getPrice() != null ? sauda.getPrice().doubleValue() : 0);
                     voucher.setQuantity(inbound.getFinalWeight() != null ? inbound.getFinalWeight().doubleValue() : 0);
                     voucher.setGrossWeightOrNetWeight(inbound.getFinalGrossWeight() != null ? "GROSS" : "NET");
-                    // 1% CD only when SEVEN_DAYS payment term, otherwise 0%
-                    boolean isSevenDays = sauda != null && sauda.getSaudaTerm() != null
-                            && SaudaTermEnums.PaymentTerm.SEVEN_DAYS.equals(sauda.getSaudaTerm().getPaymentTerm());
-                    voucher.setDiscount(isSevenDays ? 1 : 0);
+                    SaudaTermEnums.PaymentTerm paymentTerm = sauda != null && sauda.getSaudaTerm() != null
+                            ? sauda.getSaudaTerm().getPaymentTerm() : null;
+                    int cashDiscountPercent = paymentTerm != null ? paymentTerm.getCashDiscountPercent() : 0;
+                    voucher.setDiscount(cashDiscountPercent);
                     voucher.setSoudaRetention(sauda != null && sauda.getSaudaTerm() != null && sauda.getSaudaTerm().getSaudaRetention() != null ?
                             sauda.getSaudaTerm().getSaudaRetention().doubleValue() : 0
                     );
@@ -832,9 +832,10 @@ public class InboundService extends BaseService {
                             ? inbound.getShipment().getWeight() : netWeightBD;
                     BigDecimal grossAmountBD = asPerPartyWeightBD.multiply(diffRatePerKg).setScale(0, RoundingMode.HALF_UP);
 
-                    // Discount: 1% only for SEVEN_DAYS, otherwise 0%
-                    BigDecimal discountAmountBD = isSevenDays
-                            ? grossAmountBD.divide(BigDecimal.valueOf(100), 0, RoundingMode.HALF_UP)
+                    // Discount: TRN_DAYS 1% CD, THREE_TO_FOUR_DAYS 2% CD
+                    BigDecimal discountAmountBD = cashDiscountPercent > 0
+                            ? grossAmountBD.multiply(BigDecimal.valueOf(cashDiscountPercent))
+                                    .divide(BigDecimal.valueOf(100), 0, RoundingMode.HALF_UP)
                             : BigDecimal.ZERO;
 
                     BigDecimal subtotalAfterDiscountBD = grossAmountBD.subtract(discountAmountBD);

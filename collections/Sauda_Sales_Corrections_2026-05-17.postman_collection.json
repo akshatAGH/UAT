@@ -1,0 +1,583 @@
+{
+	"info": {
+		"_postman_id": "a5b2c8e0-2026-0517-9abc-def012345678",
+		"name": "Sauda Sales Corrections (Direct & Open Sauda)",
+		"description": "API collection for Direct Sauda and Open Sauda corrections with guard logic (SCHEDULED status only).\n\nKey Features:\n- Central guard: SalesSaudaHelper.assertSaudaEditable() blocks edits when status ≠ SCHEDULED\n- Direct Sauda: Header edit (with bulk products), Billing edit, Product edits (add/update/remove)\n- Open Sauda: Header edit (with bulk products), Product edits (add/update/remove)\n- Bulk Product Editing: Create/update multiple products in single header edit call via `products` array\n  • id: null → creates new product line\n  • id: <number> → updates existing product line (partial update)\n  • Same conversion logic as individual product endpoints\n- Challan: Item edits respect sauda editability rules\n- Error Response: 403 with message key 'SalesSaudaHelper.sauda.edit.notAllowed.message'\n\nBase URLs:\n- Direct Sauda v1: /api/v1/mill-mitra/dispatch/purchase-order\n- Open Sauda v2: /api/v2/mill-mitra/features/open-sauda",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"item": [
+		{
+			"name": "Direct Sauda",
+			"description": "Direct Sales Sauda Management with Guards",
+			"item": [
+				{
+					"name": "Edit Header",
+					"description": "Full header-level edit of a Direct Sales Sauda.\n\nUpdates any combination of party details, logistical fields, PO identification, billing amounts, and product lines in a single request. Only non-null fields are applied; omitting a field leaves the existing database value unchanged.\n\n**Bulk Product Editing Option:**\nInclude optional `products` array to create, update, or delete product lines simultaneously:\n- Object with `id: null` → creates new line\n- Object with `id: <number>` → updates existing line\n- Supports partial updates (omitted fields keep existing values)\n- Same conversion logic as individual product endpoints\n\nGUARD: Sauda must have status = SCHEDULED. Returns 403 with message key 'SalesSaudaHelper.sauda.edit.notAllowed.message' if not editable.\n\nSpecial rules:\n- brokerId / customerId ≤ 0 → field is set to null\n- expectedDeliveryDate / saudaExpiry normalized to end-of-day (23:59:59)\n- discountUnit skipped when blank\n- productId required for product creates (400 if missing)\n- Unknown product id → 404",
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Process_language",
+								"value": "en",
+								"description": "Language preference (required)"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{jwt_token}}",
+								"description": "JWT Bearer token"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"brokerId\": 12,\n  \"regionId\": 5,\n  \"expectedDeliveryDate\": \"2026-05-20T00:00:00.000\",\n  \"products\": [\n    {\n      \"id\": null,\n      \"productId\": 101,\n      \"quantityPerBag\": 50,\n      \"productUnitPrice\": 2450,\n      \"freightAmount\": 120,\n      \"additionalAmount\": 0\n    },\n    {\n      \"id\": 88,\n      \"productId\": 102,\n      \"quantityPerUnit\": 25.5,\n      \"productUnitPrice\": 2500\n    }\n  ]\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/v1/mill-mitra/dispatch/purchase-order/{{purchase_order_id}}/edit",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"mill-mitra",
+								"dispatch",
+								"purchase-order",
+								"{{purchase_order_id}}",
+								"edit"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Edit Header (Header Only)",
+					"description": "Edit header fields only without modifying products (legacy format).\n\nFor bulk product editing, use the 'Edit Header' request above with the `products` array.",
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Process_language",
+								"value": "en",
+								"description": "Language preference (required)"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{jwt_token}}",
+								"description": "JWT Bearer token"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"brokerId\": 1,\n  \"customerId\": 2,\n  \"contactName\": \"John Doe\",\n  \"mobileNumber\": \"+919876543210\",\n  \"supplierName\": \"Supplier Inc\",\n  \"stateId\": 1,\n  \"regionId\": 5,\n  \"address\": \"123 Main Street\",\n  \"deliveryType\": \"FOR\",\n  \"purchaseOrderNumber\": \"PO-2605-001\",\n  \"purchaseOrderDate\": \"2026-05-17T10:00:00\",\n  \"expectedDeliveryDate\": \"2026-05-22T00:00:00\",\n  \"saudaExpiry\": \"2026-06-16T00:00:00\",\n  \"billingAmount\": 50000.00,\n  \"freightAmount\": 5000.00,\n  \"additionalAmount\": 1000.00,\n  \"discount\": 0.00,\n  \"discountUnit\": \"Percentage\",\n  \"gst\": 5000.00,\n  \"totalAmount\": 61000.00\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/v1/mill-mitra/dispatch/purchase-order/{{purchase_order_id}}/edit",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"mill-mitra",
+								"dispatch",
+								"purchase-order",
+								"{{purchase_order_id}}",
+								"edit"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Edit Billing Only",
+					"description": "Updates only the billing-related fields of a Purchase Order Information record. All other sauda data (party details, products, delivery type, dates, etc.) remains untouched.\n\nPartial updates are supported: any field left null in the request body keeps its existing value in the database.\n\nGUARD: Sauda must have status = SCHEDULED. Returns 403 if not editable.",
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Process_language",
+								"value": "en",
+								"description": "Language preference (required)"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{jwt_token}}"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"billingAmount\": 52000.00,\n  \"freightAmount\": 5500.00,\n  \"additionalAmount\": 1200.00,\n  \"discount\": 500.00,\n  \"discountUnit\": \"Percentage\",\n  \"gst\": 5400.00,\n  \"totalAmount\": 64200.00\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/v1/mill-mitra/dispatch/purchase-order/{{purchase_order_id}}/billing-edit",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"mill-mitra",
+								"dispatch",
+								"purchase-order",
+								"{{purchase_order_id}}",
+								"billing-edit"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Add Product Line",
+					"description": "Appends a new product line to an existing Direct Sales Sauda.\n\nPricing defaults (Ex-Mill unit price) and freight zeroing (EX_MILL delivery type) follow the same rules as the original sauda creation endpoint.\n\nGUARD: Sauda must have status = SCHEDULED. Returns 403 if not editable.",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Process_language",
+								"value": "en"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{jwt_token}}"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"id\": 15,\n  \"outsourceMainProductId\": null,\n  \"quantityPerBag\": 100,\n  \"quantityPerUnit\": null,\n  \"productUnitPrice\": 2500.00,\n  \"freightAmount\": 250.00,\n  \"additionalAmount\": 50.00\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/v1/mill-mitra/dispatch/purchase-order/{{purchase_order_id}}/products/add",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"mill-mitra",
+								"dispatch",
+								"purchase-order",
+								"{{purchase_order_id}}",
+								"products",
+								"add"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Edit Product Line",
+					"description": "Corrects a specific product line (quantity, prices, freight) on an existing Direct Sales Sauda.\n\nGUARD: Sauda must have status = SCHEDULED. Returns 403 if not editable.\n\nSpecial rules:\n- When quantity is provided, both BAG and QUINTAL variants are auto-calculated\n- BAG inputs set type='BAG', QUINTAL inputs set type='QUINTAL'\n- Product can be switched (ProductBagMapping can change)",
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Process_language",
+								"value": "en"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{jwt_token}}"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"productId\": 15,\n  \"outsourceMainProductId\": null,\n  \"quantityPerBag\": 120,\n  \"quantityPerUnit\": null,\n  \"unitPricePerQuintal\": 2600.00,\n  \"freightAmount\": 300.00,\n  \"additionalAmount\": 60.00\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/v1/mill-mitra/dispatch/purchase-order/{{purchase_order_id}}/products/{{sauda_item_id}}/edit",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"mill-mitra",
+								"dispatch",
+								"purchase-order",
+								"{{purchase_order_id}}",
+								"products",
+								"{{sauda_item_id}}",
+								"edit"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Remove Product Line",
+					"description": "Soft-deletes a product line from an existing Direct Sales Sauda (sets deleted=true).\n\nGUARD: Sauda must have status = SCHEDULED. Returns 403 if not editable.",
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Process_language",
+								"value": "en"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{jwt_token}}"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": ""
+						},
+						"url": {
+							"raw": "{{base_url}}/api/v1/mill-mitra/dispatch/purchase-order/{{purchase_order_id}}/products/{{sauda_item_id}}/remove",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"mill-mitra",
+								"dispatch",
+								"purchase-order",
+								"{{purchase_order_id}}",
+								"products",
+								"{{sauda_item_id}}",
+								"remove"
+							]
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Open Sauda",
+			"description": "Open Sales Sauda Management with Guards",
+			"item": [
+			{
+				"name": "Edit Header",
+				"description": "Full header-level edit of an Open Sales Sauda.\n\nUpdates any combination of party details, logistical fields, PO identification, billing amounts, total-quantity ceiling, and product lines in a single request. Only non-null fields are applied; omitting a field keeps the existing value.\n\n**Bulk Product Editing Option:**\nInclude optional `products` array to create or update product lines simultaneously:\n- Object with `id: null` → creates new line\n- Object with `id: <number>` → updates existing line\n- Supports partial updates (omitted fields keep existing values)\n- Same conversion logic as individual product endpoints\n\nGUARD: Sauda must have status = SCHEDULED. Returns 403 if not editable.\n\nSpecial rules:\n- brokerId / customerId ≤ 0 → set to null\n- expectedDeliveryDate / saudaExpiry normalized to end-of-day (23:59:59)\n- totalQuantity can be updated to adjust the ceiling (open-sauda max limit)\n- productId required for product creates (400 if missing)\n- Unknown product id → 404",
+				"request": {
+					"method": "PUT",
+					"header": [
+						{
+							"key": "Process_language",
+							"value": "en"
+						},
+						{
+							"key": "Content-Type",
+							"value": "application/json"
+						},
+						{
+							"key": "Authorization",
+							"value": "Bearer {{jwt_token}}"
+						}
+					],
+					"body": {
+						"mode": "raw",
+						"raw": "{\n  \"brokerId\": 2,\n  \"regionId\": 6,\n  \"expectedDeliveryDate\": \"2026-05-25T00:00:00.000\",\n  \"totalQuantity\": 600.00,\n  \"products\": [\n    {\n      \"id\": null,\n      \"productId\": 20,\n      \"quantityPerBag\": 75,\n      \"productUnitPrice\": 3000,\n      \"freightAmount\": 0,\n      \"additionalAmount\": 100\n    },\n    {\n      \"id\": 95,\n      \"productId\": 21,\n      \"quantityPerUnit\": 30.0,\n      \"productUnitPrice\": 3100\n    }\n  ]\n}"
+					},
+					"url": {
+						"raw": "{{base_url}}/api/v2/mill-mitra/features/open-sauda/{{purchase_order_id}}/edit",
+						"host": [
+							"{{base_url}}"
+						],
+						"path": [
+							"api",
+							"v2",
+							"mill-mitra",
+							"features",
+							"open-sauda",
+							"{{purchase_order_id}}",
+							"edit"
+						]
+					}
+				},
+				"response": []
+			},
+			{
+				"name": "Edit Header (Header Only)",
+				"description": "Edit header fields only without modifying products (legacy format).\n\nFor bulk product editing, use the 'Edit Header' request above with the `products` array.",
+				"request": {
+					"method": "PUT",
+					"header": [
+						{
+							"key": "Process_language",
+							"value": "en"
+						},
+						{
+							"key": "Content-Type",
+							"value": "application/json"
+						},
+						{
+							"key": "Authorization",
+							"value": "Bearer {{jwt_token}}"
+						}
+					],
+					"body": {
+						"mode": "raw",
+						"raw": "{\n  \"brokerId\": 2,\n  \"customerId\": 3,\n  \"contactName\": \"Jane Smith\",\n  \"mobileNumber\": \"+919876543211\",\n  \"supplierName\": \"Open Supplier Ltd\",\n  \"stateId\": 2,\n  \"regionId\": 6,\n  \"address\": \"456 Oak Avenue\",\n  \"deliveryType\": \"EX_MILL\",\n  \"purchaseOrderNumber\": \"OSP-2605-001\",\n  \"purchaseOrderDate\": \"2026-05-17T10:00:00\",\n  \"expectedDeliveryDate\": \"2026-05-25T00:00:00\",\n  \"saudaExpiry\": \"2026-06-20T00:00:00\",\n  \"totalQuantity\": 500.00,\n  \"billingAmount\": 100000.00,\n  \"freightAmount\": 0.00,\n  \"additionalAmount\": 2000.00,\n  \"discount\": 0.00,\n  \"discountUnit\": \"Percentage\",\n  \"gst\": 10000.00,\n  \"totalAmount\": 112000.00\n}"
+					},
+					"url": {
+						"raw": "{{base_url}}/api/v2/mill-mitra/features/open-sauda/{{purchase_order_id}}/edit",
+						"host": [
+							"{{base_url}}"
+						],
+						"path": [
+							"api",
+							"v2",
+							"mill-mitra",
+							"features",
+							"open-sauda",
+							"{{purchase_order_id}}",
+							"edit"
+						]
+					}
+				},
+				"response": []
+			},
+				{
+					"name": "Add Product Line",
+					"description": "Appends a new product line to an existing Open Sales Sauda.\n\nPricing defaults and freight rules follow the same patterns as the original sauda creation.\n\nGUARD: Sauda must have status = SCHEDULED. Returns 403 if not editable.",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Process_language",
+								"value": "en"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{jwt_token}}"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"id\": 20,\n  \"outsourceMainProductId\": null,\n  \"quantityPerBag\": 150,\n  \"quantityPerUnit\": null,\n  \"productUnitPrice\": 3000.00,\n  \"freightAmount\": 0.00,\n  \"additionalAmount\": 100.00\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/v2/mill-mitra/features/open-sauda/{{purchase_order_id}}/products/add",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v2",
+								"mill-mitra",
+								"features",
+								"open-sauda",
+								"{{purchase_order_id}}",
+								"products",
+								"add"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Edit Product Line",
+					"description": "Corrects a specific product line on an existing Open Sales Sauda.\n\nGUARD: Sauda must have status = SCHEDULED. Returns 403 if not editable.\n\nSupports partial updates and product switching.",
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Process_language",
+								"value": "en"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{jwt_token}}"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"productId\": 20,\n  \"outsourceMainProductId\": null,\n  \"quantityPerBag\": 160,\n  \"quantityPerUnit\": null,\n  \"unitPricePerQuintal\": 3100.00,\n  \"freightAmount\": 0.00,\n  \"additionalAmount\": 120.00\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/v2/mill-mitra/features/open-sauda/{{purchase_order_id}}/products/{{sauda_item_id}}/edit",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v2",
+								"mill-mitra",
+								"features",
+								"open-sauda",
+								"{{purchase_order_id}}",
+								"products",
+								"{{sauda_item_id}}",
+								"edit"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Remove Product Line",
+					"description": "Soft-deletes a product line from an existing Open Sales Sauda (sets deleted=true).\n\nGUARD: Sauda must have status = SCHEDULED. Returns 403 if not editable.",
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Process_language",
+								"value": "en"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{jwt_token}}"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": ""
+						},
+						"url": {
+							"raw": "{{base_url}}/api/v2/mill-mitra/features/open-sauda/{{purchase_order_id}}/products/{{sauda_item_id}}/remove",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v2",
+								"mill-mitra",
+								"features",
+								"open-sauda",
+								"{{purchase_order_id}}",
+								"products",
+								"{{sauda_item_id}}",
+								"remove"
+							]
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Key Guard Logic",
+			"description": "Reference documentation for the central guard and bulk product editing",
+			"item": [
+				{
+					"name": "Guard: SalesSaudaHelper.assertSaudaEditable()",
+					"description": "Central guard that blocks all corrections when deal status ≠ SCHEDULED\n\n**Location:** com.upheadmanagment.millmitra.utils.sauda.sales.SalesSaudaHelper\n\n**Applied to:**\n- Direct Sauda header edit (editDirectSauda)\n- Direct Sauda billing edit (updateBillingInformation)\n- Direct Sauda product add/update/remove\n- Open Sauda header edit (editOpenSauda)\n- Open Sauda product add/update/remove\n- Delivery Challan item edit/remove (via sauda ID)\n\n**Validation Logic:**\n1. Fetches the linked ProductSaudaResponse via PurchaseOrderInformation.productSaudaResponseId\n2. Checks if ProductSaudaResponse.officerStatus == ProductResponse.SCHEDULED\n3. If status ≠ SCHEDULED: throws ExecutionNotAllowException\n4. Uses message key: 'SalesSaudaHelper.sauda.edit.notAllowed.message'\n\n**Response on Guard Failure:**\n```json\n{\n  \"status\": 403,\n  \"message\": \"This sauda cannot be edited. Only SCHEDULED deals accept corrections.\",\n  \"data\": null\n}\n```\n\n**When Editable:**\n- Status must be: SCHEDULED (enum ProductResponse.SCHEDULED)\n- Prevents edits once deal is fully dispatched (ProductResponse.DISPATCHED)\n- Allows multiple edits as long as status remains SCHEDULED\n\n**After Header Edit:**\n- Calls syncProductSaudaResponseHeader() to keep party/logistics fields in sync\n- Updates: brokerId, customerId, regionId, deliveryType, expectedDeliveryDate on ProductSaudaResponse",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/api/v1/mill-mitra",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"mill-mitra"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Bulk Product Editing in Header Edit",
+					"description": "How to use the `products` array in header edit requests\n\n**Location:** SalesSaudaHelper.applyProductListEdits()\n\n**Syntax:**\nInclude optional `products` array in your Edit Header request body:\n```json\n{\n  \"brokerId\": 12,\n  \"regionId\": 5,\n  \"expectedDeliveryDate\": \"2026-05-20T00:00:00.000\",\n  \"products\": [\n    {\n      \"id\": null,\n      \"productId\": 101,\n      \"quantityPerBag\": 50,\n      \"productUnitPrice\": 2450,\n      \"freightAmount\": 120,\n      \"additionalAmount\": 0\n    },\n    {\n      \"id\": 88,\n      \"productId\": 102,\n      \"quantityPerUnit\": 25.5,\n      \"productUnitPrice\": 2500\n    }\n  ]\n}\n```\n\n**Product Object Rules:**\n\n**Creation (id = null):**\n- Requires: `productId`, quantity (bag or unit)\n- Optional: `productUnitPrice`, `freightAmount`, `additionalAmount`\n- Auto-calculation: BAG/QUINTAL conversion using ProductBagMapping ratios\n- Ex-Mill pricing: Unit price fetched from ExMillPrice if not provided\n- EX_MILL delivery: Freight auto-set to 0\n- Error if productId missing: 400 with key `SalesSaudaHelper.sauda.product.productId.required.message`\n\n**Update (id = <number>):**\n- Partial update: Only provided fields update; omitted fields keep existing values\n- Can switch product: productId can change\n- Same auto-calculation as creation\n- Error if id unknown: 404 \"Sauda product item not found\"\n\n**Mixed Operations:**\nSingle request can mix creates & updates:\n```json\n\"products\": [\n  { \"id\": null, \"productId\": 101, ... },  // Creates\n  { \"id\": 88, \"productId\": 102, ... },    // Updates\n  { \"id\": null, \"productId\": 103, ... }   // Creates another\n]\n```\n\n**Shared Logic with Individual Endpoints:**\n- Same conversion: Bags ↔ Quintals\n- Same pricing: Ex-Mill defaults + EX_MILL freight rules\n- Same guard: Sauda must be SCHEDULED\n- Replaces individual products/add, products/{id}/edit calls\n- Separate products/{id}/remove endpoint still available\n\n**Error Messages:**\n- Missing productId on create: 400 with `SalesSaudaHelper.sauda.product.productId.required.message`\n- Unknown product id on update: 404 \"Sauda product item not found\"\n- Sauda not SCHEDULED: 403 with `SalesSaudaHelper.sauda.edit.notAllowed.message`",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/api/v1/mill-mitra",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"mill-mitra"
+							]
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Environment Setup",
+			"description": "Instructions for setting up variables for this collection",
+			"item": [
+				{
+					"name": "README - Collection Variables",
+					"description": "# Collection Setup\n\n## Required Variables\n\nSet these variables in your Postman environment:\n\n| Variable | Example | Description |\n|----------|---------|-------------|\n| `base_url` | `http://localhost:8080` | Mill Mitra backend base URL |\n| `jwt_token` | `eyJhbGc...` | Bearer token from /auth/login |\n| `purchase_order_id` | `1001` | Target PurchaseOrderInformation ID |\n| `sauda_item_id` | `101` | Target DirectSaudaProduct ID |\n\n## Steps\n\n1. **Get JWT Token:**\n   ```\n   POST /api/v1/mill-mitra/auth/login\n   Body: {\"username\": \"...\", \"password\": \"...\"}\n   Copy token from response → paste into jwt_token variable\n   ```\n\n2. **Find Sauda ID:**\n   ```\n   GET /api/v1/mill-mitra/dispatch/get-pending-sauda?requestDate=2026-05-17&page=0&size=20\n   Response contains list of saudas with IDs\n   Copy purchase_order_id from a SCHEDULED sauda\n   ```\n\n3. **Find Item ID:**\n   - Use the sauda detail endpoint or the response above\n   - Locate a product line → copy saudaItemId\n\n## Headers\n\nAll requests include:\n- `Process_language: en` (or `hi` for Hindi)\n- `Authorization: Bearer {{jwt_token}}`\n- `Content-Type: application/json`\n\n## Guard Test\n\nTo test the guard in action:\n\n1. Try editing a sauda with status ≠ SCHEDULED\n2. Expected response: 403 Forbidden\n3. Message key: `SalesSaudaHelper.sauda.edit.notAllowed.message`\n\n## Bulk Product Editing\n\nNew feature: Combine header corrections + product edits in ONE call!\n\n**In Edit Header request, add `products` array:**\n```json\n{\n  \"brokerId\": 12,\n  \"products\": [\n    { \"id\": null, \"productId\": 101, \"quantityPerBag\": 50 },   // Create\n    { \"id\": 88, \"productId\": 102, \"quantityPerUnit\": 25.5 }   // Update\n  ]\n}\n```\n\n- `id: null` → Creates new product line\n- `id: <number>` → Updates existing line (partial update supported)\n- See \"Bulk Product Editing\" docs for full syntax\n- Individual product endpoints still available if you prefer granular calls",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/api/v1/mill-mitra",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"mill-mitra"
+							]
+						}
+					},
+					"response": []
+				}
+			]
+		}
+	],
+	"variable": [
+		{
+			"key": "base_url",
+			"value": "http://localhost:8080",
+			"type": "string"
+		},
+		{
+			"key": "jwt_token",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "purchase_order_id",
+			"value": "1",
+			"type": "string"
+		},
+		{
+			"key": "sauda_item_id",
+			"value": "1",
+			"type": "string"
+		}
+	]
+}
+
