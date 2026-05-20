@@ -98,7 +98,9 @@ public interface InboundDetailsRepo extends JpaRepository<InboundDetails, Long> 
 
     @Query(value = "SELECT * FROM inbound_details b " +
             "WHERE b.sauda_status IN :saudaStatuses " +
-            "AND b.created_at BETWEEN :startDate AND :endDate",
+            "AND b.created_at BETWEEN :startDate AND :endDate " +
+            "AND b.deleted = false " +
+            "AND (b.hidden = false OR b.hidden IS NULL)",
             nativeQuery = true)
     List<InboundDetails> findAllBySaudaStatusesAndCreatedAtBetween(
             @Param("saudaStatuses") List<String> saudaStatuses,
@@ -128,7 +130,9 @@ public interface InboundDetailsRepo extends JpaRepository<InboundDetails, Long> 
     @Query(
             value = "SELECT * FROM inbound_details b " +
                     "WHERE b.created_at BETWEEN :createdAt AND :createdAt2 " +
-                    "AND JSON_OVERLAPS( b.mill_ids, cast(:millIds as JSON) )",
+                    "AND JSON_OVERLAPS( b.mill_ids, cast(:millIds as JSON) ) " +
+                    "AND b.deleted = false " +
+                    "AND (b.hidden = false OR b.hidden IS NULL)",
             nativeQuery = true
     )
     List<InboundDetails> findByCreatedAtBetweenAndDeletedFalseAndMillIdsWithin(@Param("createdAt") LocalDateTime createdAt, @Param("createdAt2") LocalDateTime createdAt2, @Param("millIds") String millIds);
@@ -168,7 +172,9 @@ public interface InboundDetailsRepo extends JpaRepository<InboundDetails, Long> 
 
     @Query(
             value = "SELECT * FROM inbound_details b " +
-                    "WHERE JSON_OVERLAPS( b.mill_ids, cast(:millIds as JSON) )",
+                    "WHERE JSON_OVERLAPS( b.mill_ids, cast(:millIds as JSON) ) " +
+                    "AND b.deleted = false " +
+                    "AND (b.hidden = false OR b.hidden IS NULL)",
             nativeQuery = true
     )
     List<InboundDetails> findAllByDeletedFalseAndMillIdsWithin(@Param("millIds") String millIds);
@@ -179,7 +185,9 @@ public interface InboundDetailsRepo extends JpaRepository<InboundDetails, Long> 
             value = "SELECT * FROM inbound_details b " +
                     "WHERE b.sauda_status IN :saudaStatuses " +
                     "AND b.created_at BETWEEN :startDate AND :endDate " +
-                    "AND JSON_OVERLAPS( b.mill_ids, cast(:millIds as JSON) )",
+                    "AND JSON_OVERLAPS( b.mill_ids, cast(:millIds as JSON) ) " +
+                    "AND b.deleted = false " +
+                    "AND (b.hidden = false OR b.hidden IS NULL)",
             nativeQuery = true
     )
     List<InboundDetails> findAllBySaudaStatusesAndCreatedAtBetweenAndMillIdsWithin(
