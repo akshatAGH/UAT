@@ -248,7 +248,7 @@ public class SalesDashboardService {
             }
 
             String productName = product.getProduct().getProductName();
-            double bagWeight = product.getBagWeight();
+            double bagWeight = product.getBagWeight() != null ? product.getBagWeight() : 0.0;
             BigDecimal stockBags = safe(stockByProduct.get(productId));
             BigDecimal soldBags = safe(soldTodayByProduct.get(productId));
 
@@ -316,7 +316,7 @@ public class SalesDashboardService {
             }
 
             String productName = product.getProduct().getProductName();
-            double bagWeight = product.getBagWeight();
+            double bagWeight = product.getBagWeight() != null ? product.getBagWeight() : 0.0;
             Map<LocalDate, BigDecimal> productDailyBags = new HashMap<>();
             for (int i = 0; i < 14; i++) {
                 LocalDate date = targetDate.minusDays(i);
@@ -378,7 +378,7 @@ public class SalesDashboardService {
                         date,
                         entry.getKey(),
                         productName,
-                        convertBagsToDisplayUnit(entry.getValue(), product.getBagWeight(), productName).doubleValue(),
+                        convertBagsToDisplayUnit(entry.getValue(), product.getBagWeight() != null ? product.getBagWeight() : 0.0, productName).doubleValue(),
                         determineUnit(productName)
                 ));
             }
@@ -452,7 +452,7 @@ public class SalesDashboardService {
             paddaPrices.add(new SalesDashboardResponse.ProductPaddaPrice(
                     productEntry.getKey(),
                     product.getProduct().getProductName(),
-                    product.getBagWeight(),
+                    product.getBagWeight() != null ? product.getBagWeight() : 0.0,
                     today.doubleValue(),
                     moving7.doubleValue(),
                     moving14.doubleValue()
@@ -519,7 +519,7 @@ public class SalesDashboardService {
                 continue;
             }
 
-            double bagWeight = product.getBagWeight() <= 0 ? 1.0 : product.getBagWeight();
+            double bagWeight = (product.getBagWeight() == null || product.getBagWeight() <= 0) ? 1.0 : product.getBagWeight();
             BigDecimal quantityQuintal = quantityBags.multiply(BigDecimal.valueOf(bagWeight))
                     .divide(BigDecimal.valueOf(100), SCALE, RoundingMode.HALF_UP);
 
@@ -559,7 +559,7 @@ public class SalesDashboardService {
             response.add(new SalesDashboardResponse.ProductSalePrice(
                     entry.getKey(),
                     product.getProduct().getProductName(),
-                    product.getBagWeight(),
+                    product.getBagWeight() != null ? product.getBagWeight() : 0.0,
                     avgPerBag.doubleValue(),
                     avgPerQuintal.doubleValue(),
                     acc.totalSoldBags.doubleValue()

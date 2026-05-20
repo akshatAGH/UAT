@@ -790,12 +790,12 @@ public class PurchaseService {
     @SneakyThrows
     private long countVehiclesParkedInsideFactory(Long millId) {
         String millsJson = objectMapper.writeValueAsString(List.of(Objects.requireNonNullElse(millId, 0L)));
-        return gatePassRepo.findAllByDeletedFalseAndAssociatedMillIdsIn(millsJson).stream()
+        return gatePassRepo.findTruckInfoByDeletedFalseAndAssociatedMillIdsIn(millsJson).stream()
                 .filter(gatePass -> resolveExitDateTime(gatePass) == null)
                 .count();
     }
 
-    private LocalDateTime resolveExitDateTime(GatePass gatePass) {
+    private LocalDateTime resolveExitDateTime(GatePassRepo.GatePassTruckInfo gatePass) {
         if (gatePass == null || gatePass.getTruckNumber() == null || gatePass.getTruckNumber().isBlank()) {
             return gatePass == null ? null : gatePass.getExitDateTime();
         }
