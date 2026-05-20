@@ -24,7 +24,6 @@ import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.repository.challan.ChallanItemRepo;
 import com.upheadmanagment.millmitra.repository.challan.DeliveryChallanRepo;
-import com.upheadmanagment.millmitra.repository.sauda.sales.LoadingScheduleRepo;
 import com.upheadmanagment.millmitra.repository.sauda.sales.OpenSalesSaudaRepo;
 import com.upheadmanagment.millmitra.repository.setting.OutsourceMainProductRepo;
 import com.upheadmanagment.millmitra.serializer.BigDecimalFormat;
@@ -60,7 +59,6 @@ public class DeliveryChallanService extends BaseService {
     private final DeliveryChallanRepo deliveryChallanRepo;
     private final ChallanItemRepo challanItemRepo;
     private final OpenSalesSaudaRepo openSalesSaudaRepo;
-    private final LoadingScheduleRepo loadingScheduleRepo;
     private final SalesSaudaHelper salesSaudaHelper;
     private final OutsourceProductStockService outsourceProductStockService;
     private final OutsourceMainProductRepo outsourceMainProductRepo;
@@ -79,7 +77,6 @@ public class DeliveryChallanService extends BaseService {
         challan.setStatus(DispatchStatus.PENDING);
         challan.setNotifiedToDispatcher(false);
         challan.setRemarks(dto.getRemarks());
-        challan.setLoadingScheduleId(dto.getLoadingScheduleId());
 
         // --- Cumulative Quantity Validation ---
         BigDecimal saudaTotalQty = BigDecimal.ZERO;
@@ -219,14 +216,6 @@ public class DeliveryChallanService extends BaseService {
                     }
                 });
             }
-        }
-
-        // Update Loading Schedule status if linked
-        if (dto.getLoadingScheduleId() != null) {
-            loadingScheduleRepo.findById(dto.getLoadingScheduleId()).ifPresent(schedule -> {
-                schedule.setStatus("CHALLANED");
-                loadingScheduleRepo.save(schedule);
-            });
         }
 
         return mapToDTO(savedChallan, null);
@@ -432,12 +421,6 @@ public class DeliveryChallanService extends BaseService {
             }
         }
 
-        if (challan.getLoadingScheduleId() != null) {
-            loadingScheduleRepo.findById(challan.getLoadingScheduleId()).ifPresent(schedule -> {
-                schedule.setStatus("PENDING");
-                loadingScheduleRepo.save(schedule);
-            });
-        }
 
         // Check if we need to revert the Sauda from DISPATCHED to ACCEPT
         Optional<OpenSalesSauda> openSalesSaudaOpt = openSalesSaudaRepo.findByPurchaseOrderInformationIdAndDeletedFalse(challan.getSaudaId());
