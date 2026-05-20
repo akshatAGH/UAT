@@ -40,23 +40,27 @@ public interface InventoryRequestRepo extends JpaRepository<InventoryRequest, Lo
 
     @Query("SELECT ir FROM InventoryRequest ir " +
             "WHERE ir.requestStatus IN :requestStatus " +
-            "AND ir.createdAt BETWEEN :startDate AND :endDate")
+            "AND ir.createdAt BETWEEN :startDate AND :endDate " +
+            "AND (:search IS NULL OR LOWER(ir.requisitionID) LIKE LOWER(CONCAT('%', :search, '%')))")
     List<InventoryRequest> findAllByCreatedAtBetweenAndRequestStatusIn(
             @Param("startDate") LocalDateTime startDate,
             @Param("endDate") LocalDateTime endDate,
-            @Param("requestStatus") List<InventoryEnums.ApprovalStatus> requestStatus
+            @Param("requestStatus") List<InventoryEnums.ApprovalStatus> requestStatus,
+            @Param("search") String search
     );
 
     @Query(value = "SELECT * FROM inventory_request ir " +
             "WHERE ir.request_status IN (:requestStatus) " +
             "AND ir.deleted = false " +
             "AND ir.created_at BETWEEN :startDate AND :endDate " +
+            "AND (:search IS NULL OR LOWER(ir.requisition_id) LIKE LOWER(CONCAT('%', :search, '%'))) " +
             "AND JSON_OVERLAPS(ir.associated_mill_ids, CAST(:millIds AS JSON))", nativeQuery = true)
     List<InventoryRequest> findAllByCreatedAtBetweenAndRequestStatusInWithMillIds(
             @Param("startDate") LocalDateTime startDate,
             @Param("endDate") LocalDateTime endDate,
             @Param("millIds") String millIds,
-            @Param("requestStatus") List<String> requestStatus
+            @Param("requestStatus") List<String> requestStatus,
+            @Param("search") String search
     );
     
     @Query("SELECT ir FROM InventoryRequest ir " +
