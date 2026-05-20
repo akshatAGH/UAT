@@ -105,6 +105,12 @@ public class InboundingDTO extends BaseDTO {
     private BigDecimal rtgsAmount;
     private BigDecimal rateDifference;
 
+    public String biltyNo;
+    public String deliveryDestination;
+    public String form9R;
+    public String form5R;
+    public List<Long> millIds;
+
     /**
      * Auto-generated receipt / payment-advice number.
      * Format: {prefix}{FY-end-YY}/{NNNN}  e.g. SAP/NW/PA27/0001

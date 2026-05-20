@@ -40,7 +40,7 @@ public class RepackagingDTO extends BaseDTO {
     private BigDecimal inventoryAdjustment;
 
     private BigDecimal quantity;
-
+    
     @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ss.SSS", timezone = "Asia/Kolkata")
     private LocalDateTime eventTime; // optional: represent the production/repackaging date-time (allows previous-day entries)
 

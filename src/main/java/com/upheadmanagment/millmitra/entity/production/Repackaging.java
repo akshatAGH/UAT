@@ -54,6 +54,6 @@ public class Repackaging extends BaseEntity {
     private BigDecimal inventoryAdjustment;
 
     private BigDecimal quantity;
-
+    
     private LocalDateTime eventTime;
 }

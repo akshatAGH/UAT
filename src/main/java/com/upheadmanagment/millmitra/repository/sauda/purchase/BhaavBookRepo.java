@@ -30,7 +30,8 @@ public interface BhaavBookRepo extends JpaRepository<BhaavBook, Long> {
 
     @Query(value = "SELECT * FROM bhaav_book b " +
             "WHERE JSON_OVERLAPS(b.mill_ids, CAST(:millIds AS JSON)) " +
-            "AND b.created_at BETWEEN :startDate AND :endDate",
+            "AND b.created_at BETWEEN :startDate AND :endDate " +
+            "AND b.deleted = false",
             nativeQuery = true)
     List<BhaavBook> findAllByMillIdAndCreatedAtBetween(@Param("millIds") String millIds,
                                                        @Param("startDate") LocalDateTime startDate,
