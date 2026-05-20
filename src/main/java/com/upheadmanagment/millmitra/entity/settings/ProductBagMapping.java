@@ -14,6 +14,7 @@ import org.hibernate.annotations.DynamicUpdate;
 import org.hibernate.envers.Audited;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 
 @EqualsAndHashCode(callSuper = true)
 @Entity
@@ -52,6 +53,8 @@ public class ProductBagMapping extends BaseEntity {
     private ArithmeticOperation operation;
 
     private BigDecimal operationValue;
+
+    private LocalDateTime eventTime;
 
     @PrePersist
     @PreUpdate

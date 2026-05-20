@@ -43,11 +43,14 @@ public class DeliveryChallan extends BaseEntity {
     @Column(name = "total_quantity")
     private BigDecimal totalQuantity;
 
+    @Column(name = "total_amount")
+    private BigDecimal totalAmount;
+
     @Column(name = "global_quantity")
     private BigDecimal globalQuantity;
 
     @Enumerated(EnumType.STRING)
-    @Column(name = "status")
+    @Column(name = "status", length = 20, columnDefinition = "varchar(20)")
     private DispatchStatus status;
 
     @Column(name = "notified_to_dispatcher")

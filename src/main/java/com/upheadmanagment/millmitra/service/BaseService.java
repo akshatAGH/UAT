@@ -61,6 +61,7 @@ import com.upheadmanagment.millmitra.entity.helper.QCDynamicField;
 import com.upheadmanagment.millmitra.entity.inventory.Inventory;
 import com.upheadmanagment.millmitra.entity.inventory.InventoryLog;
 import com.upheadmanagment.millmitra.entity.inventory.InventoryRequest;
+import com.upheadmanagment.millmitra.entity.inventory.InventoryStockReport;
 import com.upheadmanagment.millmitra.entity.inward.*;
 import com.upheadmanagment.millmitra.entity.inward.qc.QCClaim;
 import com.upheadmanagment.millmitra.entity.inward.qc.QualityCheckReport;
@@ -108,6 +109,10 @@ import com.upheadmanagment.millmitra.repository.auth.UserRolesRepo;
 import com.upheadmanagment.millmitra.repository.contactmanagement.*;
 import com.upheadmanagment.millmitra.repository.dispatch.DeliveryLogRepo;
 import com.upheadmanagment.millmitra.repository.dispatch.DispatchProductsRecordRepo;
+import com.upheadmanagment.millmitra.repository.dispatch.DispatchDeliveryRepo;
+import com.upheadmanagment.millmitra.repository.challan.DeliveryChallanRepo;
+import com.upheadmanagment.millmitra.dto.request_response.challan.DeliveryChallanDTO;
+import com.upheadmanagment.millmitra.entity.challan.DeliveryChallan;
 import com.upheadmanagment.millmitra.repository.inventory.GodownRepo;
 import com.upheadmanagment.millmitra.repository.inventory.InventoryLogRepo;
 import com.upheadmanagment.millmitra.repository.inventory.InventoryRequestRepo;
@@ -199,6 +204,12 @@ public class BaseService {
     @Autowired
     @Lazy
     protected DispatchProductsRecordRepo dispatchProductsRecordRepo;
+    @Autowired
+    @Lazy
+    protected DeliveryChallanRepo deliveryChallanRepo;
+    @Autowired
+    @Lazy
+    protected DispatchDeliveryRepo dispatchDeliveryRepo;
     @Autowired
     @Lazy
     protected QualityCheckReportRepo qualityCheckReportRepo;
@@ -557,9 +568,12 @@ public class BaseService {
                         productBagMappingDTO = this.collectProductFromPurchaseInformationForm(dto.getProductSaudaResponseDTO(), record.getProductId());
                     }
                 }
+                if (productBagMappingDTO == null && productBagMapping.isPresent()) {
+                    productBagMappingDTO = this.mapFromProductBagMapping(productBagMapping.get());
+                }
                 return DispatchProductsRecordDTO.builder()
                         .productId(record.getProductId())
-                        .productName(productBagMapping.isPresent() ? this.mapFromProductBagMapping(productBagMapping.get()).getProductSKU() : "--")
+                        .productName(productBagMappingDTO != null ? productBagMappingDTO.getProductSKU() : (productBagMapping.isPresent() ? this.mapFromProductBagMapping(productBagMapping.get()).getProductSKU() : "--"))
                         .quantity(record.getQuantity())
                         .product(productBagMappingDTO)
                         .build();
@@ -1152,11 +1166,94 @@ public class BaseService {
         response.setProduct(products);
         response.setSaudaTerm(getProductSaudaTerm(purchaseOrderInformation.getProductSaudaResponseId()));
         response.setTotalQuantityInQuintals(totalQuintals); // Set the calculated total quintals
-        response.setDispatchedQuantityInQuintals(BigDecimal.ZERO);
-        response.setBalanceQuantityInQuintals(totalQuintals);
+
+        // 1. Calculate dispatched quantities from Delivery Challans
+        BigDecimal dispatchedFromChallans = BigDecimal.ZERO;
+        if (deliveryChallanRepo != null) {
+            dispatchedFromChallans = deliveryChallanRepo.sumTotalQuantityBySaudaId(purchaseOrderInformation.getId());
+            if (dispatchedFromChallans == null) {
+                dispatchedFromChallans = BigDecimal.ZERO;
+            }
+        }
+
+        // 2. Calculate dispatched quantities from legacy path
+        BigDecimal dispatchedFromLegacy = BigDecimal.ZERO;
+        if (dispatchDeliveryRepo != null && purchaseOrderInformation.getProductSaudaResponseId() != null) {
+            try {
+                List<DispatchDelivery> dispatchDeliveries = dispatchDeliveryRepo.findAllByProductSaudaResponseIdAndDeletedFalse(
+                        purchaseOrderInformation.getProductSaudaResponseId()
+                );
+                if (dispatchDeliveries != null) {
+                    for (DispatchDelivery delivery : dispatchDeliveries) {
+                        List<DeliveryLog> deliveryLogs = deliveryLogRepo.findAllByDispatchDeliveryId(delivery.getId());
+                        if (deliveryLogs != null) {
+                            List<Long> deliveryLogIds = deliveryLogs.stream().map(DeliveryLog::getId).toList();
+                            if (!deliveryLogIds.isEmpty()) {
+                                List<DispatchProductsRecord> productsRecords = dispatchProductsRecordRepo.findAllByDeliveryLogIdIn(deliveryLogIds);
+                                if (productsRecords != null) {
+                                    for (DispatchProductsRecord record : productsRecords) {
+                                        if (record.getQuantity() != null) {
+                                            BigDecimal bagWeight = BigDecimal.valueOf(100.0);
+                                            ProductBagMapping pbm = productBagMappingRepo.findById(record.getProductId()).orElse(null);
+                                            if (pbm != null && pbm.getBagWeight() != null) {
+                                                bagWeight = BigDecimal.valueOf(pbm.getBagWeight());
+                                            }
+                                            // Convert bags to quintals: quantityInBags * bagWeight / 100
+                                            BigDecimal quintals = record.getQuantity()
+                                                    .multiply(bagWeight)
+                                                    .divide(BigDecimal.valueOf(100.0), 3, RoundingMode.HALF_UP);
+                                            dispatchedFromLegacy = dispatchedFromLegacy.add(quintals);
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            } catch (Exception e) {
+                log.error("Error calculating legacy dispatch quantities", e);
+            }
+        }
+
+        BigDecimal totalDispatched = dispatchedFromChallans.add(dispatchedFromLegacy);
+        response.setDispatchedQuantityInQuintals(totalDispatched);
+        response.setChallanQuantityInQuintals(dispatchedFromChallans);
+        response.setBalanceQuantityInQuintals(totalQuintals.subtract(dispatchedFromChallans).max(BigDecimal.ZERO));
+
+        // 3. Fetch and map associated Delivery Challans
+        if (deliveryChallanRepo != null) {
+            List<DeliveryChallan> challanEntities = deliveryChallanRepo.findAllBySaudaIdAndDeletedFalse(purchaseOrderInformation.getId());
+            if (challanEntities != null && !challanEntities.isEmpty()) {
+                List<DeliveryChallanDTO> challanDTOs = challanEntities.stream()
+                        .map(challan -> {
+                            DeliveryChallanDTO cDto = DeliveryChallanDTO.builder()
+                                    .id(challan.getId())
+                                    .challanNumber(challan.getChallanNumber())
+                                    .saudaId(challan.getSaudaId())
+                                    .saudaNumber(challan.getSaudaNumber())
+                                    .millId(challan.getMillId())
+                                    .challanDate(challan.getChallanDate())
+                                    .totalQuantity(challan.getTotalQuantity())
+                                    .totalAmount(challan.getTotalAmount())
+                                    .globalQuantity(challan.getGlobalQuantity())
+                                    .status(challan.getStatus())
+                                    .notifiedToDispatcher(challan.getNotifiedToDispatcher())
+                                    .dispatcherNotifiedAt(challan.getDispatcherNotifiedAt())
+                                    .remarks(challan.getRemarks())
+                                    .build();
+                            return cDto;
+                        })
+                        .toList();
+                response.setChallans(challanDTOs);
+            }
+        }
 
         if (!StringUtils.hasLength(purchaseOrderInformation.getSupplierName()))
             response.setSupplierName(Objects.requireNonNullElse(response.getCustomer(), new CustomerDto()).getName());
+        if ((response.getScheduledDeliveryDate() == null || response.getScheduledDeliveryDate().isEmpty())
+                && response.getExpectedDeliveryDate() != null) {
+            response.setScheduledDeliveryDate(List.of(response.getExpectedDeliveryDate()));
+        }
         return response;
     }
 
@@ -2175,6 +2272,8 @@ public class BaseService {
         dto.setRepackagedQuantity(Objects.requireNonNullElse(entity.getRepackagedQuantity(), entity.getQuantity()));
         dto.setInventoryAdjustment(Objects.requireNonNullElse(entity.getInventoryAdjustment(), BigDecimal.ZERO));
         dto.setQuantity(Objects.requireNonNullElse(dto.getRepackagedQuantity(), entity.getQuantity()));
+        // Prefer explicit eventTime; fall back to createdAt for legacy rows.
+        dto.setEventTime(Objects.requireNonNullElse(entity.getEventTime(), entity.getCreatedAt()));
 
         if (entity.getOutsourceMainProduct() != null) {
             OutsourceMainProductDTO outsourceProductDTO = modelMapper.map(entity.getOutsourceMainProduct(), OutsourceMainProductDTO.class);

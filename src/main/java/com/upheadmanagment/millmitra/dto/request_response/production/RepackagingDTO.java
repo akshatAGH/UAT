@@ -9,9 +9,11 @@ package com.upheadmanagment.millmitra.dto.request_response.production;
 import com.upheadmanagment.millmitra.dto.request_response.BaseDTO;
 import com.upheadmanagment.millmitra.dto.request_response.setting.product.OutsourceMainProductDTO;
 import com.upheadmanagment.millmitra.dto.request_response.setting.product.ProductBagMappingDTO;
+import com.fasterxml.jackson.annotation.JsonFormat;
 import lombok.*;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 
 /**
  * RepackagingDTO
@@ -38,6 +40,9 @@ public class RepackagingDTO extends BaseDTO {
     private BigDecimal inventoryAdjustment;
 
     private BigDecimal quantity;
+    
+    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ss.SSS", timezone = "Asia/Kolkata")
+    private LocalDateTime eventTime; // optional: represent the production/repackaging date-time (allows previous-day entries)
 
     private String outsourceProductName;
     private String repackedProductName;

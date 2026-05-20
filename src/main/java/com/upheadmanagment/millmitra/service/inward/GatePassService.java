@@ -8,7 +8,6 @@ package com.upheadmanagment.millmitra.service.inward;
 
 import com.upheadmanagment.millmitra.dto.helper.ContainWithPageInformation;
 import com.upheadmanagment.millmitra.dto.helper.Pagination;
-import com.upheadmanagment.millmitra.dto.request_response.auth.AuthUserDetails;
 import com.upheadmanagment.millmitra.dto.request_response.contactmanagement.PartyDto;
 import com.upheadmanagment.millmitra.dto.request_response.inward.GatePassDTO;
 import com.upheadmanagment.millmitra.entity.inward.GatePass;
@@ -26,7 +25,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
@@ -37,6 +35,7 @@ import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
 
@@ -188,7 +187,8 @@ public class GatePassService {
                             requestDate.toLocalDate().atStartOfDay(),
                             requestDate.toLocalDate().atTime(LocalTime.MAX)
                     ).stream()
-                    .filter(gp -> gp.getAssociatedMillIds().stream().anyMatch(allowMillIds::contains))
+                    .filter(gp -> Objects.nonNull(gp.getAssociatedMillIds())
+                            && gp.getAssociatedMillIds().stream().anyMatch(allowMillIds::contains))
                     .toList();
         }
         return gatePasses.stream()
@@ -204,34 +204,25 @@ public class GatePassService {
      * @return ContainWithPageInformation containing the list of gate passes and pagination details.
      */
     public ContainWithPageInformation getAllGatePassesPaginated(int page, int size, LocalDateTime requestDate) {
-        Page<GatePass> gatePassPage;
+        LocalDateTime start = requestDate.toLocalDate().atStartOfDay();
+        LocalDateTime end = requestDate.toLocalDate().atTime(LocalTime.MAX);
         if (isAdmin()) {
-            // Derived JPQL query – Sort using the Java field name is valid here
             Pageable pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "arrivalDate"));
-            gatePassPage = gatePassRepo.findAllByCreatedAtBetweenAndDeletedFalse(
-                    requestDate.toLocalDate().atStartOfDay(),
-                    requestDate.toLocalDate().atTime(LocalTime.MAX),
-                    pageable
-            );
-        } else {
-            List<Long> allowMillIds = getMills();
-            List<GatePass> filtered = gatePassRepo.findAllByCreatedAtBetweenAndDeletedFalse(
-                            requestDate.toLocalDate().atStartOfDay(),
-                            requestDate.toLocalDate().atTime(LocalTime.MAX)
-                    ).stream()
-                    .filter(gp -> gp.getAssociatedMillIds().stream().anyMatch(allowMillIds::contains))
+            Page<GatePass> gatePassPage = gatePassRepo.findAllByCreatedAtBetweenAndDeletedFalse(start, end, pageable);
+            List<GatePassDTO> gatePassDTOs = gatePassPage.getContent().stream()
+                    .map(this::mapToDTO)
                     .toList();
-            gatePassPage = toPage(filtered, page, size);
+            return new ContainWithPageInformation(
+                    gatePassDTOs,
+                    new Pagination(gatePassPage.getNumber(), gatePassPage.getTotalElements(), gatePassPage.getTotalPages())
+            );
         }
-
-        List<GatePassDTO> gatePassDTOs = gatePassPage.getContent().stream()
-                .map(this::mapToDTO)
+        List<Long> allowMillIds = getMills();
+        List<GatePass> gatePasses = gatePassRepo.findAllByCreatedAtBetweenAndDeletedFalse(start, end).stream()
+                .filter(gp -> Objects.nonNull(gp.getAssociatedMillIds())
+                        && gp.getAssociatedMillIds().stream().anyMatch(allowMillIds::contains))
                 .toList();
-
-        return new ContainWithPageInformation(
-                gatePassDTOs,
-                new Pagination(gatePassPage.getNumber(), gatePassPage.getTotalElements(), gatePassPage.getTotalPages())
-        );
+        return buildPaginatedResponse(gatePasses, page, size);
     }
 
     /**
@@ -263,14 +254,12 @@ public class GatePassService {
             gatePasses = gatePassRepo.findByTruckNumberContainingIgnoreCaseAndDeletedFalse(truckNumber);
         } else {
             List<Long> allowMillIds = getMills();
-            gatePasses = gatePassRepo.findByTruckNumberContainingIgnoreCaseAndDeletedFalse(truckNumber)
-                    .stream()
-                    .filter(gp -> gp.getAssociatedMillIds().stream().anyMatch(allowMillIds::contains))
+            gatePasses = gatePassRepo.findByTruckNumberContainingIgnoreCaseAndDeletedFalse(truckNumber).stream()
+                    .filter(gp -> Objects.nonNull(gp.getAssociatedMillIds())
+                            && gp.getAssociatedMillIds().stream().anyMatch(allowMillIds::contains))
                     .toList();
         }
-        return gatePasses.stream()
-                .map(this::mapToDTO)
-                .toList();
+        return gatePasses.stream().map(this::mapToDTO).toList();
     }
 
     /**
@@ -285,14 +274,12 @@ public class GatePassService {
             gatePasses = gatePassRepo.findByInvoiceNumberContainingIgnoreCaseAndDeletedFalse(invoiceNumber);
         } else {
             List<Long> allowMillIds = getMills();
-            gatePasses = gatePassRepo.findByInvoiceNumberContainingIgnoreCaseAndDeletedFalse(invoiceNumber)
-                    .stream()
-                    .filter(gp -> gp.getAssociatedMillIds().stream().anyMatch(allowMillIds::contains))
+            gatePasses = gatePassRepo.findByInvoiceNumberContainingIgnoreCaseAndDeletedFalse(invoiceNumber).stream()
+                    .filter(gp -> Objects.nonNull(gp.getAssociatedMillIds())
+                            && gp.getAssociatedMillIds().stream().anyMatch(allowMillIds::contains))
                     .toList();
         }
-        return gatePasses.stream()
-                .map(this::mapToDTO)
-                .toList();
+        return gatePasses.stream().map(this::mapToDTO).toList();
     }
 
     /**
@@ -307,14 +294,12 @@ public class GatePassService {
             gatePasses = gatePassRepo.findBySupplierContainingIgnoreCaseAndDeletedFalse(supplier);
         } else {
             List<Long> allowMillIds = getMills();
-            gatePasses = gatePassRepo.findBySupplierContainingIgnoreCaseAndDeletedFalse(supplier)
-                    .stream()
-                    .filter(gp -> gp.getAssociatedMillIds().stream().anyMatch(allowMillIds::contains))
+            gatePasses = gatePassRepo.findBySupplierContainingIgnoreCaseAndDeletedFalse(supplier).stream()
+                    .filter(gp -> Objects.nonNull(gp.getAssociatedMillIds())
+                            && gp.getAssociatedMillIds().stream().anyMatch(allowMillIds::contains))
                     .toList();
         }
-        return gatePasses.stream()
-                .map(this::mapToDTO)
-                .toList();
+        return gatePasses.stream().map(this::mapToDTO).toList();
     }
 
     /**
@@ -330,14 +315,12 @@ public class GatePassService {
             gatePasses = gatePassRepo.findByArrivalDateBetweenAndDeletedFalse(startDate, endDate);
         } else {
             List<Long> allowMillIds = getMills();
-            gatePasses = gatePassRepo.findByArrivalDateBetweenAndDeletedFalse(startDate, endDate)
-                    .stream()
-                    .filter(gp -> gp.getAssociatedMillIds().stream().anyMatch(allowMillIds::contains))
+            gatePasses = gatePassRepo.findByArrivalDateBetweenAndDeletedFalse(startDate, endDate).stream()
+                    .filter(gp -> Objects.nonNull(gp.getAssociatedMillIds())
+                            && gp.getAssociatedMillIds().stream().anyMatch(allowMillIds::contains))
                     .toList();
         }
-        return gatePasses.stream()
-                .map(this::mapToDTO)
-                .toList();
+        return gatePasses.stream().map(this::mapToDTO).toList();
     }
 
     /**
@@ -352,14 +335,12 @@ public class GatePassService {
             gatePasses = gatePassRepo.findByParkingStationAndDeletedFalse(parkingStation);
         } else {
             List<Long> allowMillIds = getMills();
-            gatePasses = gatePassRepo.findByParkingStationAndDeletedFalse(parkingStation)
-                    .stream()
-                    .filter(gp -> gp.getAssociatedMillIds().stream().anyMatch(allowMillIds::contains))
+            gatePasses = gatePassRepo.findByParkingStationAndDeletedFalse(parkingStation).stream()
+                    .filter(gp -> Objects.nonNull(gp.getAssociatedMillIds())
+                            && gp.getAssociatedMillIds().stream().anyMatch(allowMillIds::contains))
                     .toList();
         }
-        return gatePasses.stream()
-                .map(this::mapToDTO)
-                .toList();
+        return gatePasses.stream().map(this::mapToDTO).toList();
     }
 
     /**
@@ -449,12 +430,23 @@ public class GatePassService {
 
         dto.setExitDateTime(resolveExitDateTime(gatePass));
 
-        // Map supplier entity if present
-        if (Objects.nonNull(gatePass.getSupplierEntity())) {
-            dto.setSupplierEntity(modelMapper.map(gatePass.getSupplierEntity(), PartyDto.class));
-        }
+        populateSupplierEntity(dto, gatePass);
 
         return dto;
+    }
+
+    private void populateSupplierEntity(GatePassDTO dto, GatePass gatePass) {
+        if (Objects.nonNull(gatePass.getSupplierEntity())) {
+            dto.setSupplierEntity(modelMapper.map(gatePass.getSupplierEntity(), PartyDto.class));
+            return;
+        }
+        if (Objects.nonNull(gatePass.getSupplierId())) {
+            partyRepo.findByIdAndDeletedFalse(gatePass.getSupplierId())
+                    .ifPresent(party -> dto.setSupplierEntity(modelMapper.map(party, PartyDto.class)));
+        } else if (StringUtils.hasLength(gatePass.getSupplier())) {
+            partyRepo.findByNameOrTallyPartyLedgerAndDeletedFalse(gatePass.getSupplier())
+                    .ifPresent(party -> dto.setSupplierEntity(modelMapper.map(party, PartyDto.class)));
+        }
     }
 
     private LocalDateTime resolveExitDateTime(GatePass gatePass) {
@@ -475,39 +467,23 @@ public class GatePassService {
                 .orElse(gatePass.getExitDateTime());
     }
 
-    // ==================== Associated Mill IDs Based Methods ====================
-
-    private List<Long> getMills() {
-        AuthUserDetails authUserDetails = userAuthProvider.getUserDetails();
-        return Objects.requireNonNullElse(authUserDetails.getMills(), List.of());
-    }
-
     private boolean isAdmin() {
         return userAuthProvider.getUserDetails().getRoles().contains(Roles.ADMIN.name());
     }
 
     private GatePass findAccessibleGatePassById(Long id) throws EntityNotFoundException {
-        GatePass gatePass = gatePassRepo.findByIdAndDeletedFalse(id).orElseThrow(() ->
-                new EntityNotFoundException(
-                        massagesUtil.languageProcess("GatePassService.gatePass.EntityNotFoundException.message", null)));
-        if (isAdmin()) {
-            return gatePass;
-        }
-        List<Long> allowMillIds = getMills();
-        if (gatePass.getAssociatedMillIds().stream().noneMatch(allowMillIds::contains)) {
-            throw new EntityNotFoundException(
-                    massagesUtil.languageProcess("GatePassService.gatePass.EntityNotFoundException.message", null));
+        GatePass gatePass = gatePassRepo.findByIdAndDeletedFalse(id).orElseThrow(() -> new EntityNotFoundException(
+                massagesUtil.languageProcess("GatePassService.gatePass.EntityNotFoundException.message", null)));
+        if (!isAdmin()) {
+            List<Long> allowMillIds = getMills();
+            boolean accessible = Objects.nonNull(gatePass.getAssociatedMillIds())
+                    && gatePass.getAssociatedMillIds().stream().anyMatch(allowMillIds::contains);
+            if (!accessible) {
+                throw new EntityNotFoundException(
+                        massagesUtil.languageProcess("GatePassService.gatePass.EntityNotFoundException.message", null));
+            }
         }
         return gatePass;
-    }
-
-    private <T> Page<T> toPage(List<T> list, int page, int size) {
-        int fromIndex = page * size;
-        if (fromIndex >= list.size()) {
-            return new PageImpl<>(List.of(), PageRequest.of(page, size), list.size());
-        }
-        int toIndex = Math.min(fromIndex + size, list.size());
-        return new PageImpl<>(list.subList(fromIndex, toIndex), PageRequest.of(page, size), list.size());
     }
 
     /**
@@ -516,14 +492,10 @@ public class GatePassService {
      * @return List of GatePassDTO containing all gate pass details for user's mills.
      */
     public List<GatePassDTO> getAllGatePassesByMill() {
-        List<GatePass> gatePasses = gatePassRepo.findAllByDeletedFalse();
-        if (!isAdmin()) {
-            List<Long> allowMillIds = getMills();
-            gatePasses = gatePasses.stream()
-                    .filter(gp -> gp.getAssociatedMillIds().stream().anyMatch(allowMillIds::contains))
-                    .toList();
-        }
-        return gatePasses.stream()
+        List<Long> allowMillIds = getMills();
+        return gatePassRepo.findAllByDeletedFalse().stream()
+                .filter(gp -> Objects.nonNull(gp.getAssociatedMillIds())
+                        && gp.getAssociatedMillIds().stream().anyMatch(allowMillIds::contains))
                 .map(this::mapToDTO)
                 .toList();
     }
@@ -536,26 +508,12 @@ public class GatePassService {
      * @return ContainWithPageInformation containing the list of gate passes and pagination details.
      */
     public ContainWithPageInformation getAllGatePassesPaginatedByMill(int page, int size) {
-        Page<GatePass> gatePassPage;
-        if (isAdmin()) {
-            Pageable pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "arrivalDate"));
-            gatePassPage = gatePassRepo.findAllByDeletedFalse(pageable);
-        } else {
-            List<Long> allowMillIds = getMills();
-            List<GatePass> filtered = gatePassRepo.findAllByDeletedFalse().stream()
-                    .filter(gp -> gp.getAssociatedMillIds().stream().anyMatch(allowMillIds::contains))
-                    .toList();
-            gatePassPage = toPage(filtered, page, size);
-        }
-
-        List<GatePassDTO> gatePassDTOs = gatePassPage.getContent().stream()
-                .map(this::mapToDTO)
+        List<Long> allowMillIds = getMills();
+        List<GatePass> gatePasses = gatePassRepo.findAllByDeletedFalse().stream()
+                .filter(gp -> Objects.nonNull(gp.getAssociatedMillIds())
+                        && gp.getAssociatedMillIds().stream().anyMatch(allowMillIds::contains))
                 .toList();
-
-        return new ContainWithPageInformation(
-                gatePassDTOs,
-                new Pagination(gatePassPage.getNumber(), gatePassPage.getTotalElements(), gatePassPage.getTotalPages())
-        );
+        return buildPaginatedResponse(gatePasses, page, size);
     }
 
     /**
@@ -565,14 +523,10 @@ public class GatePassService {
      * @return List of GatePassDTO matching the truck number.
      */
     public List<GatePassDTO> searchByTruckNumberByMill(String truckNumber) {
-        List<GatePass> gatePasses = gatePassRepo.findByTruckNumberContainingIgnoreCaseAndDeletedFalse(truckNumber);
-        if (!isAdmin()) {
-            List<Long> allowMillIds = getMills();
-            gatePasses = gatePasses.stream()
-                    .filter(gp -> gp.getAssociatedMillIds().stream().anyMatch(allowMillIds::contains))
-                    .toList();
-        }
-        return gatePasses.stream()
+        List<Long> allowMillIds = getMills();
+        return gatePassRepo.findByTruckNumberContainingIgnoreCaseAndDeletedFalse(truckNumber).stream()
+                .filter(gp -> Objects.nonNull(gp.getAssociatedMillIds())
+                        && gp.getAssociatedMillIds().stream().anyMatch(allowMillIds::contains))
                 .map(this::mapToDTO)
                 .toList();
     }
@@ -584,14 +538,10 @@ public class GatePassService {
      * @return List of GatePassDTO matching the invoice number.
      */
     public List<GatePassDTO> searchByInvoiceNumberByMill(String invoiceNumber) {
-        List<GatePass> gatePasses = gatePassRepo.findByInvoiceNumberContainingIgnoreCaseAndDeletedFalse(invoiceNumber);
-        if (!isAdmin()) {
-            List<Long> allowMillIds = getMills();
-            gatePasses = gatePasses.stream()
-                    .filter(gp -> gp.getAssociatedMillIds().stream().anyMatch(allowMillIds::contains))
-                    .toList();
-        }
-        return gatePasses.stream()
+        List<Long> allowMillIds = getMills();
+        return gatePassRepo.findByInvoiceNumberContainingIgnoreCaseAndDeletedFalse(invoiceNumber).stream()
+                .filter(gp -> Objects.nonNull(gp.getAssociatedMillIds())
+                        && gp.getAssociatedMillIds().stream().anyMatch(allowMillIds::contains))
                 .map(this::mapToDTO)
                 .toList();
     }
@@ -603,14 +553,10 @@ public class GatePassService {
      * @return List of GatePassDTO matching the supplier name.
      */
     public List<GatePassDTO> searchBySupplierByMill(String supplier) {
-        List<GatePass> gatePasses = gatePassRepo.findBySupplierContainingIgnoreCaseAndDeletedFalse(supplier);
-        if (!isAdmin()) {
-            List<Long> allowMillIds = getMills();
-            gatePasses = gatePasses.stream()
-                    .filter(gp -> gp.getAssociatedMillIds().stream().anyMatch(allowMillIds::contains))
-                    .toList();
-        }
-        return gatePasses.stream()
+        List<Long> allowMillIds = getMills();
+        return gatePassRepo.findBySupplierContainingIgnoreCaseAndDeletedFalse(supplier).stream()
+                .filter(gp -> Objects.nonNull(gp.getAssociatedMillIds())
+                        && gp.getAssociatedMillIds().stream().anyMatch(allowMillIds::contains))
                 .map(this::mapToDTO)
                 .toList();
     }
@@ -623,14 +569,10 @@ public class GatePassService {
      * @return List of GatePassDTO within the date range.
      */
     public List<GatePassDTO> getGatePassesByDateRangeByMill(LocalDateTime startDate, LocalDateTime endDate) {
-        List<GatePass> gatePasses = gatePassRepo.findByArrivalDateBetweenAndDeletedFalse(startDate, endDate);
-        if (!isAdmin()) {
-            List<Long> allowMillIds = getMills();
-            gatePasses = gatePasses.stream()
-                    .filter(gp -> gp.getAssociatedMillIds().stream().anyMatch(allowMillIds::contains))
-                    .toList();
-        }
-        return gatePasses.stream()
+        List<Long> allowMillIds = getMills();
+        return gatePassRepo.findByArrivalDateBetweenAndDeletedFalse(startDate, endDate).stream()
+                .filter(gp -> Objects.nonNull(gp.getAssociatedMillIds())
+                        && gp.getAssociatedMillIds().stream().anyMatch(allowMillIds::contains))
                 .map(this::mapToDTO)
                 .toList();
     }
@@ -645,27 +587,12 @@ public class GatePassService {
      * @return ContainWithPageInformation containing the list of gate passes and pagination details.
      */
     public ContainWithPageInformation getGatePassesByDateRangePaginatedByMill(LocalDateTime startDate, LocalDateTime endDate, int page, int size) {
-        Page<GatePass> gatePassPage;
-        if (isAdmin()) {
-            Pageable pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "arrivalDate"));
-            gatePassPage = gatePassRepo.findByArrivalDateBetweenAndDeletedFalse(startDate, endDate, pageable);
-        } else {
-            List<Long> allowMillIds = getMills();
-            List<GatePass> filtered = gatePassRepo.findByArrivalDateBetweenAndDeletedFalse(startDate, endDate)
-                    .stream()
-                    .filter(gp -> gp.getAssociatedMillIds().stream().anyMatch(allowMillIds::contains))
-                    .toList();
-            gatePassPage = toPage(filtered, page, size);
-        }
-
-        List<GatePassDTO> gatePassDTOs = gatePassPage.getContent().stream()
-                .map(this::mapToDTO)
+        List<Long> allowMillIds = getMills();
+        List<GatePass> gatePasses = gatePassRepo.findByArrivalDateBetweenAndDeletedFalse(startDate, endDate).stream()
+                .filter(gp -> Objects.nonNull(gp.getAssociatedMillIds())
+                        && gp.getAssociatedMillIds().stream().anyMatch(allowMillIds::contains))
                 .toList();
-
-        return new ContainWithPageInformation(
-                gatePassDTOs,
-                new Pagination(gatePassPage.getNumber(), gatePassPage.getTotalElements(), gatePassPage.getTotalPages())
-        );
+        return buildPaginatedResponse(gatePasses, page, size);
     }
 
     /**
@@ -675,16 +602,35 @@ public class GatePassService {
      * @return List of GatePassDTO at the parking station.
      */
     public List<GatePassDTO> getGatePassesByParkingStationByMill(String parkingStation) {
-        List<GatePass> gatePasses = gatePassRepo.findByParkingStationAndDeletedFalse(parkingStation);
-        if (!isAdmin()) {
-            List<Long> allowMillIds = getMills();
-            gatePasses = gatePasses.stream()
-                    .filter(gp -> gp.getAssociatedMillIds().stream().anyMatch(allowMillIds::contains))
-                    .toList();
-        }
-        return gatePasses.stream()
+        List<Long> allowMillIds = getMills();
+        return gatePassRepo.findByParkingStationAndDeletedFalse(parkingStation).stream()
+                .filter(gp -> Objects.nonNull(gp.getAssociatedMillIds())
+                        && gp.getAssociatedMillIds().stream().anyMatch(allowMillIds::contains))
                 .map(this::mapToDTO)
                 .toList();
+    }
+
+    private List<Long> getMills() {
+        return Objects.requireNonNullElse(userAuthProvider.getUserDetails().getMills(), List.of());
+    }
+
+    private Comparator<GatePass> arrivalDateDescComparator() {
+        return Comparator.comparing(GatePass::getArrivalDate, Comparator.nullsLast(Comparator.reverseOrder()));
+    }
+
+    private ContainWithPageInformation buildPaginatedResponse(List<GatePass> gatePasses, int page, int size) {
+        List<GatePass> sorted = gatePasses.stream().sorted(arrivalDateDescComparator()).toList();
+        int totalElements = sorted.size();
+        int totalPages = size > 0 ? (int) Math.ceil((double) totalElements / size) : 0;
+        int fromIndex = Math.min(page * size, totalElements);
+        int toIndex = Math.min(fromIndex + size, totalElements);
+        List<GatePassDTO> gatePassDTOs = sorted.subList(fromIndex, toIndex).stream()
+                .map(this::mapToDTO)
+                .toList();
+        return new ContainWithPageInformation(
+                gatePassDTOs,
+                new Pagination(page, totalElements, totalPages)
+        );
     }
 
     /**

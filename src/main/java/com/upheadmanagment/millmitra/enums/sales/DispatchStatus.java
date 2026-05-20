@@ -10,4 +10,5 @@ public enum DispatchStatus {
     PENDING,
     DISPATCHED,
     SCHEDULED,
+    CANCELLED
 }

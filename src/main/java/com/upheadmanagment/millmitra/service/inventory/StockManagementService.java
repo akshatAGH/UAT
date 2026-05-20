@@ -156,7 +156,33 @@ public class StockManagementService extends BaseService {
         BigDecimal currentRepackIn = Objects.requireNonNullElse(stock.getRepackagingIn(), BigDecimal.ZERO);
         stock.setRepackagingIn(currentRepackIn.add(quantity));
         stock.setClosing(calculateClosingStock(stock));
-        return stockStatementRepo.save(stock);
+        StockStatement savedStock = stockStatementRepo.save(stock);
+
+        // Deduct from parent product if applicable
+        productBagMappingRepo.findByIdAndDeletedFalse(productBagMappingId).ifPresent(pbm -> {
+            if (pbm.getParentProductBagMapping() != null) {
+                BigDecimal parentQty = calculateParentQuantity(quantity, pbm.getOperation(), pbm.getOperationValue());
+                if (parentQty.compareTo(BigDecimal.ZERO) > 0) {
+                    // Deduct from parent by adding a negative adjustment
+                    updateAdjustment(pbm.getParentProductBagMapping().getId(), parentQty.negate(), dateTime);
+                }
+            }
+        });
+
+        return savedStock;
+    }
+
+    private BigDecimal calculateParentQuantity(BigDecimal childQuantity, com.upheadmanagment.millmitra.enums.purchase.form.ArithmeticOperation operation, BigDecimal operationValue) {
+        if (operation == null || operationValue == null || operationValue.compareTo(BigDecimal.ZERO) == 0) {
+            return childQuantity;
+        }
+        return switch (operation) {
+            case MULTIPLICATION -> childQuantity.divide(operationValue, 2, java.math.RoundingMode.HALF_UP);
+            case DIVISION -> childQuantity.multiply(operationValue);
+            case ADDITION -> childQuantity.subtract(operationValue);
+            case SUBTRACTION -> childQuantity.add(operationValue);
+            default -> childQuantity;
+        };
     }
 
     /**

@@ -151,11 +151,12 @@ public class InventoryActionController {
      */
     @GetMapping("/get-all-from-end-date") // TODO : ADMIN USE
     public ResponseEntity<Object> getLogsGroupedByDateEnd(@RequestParam(name = "requestDate", required = false) LocalDateTime requestDate,
-                                                          @RequestParam(name = "toDate", required = false) LocalDateTime toDate) {
+                                                          @RequestParam(name = "toDate", required = false) LocalDateTime toDate,
+                                                          @RequestParam(name = "search", required = false) String search) {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess(successMessage, null));
-        response.setData(inventoryActionService.getAllInventoryReportByDateAccept(requestDate, toDate, null));
+        response.setData(inventoryActionService.getAllInventoryReportByDateAccept(requestDate, toDate, null, search));
         return ResponseEntity.ok(response);
     }
 

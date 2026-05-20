@@ -20,6 +20,9 @@ import java.math.BigDecimal;
 public class UpdateChallanItemRequest {
     private BigDecimal quantityToDispatch;
     private BigDecimal quantityToDispatchInBags;
+    /** Unit price per Quintal. */
     private BigDecimal unitPrice;
+    /** Unit price per Bag. */
+    private BigDecimal unitPriceInBags;
 }
 

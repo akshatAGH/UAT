@@ -28,6 +28,11 @@ public record InboundUpdateRequest(
         BigDecimal moistureDeduction,
         BigDecimal reflectionDeduction,
         BigDecimal rtgsAmount,
-        BigDecimal rateDifference
+        BigDecimal rateDifference,
+
+        String biltyNo,
+        String deliveryDestination,
+        String form9R,
+        String form5R
 ) {
 }

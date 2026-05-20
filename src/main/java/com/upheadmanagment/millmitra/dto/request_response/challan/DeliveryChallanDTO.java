@@ -33,6 +33,8 @@ public class DeliveryChallanDTO {
     @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
     private LocalDateTime challanDate;
     private BigDecimal totalQuantity;
+    @JsonSerialize(using = BigDecimalToDoubleSerializer.class)
+    private BigDecimal totalAmount;
     private BigDecimal globalQuantity;
     private DispatchStatus status;
     private Boolean notifiedToDispatcher;
@@ -45,4 +47,8 @@ public class DeliveryChallanDTO {
     private BigDecimal dispatchedQuantityInQuintals;
     @JsonSerialize(using = BigDecimalToDoubleSerializer.class)
     private BigDecimal balanceQuantityInQuintals;
+    @JsonSerialize(using = BigDecimalToDoubleSerializer.class)
+    private BigDecimal totalDeliveredQuantity;
+    @JsonSerialize(using = BigDecimalToDoubleSerializer.class)
+    private BigDecimal challanBalanceQuantity;
 }

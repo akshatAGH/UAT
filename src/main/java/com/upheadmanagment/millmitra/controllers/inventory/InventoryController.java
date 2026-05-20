@@ -238,6 +238,33 @@ public class InventoryController {
     }
 
     /**
+     * Retrieves inventory items with per-day stock reports for a date range.
+     *
+     * @param fromDate start of the report window (optional)
+     * @param toDate   end of the report window (optional)
+     * @param millIds  mills to include (optional; defaults to caller's mills)
+     * @param category optional category filter
+     * @param search   optional search term
+     * @return list of inventory details with daily {@code stockReport} entries
+     * @apiNote {@code GET /api/v1/mill-mitra/inventory/get/inventory/stock/report/detail?from-date={fromDate}&to-date={toDate}&millIds={millIds}&category={category}&search={search}}
+     */
+    @GetMapping("/get/inventory/stock/report/detail")
+    @TrackFeature("INVENTORY_STOCK_REPORT_DETAIL")
+    public ResponseEntity<Object> inventoryStockReport(
+            @RequestParam(value = "from-date", required = false) LocalDateTime fromDate,
+            @RequestParam(value = "to-date", required = false) LocalDateTime toDate,
+            @RequestParam(value = "millIds", required = false) List<Long> millIds,
+            @RequestParam(value = "category", required = false) String category,
+            @RequestParam(value = "search", required = false) String search
+    ) {
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        response.setStatus(HttpStatus.OK.value());
+        response.setData(inventoryService.inventoryStockReport(fromDate, toDate, millIds, category, search));
+        response.setMessage(massagesUtil.languageProcess(successMessage, null));
+        return new ResponseEntity<>(response, HttpStatus.OK);
+    }
+
+    /**
      * Retrieves the wheat stock in-stock summary for a date range.
      *
      * @param fromDate the start date of the summary (optional)
@@ -283,6 +310,33 @@ public class InventoryController {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setData(inventoryService.getInventoryMonthlyConsumptionReport(fromDate, toDate, productSku, millIds));
+        response.setMessage(massagesUtil.languageProcess(successMessage, null));
+        return new ResponseEntity<>(response, HttpStatus.OK);
+    }
+
+    /**
+     * Retrieves inventory items with monthly consumption reports for a date range.
+     *
+     * @param fromDate start month (optional)
+     * @param toDate   end month (optional)
+     * @param millIds  mills to include (optional; defaults to caller's mills)
+     * @param category optional category filter
+     * @param search   optional search term
+     * @return list of inventory details with monthly {@code monthlyReport} entries
+     * @apiNote {@code GET /api/v1/mill-mitra/inventory/get/inventory/stock/monthly-report/detail?from-date={fromDate}&to-date={toDate}&millIds={millIds}&category={category}&search={search}}
+     */
+    @GetMapping("/get/inventory/stock/monthly-report/detail")
+    @TrackFeature("INVENTORY_MONTHLY_CONSUMPTION_REPORT_DETAIL")
+    public ResponseEntity<Object> inventoryMonthlyConsumptionReport(
+            @RequestParam(value = "from-date", required = false) LocalDate fromDate,
+            @RequestParam(value = "to-date", required = false) LocalDate toDate,
+            @RequestParam(value = "millIds", required = false) List<Long> millIds,
+            @RequestParam(value = "category", required = false) String category,
+            @RequestParam(value = "search", required = false) String search
+    ) {
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        response.setStatus(HttpStatus.OK.value());
+        response.setData(inventoryService.inventoryMonthlyConsumptionReport(fromDate, toDate, millIds, category, search));
         response.setMessage(massagesUtil.languageProcess(successMessage, null));
         return new ResponseEntity<>(response, HttpStatus.OK);
     }

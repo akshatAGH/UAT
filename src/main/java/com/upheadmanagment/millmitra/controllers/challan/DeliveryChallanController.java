@@ -8,9 +8,11 @@ package com.upheadmanagment.millmitra.controllers.challan;
 
 import com.upheadmanagment.millmitra.controllers.BaseController;
 import com.upheadmanagment.millmitra.dto.request_response.GlobalResponse;
+import com.upheadmanagment.millmitra.dto.request_response.challan.BatchUpdateChallanItemUnitPriceRequest;
 import com.upheadmanagment.millmitra.dto.request_response.challan.DeliveryChallanDTO;
 import com.upheadmanagment.millmitra.dto.request_response.challan.UpdateChallanItemRequest;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
+import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.service.challan.DeliveryChallanService;
 import com.upheadmanagment.millmitra.telemetry.annotation.TrackFeature;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
@@ -37,7 +39,7 @@ public class DeliveryChallanController {
 
     @PostMapping
     @TrackFeature("DELIVERY_CHALLAN_CREATE") // TODO : ADMIN USE
-    public ResponseEntity<Object> createChallan(@RequestBody DeliveryChallanDTO dto) {
+    public ResponseEntity<Object> createChallan(@RequestBody DeliveryChallanDTO dto) throws InvalidArgumentException {
         return ResponseEntity.ok(
                 GlobalResponse.of(
                         HttpStatus.OK.value(),
@@ -67,11 +69,12 @@ public class DeliveryChallanController {
             @RequestParam(value = "search", required = false) String query,
             @RequestParam(value = "bagOnly", required = false, defaultValue = "false") boolean bagOnly,
             @RequestParam(value = "saudaId", required = false) String saudaId,
-            @RequestParam(value = "poId", required = false) Long poId) {
+            @RequestParam(value = "poId", required = false) Long poId,
+            @RequestParam(value = "excludePushed", required = false, defaultValue = "false") boolean excludePushed) {
         return ResponseEntity.ok(
                 GlobalResponse.of(
                         HttpStatus.OK.value(),
-                        deliveryChallanService.getAllChallans(localDateTime, query, bagOnly, saudaId, poId),
+                        deliveryChallanService.getAllChallans(localDateTime, query, bagOnly, saudaId, poId, excludePushed),
                         massagesUtil.languageProcess("global.success.message", null)
                 )
         );
@@ -88,13 +91,25 @@ public class DeliveryChallanController {
         );
     }
 
+    @PutMapping("/{id}/cancel")
+    @TrackFeature("DELIVERY_CHALLAN_CANCEL")
+    public ResponseEntity<Object> cancelChallan(@PathVariable Long id) throws EntityNotFoundException, InvalidArgumentException {
+        return ResponseEntity.ok(
+                GlobalResponse.of(
+                        HttpStatus.OK.value(),
+                        deliveryChallanService.cancelChallan(id),
+                        massagesUtil.languageProcess("global.success.message", null)
+                )
+        );
+    }
+
     @PutMapping("/{challanId}/items/{itemId}")
     @TrackFeature("DELIVERY_CHALLAN_ITEM_EDIT")
     public ResponseEntity<Object> updateChallanItem(
             @PathVariable Long challanId,
             @PathVariable Long itemId,
             @RequestBody UpdateChallanItemRequest request
-    ) throws EntityNotFoundException {
+    ) throws EntityNotFoundException, InvalidArgumentException {
         return ResponseEntity.ok(
                 GlobalResponse.of(
                         HttpStatus.OK.value(),
@@ -114,6 +129,21 @@ public class DeliveryChallanController {
                 GlobalResponse.of(
                         HttpStatus.OK.value(),
                         deliveryChallanService.removeChallanItem(challanId, itemId),
+                        massagesUtil.languageProcess("global.success.message", null)
+                )
+        );
+    }
+
+    @PutMapping("/{challanId}/items/batch-update-prices")
+    @TrackFeature("DELIVERY_CHALLAN_BATCH_UPDATE_PRICES")
+    public ResponseEntity<Object> batchUpdateChallanItemUnitPrices(
+            @PathVariable Long challanId,
+            @RequestBody BatchUpdateChallanItemUnitPriceRequest request
+    ) throws EntityNotFoundException {
+        return ResponseEntity.ok(
+                GlobalResponse.of(
+                        HttpStatus.OK.value(),
+                        deliveryChallanService.batchUpdateChallanItemUnitPrice(challanId, request),
                         massagesUtil.languageProcess("global.success.message", null)
                 )
         );

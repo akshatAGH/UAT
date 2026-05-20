@@ -40,3 +40,4 @@ public class ProductBagMappingDTO extends BaseDTO {
 
     private BigDecimal gstPercentage;
 }
+

@@ -81,6 +81,9 @@ public class PurchaseOrderInformationDTO extends BaseDTO {
     private LocalDateTime expectedDeliveryDate;
 
     @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ss.SSS", timezone = "Asia/Kolkata")
+    private List<LocalDateTime> scheduledDeliveryDate;
+
+    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ss.SSS", timezone = "Asia/Kolkata")
     private LocalDateTime saudaExpiry;
 
     private ProductSaudaTermDTO saudaTerm;
@@ -95,7 +98,10 @@ public class PurchaseOrderInformationDTO extends BaseDTO {
     @JsonSerialize(using = BigDecimalToDoubleSerializer.class)
     private BigDecimal dispatchedQuantityInQuintals;
     @JsonSerialize(using = BigDecimalToDoubleSerializer.class)
+    private BigDecimal challanQuantityInQuintals;
+    @JsonSerialize(using = BigDecimalToDoubleSerializer.class)
     private BigDecimal balanceQuantityInQuintals;
 
     private UserDTO officer;
+    private List<com.upheadmanagment.millmitra.dto.request_response.challan.DeliveryChallanDTO> challans;
 }

@@ -449,17 +449,35 @@ public class TallyService extends BaseService {
         String productSalesAccount = null;
         String productBhaav = productPrice != null ? productPrice.toPlainString() : null;
 
-        if (productDTO != null) {
-            String tallyName = productDTO.getTallyItemName();
-            productName = StringUtils.hasLength(tallyName) ? tallyName : productDTO.getProductSku();
-            productSalesAccount = productDTO.getTallySalesAccountName();
+        if (pbm != null) {
+            String tallyName = pbm.getTallyItemName();
+            if (!StringUtils.hasLength(tallyName) && productDTO != null) {
+                tallyName = productDTO.getTallyItemName();
+            }
+            productName = StringUtils.hasLength(tallyName) ? tallyName : (StringUtils.hasLength(pbm.getProductSKU()) ? pbm.getProductSKU() : (productDTO != null ? productDTO.getProductSku() : dp.getProductName()));
+
+            productSalesAccount = pbm.getTallySalesAccountName();
+            if (!StringUtils.hasLength(productSalesAccount) && productDTO != null) {
+                productSalesAccount = productDTO.getTallySalesAccountName();
+            }
 
             // Prefer pbm.getBagWeight() — it is explicitly populated from ProductBagMapping.bagWeight
             // by mapFromProductBagMapping().  ProductDTO.bagWeight is 0 because the underlying
             // Products entity does not carry a bagWeight column.
-            double bagWeight = (pbm != null && pbm.getBagWeight() != null)
+            double bagWeight = pbm.getBagWeight() != null
                     ? pbm.getBagWeight().doubleValue()
-                    : (productDTO.getBagWeight() != null ? productDTO.getBagWeight() : 0.0);
+                    : (productDTO != null && productDTO.getBagWeight() != null ? productDTO.getBagWeight() : 0.0);
+            if (bagWeight > 0 && packets != null) {
+                productQuantity = packets
+                        .multiply(BigDecimal.valueOf(bagWeight))
+                        .divide(BigDecimal.valueOf(100), 3, RoundingMode.DOWN);
+            }
+        } else if (productDTO != null) {
+            String tallyName = productDTO.getTallyItemName();
+            productName = StringUtils.hasLength(tallyName) ? tallyName : productDTO.getProductSku();
+            productSalesAccount = productDTO.getTallySalesAccountName();
+
+            double bagWeight = productDTO.getBagWeight() != null ? productDTO.getBagWeight() : 0.0;
             if (bagWeight > 0 && packets != null) {
                 productQuantity = packets
                         .multiply(BigDecimal.valueOf(bagWeight))

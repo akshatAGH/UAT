@@ -33,6 +33,17 @@ public interface RepackagingSourceStockStatementRepo extends JpaRepository<Repac
 
     Optional<RepackagingSourceStockStatement> findFirstByOutsourceMainProductIdAndDeletedFalseOrderByCreatedAtDesc(Long outsourceMainProductId);
 
+    // Find the latest stock statement for a product/outsource that was created ON/BEFORE the provided date
+    Optional<RepackagingSourceStockStatement> findFirstByProductBagMappingIdAndDeletedFalseAndCreatedAtLessThanEqualOrderByCreatedAtDesc(
+            Long productBagMappingId,
+            LocalDateTime createdAt
+    );
+
+    Optional<RepackagingSourceStockStatement> findFirstByOutsourceMainProductIdAndDeletedFalseAndCreatedAtLessThanEqualOrderByCreatedAtDesc(
+            Long outsourceMainProductId,
+            LocalDateTime createdAt
+    );
+
     List<RepackagingSourceStockStatement> findAllByOutsourceMainProductIdAndDeletedFalseOrderByCreatedAtDesc(Long outsourceMainProductId);
 }
 

@@ -12,6 +12,8 @@ import com.upheadmanagment.millmitra.dto.request_response.GlobalResponse;
 import com.upheadmanagment.millmitra.dto.request_response.contactmanagement.record.SuppliersId;
 import com.upheadmanagment.millmitra.dto.request_response.notification.BotPeCallbackResponse;
 import com.upheadmanagment.millmitra.dto.request_response.notification.SalesCallbackRequest;
+import com.upheadmanagment.millmitra.dto.request_response.sauda.record.DirectProductRequest;
+import com.upheadmanagment.millmitra.dto.request_response.sauda.sales.EditDirectSaudaRequest;
 import com.upheadmanagment.millmitra.dto.request_response.sauda.sales.ProductBhaavBookDTO;
 import com.upheadmanagment.millmitra.dto.request_response.sauda.sales.ProductSaudaResponseDTO;
 import com.upheadmanagment.millmitra.dto.request_response.sauda.sales.PurchaseOrderInformationDTO;
@@ -19,6 +21,7 @@ import com.upheadmanagment.millmitra.dto.request_response.sauda.sales.UpdateSaud
 import com.upheadmanagment.millmitra.dto.request_response.sauda.sales.UpdateBillingInformationRequest;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
+import com.upheadmanagment.millmitra.exception.ExecutionNotAllowException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.service.sauda.sales.ProductSaudaService;
 import com.upheadmanagment.millmitra.telemetry.annotation.TrackFeature;
@@ -509,7 +512,7 @@ public class ProductBhaavBookController {
     @PutMapping("/purchase-order/{id}/billing-edit")
     public ResponseEntity<Object> updateBillingInformation(
             @PathVariable("id") Long id,
-            @RequestBody UpdateBillingInformationRequest request) throws EntityNotFoundException {
+            @RequestBody UpdateBillingInformationRequest request) throws EntityNotFoundException, ExecutionNotAllowException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setData(productSaudaService.updateBillingInformation(id, request));
         response.setStatus(HttpStatus.OK.value());
@@ -522,7 +525,7 @@ public class ProductBhaavBookController {
     public ResponseEntity<Object> updateSaudaProduct(
             @PathVariable("id") Long purchaseOrderId,
             @PathVariable("saudaItemId") Long saudaItemId,
-            @RequestBody UpdateSaudaProductRequest request) throws EntityNotFoundException {
+            @RequestBody UpdateSaudaProductRequest request) throws EntityNotFoundException, ExecutionNotAllowException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setData(productSaudaService.updateSaudaProduct(purchaseOrderId, saudaItemId, request));
         response.setStatus(HttpStatus.OK.value());
@@ -534,9 +537,65 @@ public class ProductBhaavBookController {
     @PutMapping("/purchase-order/{id}/products/{saudaItemId}/remove")
     public ResponseEntity<Object> removeSaudaProduct(
             @PathVariable("id") Long purchaseOrderId,
-            @PathVariable("saudaItemId") Long saudaItemId) throws EntityNotFoundException {
+            @PathVariable("saudaItemId") Long saudaItemId) throws EntityNotFoundException, ExecutionNotAllowException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setData(productSaudaService.removeSaudaProduct(purchaseOrderId, saudaItemId));
+        response.setStatus(HttpStatus.OK.value());
+        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+        return new ResponseEntity<>(response, HttpStatus.OK);
+    }
+
+    /**
+     * Full header-level edit of a Direct Sales Sauda.
+     *
+     * <p>Updates any combination of party details, logistical fields, PO identification
+     * and billing amounts in a single request.  Only non-{@code null} fields are applied;
+     * omitting a field leaves the existing database value unchanged.
+     *
+     * @param id      path variable – the {@code PurchaseOrderInformation} entity ID
+     * @param request JSON body containing the fields to update (all optional)
+     * @return ResponseEntity containing a {@link GlobalResponse} with the updated
+     *         {@link PurchaseOrderInformationDTO}
+     * @throws EntityNotFoundException if no active record exists for the given {@code id}
+     * @apiNote {@code PUT /api/v1/mill-mitra/dispatch/purchase-order/{id}/edit}
+     * @author SUNIT MAL
+     * @since 14-05-26
+     */
+    @TrackFeature("SALES_DIRECT_SAUDA_EDIT")
+    @PutMapping("/purchase-order/{id}/edit")
+    public ResponseEntity<Object> editDirectSauda(
+            @PathVariable("id") Long id,
+            @RequestBody EditDirectSaudaRequest request) throws EntityNotFoundException, InvalidArgumentException, ExecutionNotAllowException {
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        response.setData(productSaudaService.editDirectSauda(id, request));
+        response.setStatus(HttpStatus.OK.value());
+        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+        return new ResponseEntity<>(response, HttpStatus.OK);
+    }
+
+    /**
+     * Appends a new product line to an existing Direct Sales Sauda.
+     *
+     * <p>Pricing defaults (Ex-Mill unit price) and freight zeroing (EX_MILL delivery type)
+     * follow the same rules as the original sauda creation endpoint.
+     *
+     * @param id      path variable – the {@code PurchaseOrderInformation} entity ID
+     * @param product JSON body – product ID, quantity (bag or quintal), unit price,
+     *                freight and additional charge
+     * @return ResponseEntity containing a {@link GlobalResponse} with the updated
+     *         {@link PurchaseOrderInformationDTO} including the newly added product line
+     * @throws EntityNotFoundException  if no active record exists for the given {@code id}
+     * @apiNote {@code POST /api/v1/mill-mitra/dispatch/purchase-order/{id}/products/add}
+     * @author SUNIT MAL
+     * @since 14-05-26
+     */
+    @TrackFeature("SALES_SAUDA_PRODUCT_ADD")
+    @PostMapping("/purchase-order/{id}/products/add")
+    public ResponseEntity<Object> addSaudaProduct(
+            @PathVariable("id") Long id,
+            @RequestBody DirectProductRequest product) throws EntityNotFoundException, InvalidArgumentException, ExecutionNotAllowException {
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        response.setData(productSaudaService.addSaudaProduct(id, product));
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
         return new ResponseEntity<>(response, HttpStatus.OK);

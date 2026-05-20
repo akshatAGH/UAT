@@ -69,7 +69,7 @@ public class RepackagingController {
      * @since 13-01-26
      */
     @PostMapping("/create")
-    public ResponseEntity<Object> createRepackaging(@RequestBody RepackagingDTO repackagingDTO) throws EntityNotFoundException {
+    public ResponseEntity<Object> createRepackaging(@RequestBody RepackagingDTO repackagingDTO) throws EntityNotFoundException, com.upheadmanagment.millmitra.exception.InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setData(repackagingService.createRepackaging(repackagingDTO));
         response.setStatus(HttpStatus.CREATED.value());
@@ -89,7 +89,7 @@ public class RepackagingController {
      * @since 13-01-26
      */
     @PutMapping("/update")
-    public ResponseEntity<Object> updateRepackaging(@RequestBody RepackagingDTO repackagingDTO) throws EntityNotFoundException {
+    public ResponseEntity<Object> updateRepackaging(@RequestBody RepackagingDTO repackagingDTO) throws EntityNotFoundException, com.upheadmanagment.millmitra.exception.InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setData(repackagingService.updateRepackaging(repackagingDTO));
         response.setStatus(HttpStatus.OK.value());
@@ -109,7 +109,7 @@ public class RepackagingController {
      */
     @PutMapping("/update-all")
     @TrackFeature("REPACKAGING_BULK_UPDATE")
-    public ResponseEntity<Object> updateBulkRepackaging(@RequestBody List<RepackagingDTO> repackagingList) {
+    public ResponseEntity<Object> updateBulkRepackaging(@RequestBody List<RepackagingDTO> repackagingList) throws com.upheadmanagment.millmitra.exception.InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setData(repackagingService.bulkUpdateRepackaging(repackagingList));
         response.setStatus(HttpStatus.OK.value());

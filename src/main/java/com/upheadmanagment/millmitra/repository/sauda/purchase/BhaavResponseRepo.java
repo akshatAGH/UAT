@@ -27,8 +27,8 @@ public interface BhaavResponseRepo extends JpaRepository<BhaavResponse, Long> {
     boolean isAnyApprovedAsCommit(@Param("bhaavBookId") Long bhaavBookId);
 
 
-    List<BhaavResponse> findAllByApproveStatusAndCreatedAtBetween(ResponseStatus approveStatus, @Param("startDate") LocalDateTime startDate,
-                                                                  @Param("endDate") LocalDateTime endDate);
+    List<BhaavResponse> findAllByApproveStatusAndCreatedAtBetweenAndDeletedFalse(ResponseStatus approveStatus, @Param("startDate") LocalDateTime startDate,
+                                                                                 @Param("endDate") LocalDateTime endDate);
 
     List<BhaavResponse> findAllByInNegotiationProcessTrueAndCreatedAtBetween(@Param("startDate") LocalDateTime startDate,
                                                                              @Param("endDate") LocalDateTime endDate);

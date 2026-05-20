@@ -569,8 +569,12 @@ public class SaudaService extends BaseService {
             } else if (s.getPartyId() != null) {
                 dto.setParty(brokerPartyAndSegmentationService.mapFromPartyEntity(partyRepo.findById(s.getPartyId()).orElse(Party.builder().build())));
             }
-            dto.setStateName(stateService.mapFromStateEntity(stateRepo.findById(s.getState()).orElseGet(() -> State.builder().build())));
-            dto.setSaudaTerm(modelMapper.map(saudaTermRepo.findById(s.getSaudaTermId()).orElse(SaudaTerm.builder().build()), SaudaTermDTO.class));
+            if (s.getState() != null) {
+                dto.setStateName(stateService.mapFromStateEntity(stateRepo.findById(s.getState()).orElseGet(() -> State.builder().build())));
+            }
+            if (s.getSaudaTermId() != null) {
+                dto.setSaudaTerm(modelMapper.map(saudaTermRepo.findById(s.getSaudaTermId()).orElse(SaudaTerm.builder().build()), SaudaTermDTO.class));
+            }
             if (s.getApproveStatus().equals(ResponseStatus.COMMIT)) {
                 dto.setSaudaId(saudaBookRepo.findByBhaavResponseId(s.getId()).orElse(SaudaBook.builder().build()).getSaudaId());
             }
@@ -768,7 +772,7 @@ public class SaudaService extends BaseService {
         LocalDate dateOnly = dateTime.toLocalDate();
 
         return Stream.concat(
-                        bhaavResponseRepo.findAllByApproveStatusAndCreatedAtBetween(ResponseStatus.REQUEST, dateOnly.atStartOfDay(), dateOnly.plusDays(1).atStartOfDay()).stream(),
+                        bhaavResponseRepo.findAllByApproveStatusAndCreatedAtBetweenAndDeletedFalse(ResponseStatus.REQUEST, dateOnly.atStartOfDay(), dateOnly.plusDays(1).atStartOfDay()).stream(),
                         bhaavResponseRepo.findAllByInNegotiationProcessTrueAndCreatedAtBetween(dateOnly.atStartOfDay(), dateOnly.plusDays(1).atStartOfDay()).stream()
                 ).distinct().filter(bhaavResponse -> allowBhaavIds.contains(bhaavResponse.getBhaavBookId()))
                 .map(s -> {
@@ -780,9 +784,13 @@ public class SaudaService extends BaseService {
                     } else if (s.getPartyId() != null) {
                         dto.setParty(brokerPartyAndSegmentationService.mapFromPartyEntity(partyRepo.findById(s.getPartyId()).orElse(Party.builder().build())));
                     }
-                    dto.setStateName(stateService.mapFromStateEntity(stateRepo.findById(s.getState()).orElseGet(() -> State.builder().build())));
+                    if (s.getState() != null) {
+                        dto.setStateName(stateService.mapFromStateEntity(stateRepo.findById(s.getState()).orElseGet(() -> State.builder().build())));
+                    }
                     dto.setMill(millRepo.findAllById(bhaavBookRepo.findById(s.getBhaavBookId()).orElse(BhaavBook.builder().build()).getMillIds()).stream().map(millService::mapFromMillEntity).toList());
-                    dto.setSaudaTerm(modelMapper.map(saudaTermRepo.findById(s.getSaudaTermId()).orElse(SaudaTerm.builder().build()), SaudaTermDTO.class));
+                    if (s.getSaudaTermId() != null) {
+                        dto.setSaudaTerm(modelMapper.map(saudaTermRepo.findById(s.getSaudaTermId()).orElse(SaudaTerm.builder().build()), SaudaTermDTO.class));
+                    }
                     dto.setDeliveryDate(s.getExpectedDeliveryDate());
                     return dto;
                 })
@@ -1780,7 +1788,7 @@ public class SaudaService extends BaseService {
         List<Long> allowBhaavIds = bhaavBookRepo.findAllByMillIdAndCreatedAtBetween(millJson, dateTime.toLocalDate().atStartOfDay(), dateTime.toLocalDate().plusDays(1).atStartOfDay().minusSeconds(1)).stream()
                 .map(BhaavBook::getId)
                 .toList();
-        return bhaavResponseRepo.findAllByApproveStatusAndCreatedAtBetween(status, dateTime.toLocalDate().atStartOfDay(), dateTime.toLocalDate().plusDays(1).atStartOfDay()).stream().filter(f -> allowBhaavIds.contains(f.getBhaavBookId())).map(s -> {
+        return bhaavResponseRepo.findAllByApproveStatusAndCreatedAtBetweenAndDeletedFalse(status, dateTime.toLocalDate().atStartOfDay(), dateTime.toLocalDate().plusDays(1).atStartOfDay()).stream().filter(f -> allowBhaavIds.contains(f.getBhaavBookId())).map(s -> {
             BhaavResponseDTO dto = modelMapper.map(s, BhaavResponseDTO.class);
             dto.setBasePrice(bhaavBookRepo.collectBasePrice(s.getBhaavBookId()));
             dto.setTargetTruck(bhaavBookRepo.collectTargetTruckById(s.getBhaavBookId()));
@@ -1790,8 +1798,12 @@ public class SaudaService extends BaseService {
             } else if (s.getPartyId() != null) {
                 dto.setParty(brokerPartyAndSegmentationService.mapFromPartyEntity(partyRepo.findById(s.getPartyId()).orElse(Party.builder().build())));
             }
-            dto.setStateName(stateService.mapFromStateEntity(stateRepo.findById(s.getState()).orElseGet(() -> State.builder().build())));
-            dto.setSaudaTerm(modelMapper.map(saudaTermRepo.findById(s.getSaudaTermId()).orElse(SaudaTerm.builder().build()), SaudaTermDTO.class));
+            if (s.getState() != null) {
+                dto.setStateName(stateService.mapFromStateEntity(stateRepo.findById(s.getState()).orElseGet(() -> State.builder().build())));
+            }
+            if (s.getSaudaTermId() != null) {
+                dto.setSaudaTerm(modelMapper.map(saudaTermRepo.findById(s.getSaudaTermId()).orElse(SaudaTerm.builder().build()), SaudaTermDTO.class));
+            }
             return dto;
         }).toList();
     }

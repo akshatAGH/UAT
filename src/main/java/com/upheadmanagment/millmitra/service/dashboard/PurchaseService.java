@@ -263,13 +263,13 @@ public class PurchaseService {
         BigDecimal totalNightShift = calculateTotalFromFooters(smallPackagingForNightShift)
                 .add(calculateTotalFromFooters(generalProductForNightShift));
 
-        // 3. Total Bran Produced
+        // 3. Total Bran Produced (aggregating both day and night shifts)
         BigDecimal totalBranProduced = productBagMappingRepo
                 .findProductBagMappingIdsByProductNameContaining("Bran")
                 .stream()
                 .map(productIdWithBagSize -> {
-                    // For each "Bran" type, aggregate both large & small packing for this day/shift.
-                    BigDecimal largePacking = shiftReportRepo
+                    // For each "Bran" type, aggregate both large & small packing for both day and night shifts.
+                    BigDecimal largePackingDay = shiftReportRepo
                             .findAllByProductIdsAndMillAndShiftId(
                                     productIdWithBagSize.id(),
                                     millId,
@@ -278,7 +278,16 @@ public class PurchaseService {
                             .map(sr -> sr.getQuantity().multiply(BigDecimal.valueOf(productIdWithBagSize.bagSize() != null ? productIdWithBagSize.bagSize() : 0.0)))
                             .reduce(BigDecimal.ZERO, BigDecimal::add);
 
-                    BigDecimal smallPacking = smallPackingShiftReportRepo
+                    BigDecimal largePackingNight = shiftReportRepo
+                            .findAllByProductIdsAndMillAndShiftId(
+                                    productIdWithBagSize.id(),
+                                    millId,
+                                    generalProductForNightShift.getShiftId())
+                            .stream()
+                            .map(sr -> sr.getQuantity().multiply(BigDecimal.valueOf(productIdWithBagSize.bagSize() != null ? productIdWithBagSize.bagSize() : 0.0)))
+                            .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+                    BigDecimal smallPackingDay = smallPackingShiftReportRepo
                             .findAllByProductIdsAndMillAndShiftId(
                                     productIdWithBagSize.id(),
                                     millId,
@@ -287,7 +296,16 @@ public class PurchaseService {
                             .map(sr -> sr.getQuantity().multiply(BigDecimal.valueOf(productIdWithBagSize.bagSize() != null ? productIdWithBagSize.bagSize() : 0.0)))
                             .reduce(BigDecimal.ZERO, BigDecimal::add);
 
-                    return largePacking.add(smallPacking);
+                    BigDecimal smallPackingNight = smallPackingShiftReportRepo
+                            .findAllByProductIdsAndMillAndShiftId(
+                                    productIdWithBagSize.id(),
+                                    millId,
+                                    generalProductForNightShift.getShiftId())
+                            .stream()
+                            .map(sr -> sr.getQuantity().multiply(BigDecimal.valueOf(productIdWithBagSize.bagSize() != null ? productIdWithBagSize.bagSize() : 0.0)))
+                            .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+                    return largePackingDay.add(largePackingNight).add(smallPackingDay).add(smallPackingNight);
                 })
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
 
@@ -327,7 +345,7 @@ public class PurchaseService {
     @SneakyThrows
     private TodayStockResponse getTodayStock(Long millId, LocalDateTime userSelectedTime, int count) {
         BigDecimal pendingStock = inwardWeightRepo.findAllByCreatedAtBetweenAndDeletedFalseNative(
-                        userSelectedTime.toLocalDate().atStartOfDay(),
+                        userSelectedTime,
                         millId,
                         List.of(SaudaStatus.UNLOADING_COMPLETE.name(), SaudaStatus.PAYMENT_COMPLETED.name())
                 ).stream()
@@ -487,36 +505,24 @@ public class PurchaseService {
                                 (BigDecimal) Objects.requireNonNullElse(row[5], BigDecimal.ZERO)
                         ))
                         .collect(Collectors.groupingBy(
-                                QualityCheckReportSummery::stateId,
-                                Collectors.reducing(
-                                        new QualityCheckReportSummery(0L, BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO),
-                                        (a, b) -> new QualityCheckReportSummery(
-                                                a.stateId() != 0L ? a.stateId() : b.stateId(),
-                                                safeAverage(a.moisture(), b.moisture()),
-                                                safeAverage(a.gluten(), b.gluten()),
-                                                safeAverage(a.hectorLiter(), b.hectorLiter()),
-                                                safeAverage(a.sedimentationValue(), b.sedimentationValue()),
-                                                safeAverage(a.refraction(), b.refraction())
-                                        )
-                                )
+                                QualityCheckReportSummery::stateId
+                        ))
+                        .entrySet().stream()
+                        .collect(Collectors.toMap(
+                                Map.Entry::getKey,
+                                entry -> calculateAverageReport(entry.getValue())
                         ));
 
 
         Map<Long, QCClaimSummery> qcClaims = qCClaimRepo.findAllByCreatedAtBetweenAndDeletedFalse(startDate, endDate, millId)
                 .stream()
                 .collect(Collectors.groupingBy(
-                        QCClaimSummery::stateId,
-                        Collectors.reducing(
-                                new QCClaimSummery(0L, BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO),
-                                (a, b) -> new QCClaimSummery(
-                                        a.stateId() != 0L ? a.stateId() : b.stateId(),
-                                        safeAverage(a.moisturePercentage(), b.moisturePercentage()),
-                                        safeAverage(a.glutenPercentage(), b.glutenPercentage()),
-                                        safeAverage(a.refractionPercentage(), b.refractionPercentage()),
-                                        safeAverage(a.hectorLiterPercentage(), b.hectorLiterPercentage()),
-                                        safeAverage(a.sedimentationValuePercentage(), b.sedimentationValuePercentage())
-                                )
-                        )
+                        QCClaimSummery::stateId
+                ))
+                .entrySet().stream()
+                .collect(Collectors.toMap(
+                        Map.Entry::getKey,
+                        entry -> calculateAverageClaim(entry.getValue())
                 ));
 
         return qualityCheckReports.entrySet().parallelStream()
@@ -643,7 +649,7 @@ public class PurchaseService {
                             calculateTotalFromFooters(smallPackagingForNightShift)
                                     .add(calculateTotalFromFooters(generalProductForNightShift)));
 
-                    // Calculate bran production in parallel with error handling
+                    // Calculate bran production in parallel with error handling (aggregating both day and night shifts)
                     CompletableFuture<BigDecimal> branProductionFuture = CompletableFuture.supplyAsync(() ->
                             branProducts.parallelStream()
                                     .map(productIdWithBagSize -> {
@@ -666,19 +672,34 @@ public class PurchaseService {
                                                 bagSize = 1; // Default fallback
                                             }
 
-                                            CompletableFuture<BigDecimal> largePackingFuture = CompletableFuture.supplyAsync(() ->
+                                            CompletableFuture<BigDecimal> largePackingDayFuture = CompletableFuture.supplyAsync(() ->
                                                     shiftReportRepo.findAllByProductIdsAndMillAndShiftId(id, millId, generalProductForDayShift.getShiftId())
                                                             .parallelStream()
                                                             .map(sr -> sr.getQuantity().multiply(BigDecimal.valueOf(bagSize)))
                                                             .reduce(BigDecimal.ZERO, BigDecimal::add));
 
-                                            CompletableFuture<BigDecimal> smallPackingFuture = CompletableFuture.supplyAsync(() ->
+                                            CompletableFuture<BigDecimal> largePackingNightFuture = CompletableFuture.supplyAsync(() ->
+                                                    shiftReportRepo.findAllByProductIdsAndMillAndShiftId(id, millId, generalProductForNightShift.getShiftId())
+                                                            .parallelStream()
+                                                            .map(sr -> sr.getQuantity().multiply(BigDecimal.valueOf(bagSize)))
+                                                            .reduce(BigDecimal.ZERO, BigDecimal::add));
+
+                                            CompletableFuture<BigDecimal> smallPackingDayFuture = CompletableFuture.supplyAsync(() ->
                                                     smallPackingShiftReportRepo.findAllByProductIdsAndMillAndShiftId(id, millId, generalProductForDayShift.getShiftId())
                                                             .parallelStream()
                                                             .map(sr -> sr.getQuantity().multiply(BigDecimal.valueOf(bagSize)))
                                                             .reduce(BigDecimal.ZERO, BigDecimal::add));
 
-                                            return largePackingFuture.join().add(smallPackingFuture.join());
+                                            CompletableFuture<BigDecimal> smallPackingNightFuture = CompletableFuture.supplyAsync(() ->
+                                                    smallPackingShiftReportRepo.findAllByProductIdsAndMillAndShiftId(id, millId, generalProductForNightShift.getShiftId())
+                                                            .parallelStream()
+                                                            .map(sr -> sr.getQuantity().multiply(BigDecimal.valueOf(bagSize)))
+                                                            .reduce(BigDecimal.ZERO, BigDecimal::add));
+
+                                            return largePackingDayFuture.join()
+                                                    .add(largePackingNightFuture.join())
+                                                    .add(smallPackingDayFuture.join())
+                                                    .add(smallPackingNightFuture.join());
                                         } catch (Exception e) {
                                             log.error("Error processing bran product: {}", e.getMessage());
                                             return BigDecimal.ZERO;
@@ -712,7 +733,7 @@ public class PurchaseService {
         // Execute multiple database operations in parallel
         CompletableFuture<BigDecimal> pendingStockFuture = CompletableFuture.supplyAsync(() ->
                 inwardWeightRepo.findAllByCreatedAtBetweenAndDeletedFalseNative(
-                                userSelectedTime.toLocalDate().atStartOfDay(),
+                                userSelectedTime,
                                 millId,
                                 List.of(SaudaStatus.UNLOADING_COMPLETE.name(), SaudaStatus.PAYMENT_COMPLETED.name())
                         ).parallelStream()
@@ -769,12 +790,12 @@ public class PurchaseService {
     @SneakyThrows
     private long countVehiclesParkedInsideFactory(Long millId) {
         String millsJson = objectMapper.writeValueAsString(List.of(Objects.requireNonNullElse(millId, 0L)));
-        return gatePassRepo.findAllByDeletedFalseAndAssociatedMillIdsIn(millsJson).stream()
+        return gatePassRepo.findTruckInfoByDeletedFalseAndAssociatedMillIdsIn(millsJson).stream()
                 .filter(gatePass -> resolveExitDateTime(gatePass) == null)
                 .count();
     }
 
-    private LocalDateTime resolveExitDateTime(GatePass gatePass) {
+    private LocalDateTime resolveExitDateTime(GatePassRepo.GatePassTruckInfo gatePass) {
         if (gatePass == null || gatePass.getTruckNumber() == null || gatePass.getTruckNumber().isBlank()) {
             return gatePass == null ? null : gatePass.getExitDateTime();
         }
@@ -814,36 +835,24 @@ public class PurchaseService {
                                 (BigDecimal) Objects.requireNonNullElse(row[5], BigDecimal.ZERO)
                         ))
                         .collect(Collectors.groupingBy(
-                                QualityCheckReportSummery::stateId,
-                                Collectors.reducing(
-                                        new QualityCheckReportSummery(0L, BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO),
-                                        (a, b) -> new QualityCheckReportSummery(
-                                                a.stateId() != 0L ? a.stateId() : b.stateId(),
-                                                safeAverage(a.moisture(), b.moisture()),
-                                                safeAverage(a.gluten(), b.gluten()),
-                                                safeAverage(a.hectorLiter(), b.hectorLiter()),
-                                                safeAverage(a.sedimentationValue(), b.sedimentationValue()),
-                                                safeAverage(a.refraction(), b.refraction())
-                                        )
-                                )
+                                QualityCheckReportSummery::stateId
+                        ))
+                        .entrySet().parallelStream()
+                        .collect(Collectors.toMap(
+                                Map.Entry::getKey,
+                                entry -> calculateAverageReport(entry.getValue())
                         )));
 
         CompletableFuture<Map<Long, QCClaimSummery>> qcClaimsFuture = CompletableFuture.supplyAsync(() ->
                 qCClaimRepo.findAllByCreatedAtBetweenAndDeletedFalse(startDate, endDate, millId)
                         .parallelStream()
                         .collect(Collectors.groupingBy(
-                                QCClaimSummery::stateId,
-                                Collectors.reducing(
-                                        new QCClaimSummery(0L, BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO),
-                                        (a, b) -> new QCClaimSummery(
-                                                a.stateId() != 0L ? a.stateId() : b.stateId(),
-                                                safeAverage(a.moisturePercentage(), b.moisturePercentage()),
-                                                safeAverage(a.glutenPercentage(), b.glutenPercentage()),
-                                                safeAverage(a.refractionPercentage(), b.refractionPercentage()),
-                                                safeAverage(a.hectorLiterPercentage(), b.hectorLiterPercentage()),
-                                                safeAverage(a.sedimentationValuePercentage(), b.sedimentationValuePercentage())
-                                        )
-                                )
+                                QCClaimSummery::stateId
+                        ))
+                        .entrySet().parallelStream()
+                        .collect(Collectors.toMap(
+                                Map.Entry::getKey,
+                                entry -> calculateAverageClaim(entry.getValue())
                         )));
 
         // Process results in parallel
@@ -882,6 +891,104 @@ public class PurchaseService {
                             .filter(Objects::nonNull)
                             .toList();
                 }).join();
+    }
+
+    private QualityCheckReportSummery calculateAverageReport(List<QualityCheckReportSummery> reports) {
+        if (reports == null || reports.isEmpty()) {
+            return new QualityCheckReportSummery(0L, BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO);
+        }
+        Long stateId = reports.get(0).stateId();
+        BigDecimal moistureSum = BigDecimal.ZERO;
+        int moistureCount = 0;
+        BigDecimal glutenSum = BigDecimal.ZERO;
+        int glutenCount = 0;
+        BigDecimal hectorLiterSum = BigDecimal.ZERO;
+        int hectorLiterCount = 0;
+        BigDecimal sedimentationSum = BigDecimal.ZERO;
+        int sedimentationCount = 0;
+        BigDecimal refractionSum = BigDecimal.ZERO;
+        int refractionCount = 0;
+
+        for (QualityCheckReportSummery r : reports) {
+            if (r.moisture() != null && r.moisture().compareTo(BigDecimal.ZERO) > 0) {
+                moistureSum = moistureSum.add(r.moisture());
+                moistureCount++;
+            }
+            if (r.gluten() != null && r.gluten().compareTo(BigDecimal.ZERO) > 0) {
+                glutenSum = glutenSum.add(r.gluten());
+                glutenCount++;
+            }
+            if (r.hectorLiter() != null && r.hectorLiter().compareTo(BigDecimal.ZERO) > 0) {
+                hectorLiterSum = hectorLiterSum.add(r.hectorLiter());
+                hectorLiterCount++;
+            }
+            if (r.sedimentationValue() != null && r.sedimentationValue().compareTo(BigDecimal.ZERO) > 0) {
+                sedimentationSum = sedimentationSum.add(r.sedimentationValue());
+                sedimentationCount++;
+            }
+            if (r.refraction() != null && r.refraction().compareTo(BigDecimal.ZERO) > 0) {
+                refractionSum = refractionSum.add(r.refraction());
+                refractionCount++;
+            }
+        }
+
+        return new QualityCheckReportSummery(
+                stateId,
+                moistureCount > 0 ? moistureSum.divide(BigDecimal.valueOf(moistureCount), 3, RoundingMode.DOWN) : BigDecimal.ZERO,
+                glutenCount > 0 ? glutenSum.divide(BigDecimal.valueOf(glutenCount), 3, RoundingMode.DOWN) : BigDecimal.ZERO,
+                hectorLiterCount > 0 ? hectorLiterSum.divide(BigDecimal.valueOf(hectorLiterCount), 3, RoundingMode.DOWN) : BigDecimal.ZERO,
+                sedimentationCount > 0 ? sedimentationSum.divide(BigDecimal.valueOf(sedimentationCount), 3, RoundingMode.DOWN) : BigDecimal.ZERO,
+                refractionCount > 0 ? refractionSum.divide(BigDecimal.valueOf(refractionCount), 3, RoundingMode.DOWN) : BigDecimal.ZERO
+        );
+    }
+
+    private QCClaimSummery calculateAverageClaim(List<QCClaimSummery> claims) {
+        if (claims == null || claims.isEmpty()) {
+            return new QCClaimSummery(0L, BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO);
+        }
+        Long stateId = claims.get(0).stateId();
+        BigDecimal moistureSum = BigDecimal.ZERO;
+        int moistureCount = 0;
+        BigDecimal glutenSum = BigDecimal.ZERO;
+        int glutenCount = 0;
+        BigDecimal refractionSum = BigDecimal.ZERO;
+        int refractionCount = 0;
+        BigDecimal hectorLiterSum = BigDecimal.ZERO;
+        int hectorLiterCount = 0;
+        BigDecimal sedimentationSum = BigDecimal.ZERO;
+        int sedimentationCount = 0;
+
+        for (QCClaimSummery c : claims) {
+            if (c.moisturePercentage() != null && c.moisturePercentage().compareTo(BigDecimal.ZERO) > 0) {
+                moistureSum = moistureSum.add(c.moisturePercentage());
+                moistureCount++;
+            }
+            if (c.glutenPercentage() != null && c.glutenPercentage().compareTo(BigDecimal.ZERO) > 0) {
+                glutenSum = glutenSum.add(c.glutenPercentage());
+                glutenCount++;
+            }
+            if (c.refractionPercentage() != null && c.refractionPercentage().compareTo(BigDecimal.ZERO) > 0) {
+                refractionSum = refractionSum.add(c.refractionPercentage());
+                refractionCount++;
+            }
+            if (c.hectorLiterPercentage() != null && c.hectorLiterPercentage().compareTo(BigDecimal.ZERO) > 0) {
+                hectorLiterSum = hectorLiterSum.add(c.hectorLiterPercentage());
+                hectorLiterCount++;
+            }
+            if (c.sedimentationValuePercentage() != null && c.sedimentationValuePercentage().compareTo(BigDecimal.ZERO) > 0) {
+                sedimentationSum = sedimentationSum.add(c.sedimentationValuePercentage());
+                sedimentationCount++;
+            }
+        }
+
+        return new QCClaimSummery(
+                stateId,
+                moistureCount > 0 ? moistureSum.divide(BigDecimal.valueOf(moistureCount), 3, RoundingMode.DOWN) : BigDecimal.ZERO,
+                glutenCount > 0 ? glutenSum.divide(BigDecimal.valueOf(glutenCount), 3, RoundingMode.DOWN) : BigDecimal.ZERO,
+                refractionCount > 0 ? refractionSum.divide(BigDecimal.valueOf(refractionCount), 3, RoundingMode.DOWN) : BigDecimal.ZERO,
+                hectorLiterCount > 0 ? hectorLiterSum.divide(BigDecimal.valueOf(hectorLiterCount), 3, RoundingMode.DOWN) : BigDecimal.ZERO,
+                sedimentationCount > 0 ? sedimentationSum.divide(BigDecimal.valueOf(sedimentationCount), 3, RoundingMode.DOWN) : BigDecimal.ZERO
+        );
     }
 
     /**

@@ -13,12 +13,16 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.upheadmanagment.millmitra.dto.request_response.inventory.InventoryDTO;
 import com.upheadmanagment.millmitra.dto.request_response.inventory.InventoryRequestDTO;
 import com.upheadmanagment.millmitra.dto.request_response.inventory.InventoryStockReportDTO;
+import com.upheadmanagment.millmitra.dto.request_response.inventory.InventoryStockReportEntryDTO;
+import com.upheadmanagment.millmitra.dto.request_response.inventory.InventoryWithMonthlyConsumptionDTO;
+import com.upheadmanagment.millmitra.dto.request_response.inventory.InventoryWithStockReportDTO;
+import com.upheadmanagment.millmitra.dto.request_response.inventory.MonthlyConsumptionReportEntryDTO;
 import com.upheadmanagment.millmitra.dto.request_response.inventory.record.Category;
 import com.upheadmanagment.millmitra.dto.request_response.inventory.record.InventoryProduct;
 import com.upheadmanagment.millmitra.dto.request_response.inventory.record.InventoryProductSpec;
 import com.upheadmanagment.millmitra.dto.request_response.production.ConsumptionReport;
 import com.upheadmanagment.millmitra.entity.inventory.Inventory;
-import com.upheadmanagment.millmitra.entity.inward.InventoryStockReport;
+import com.upheadmanagment.millmitra.entity.inventory.InventoryStockReport;
 import com.upheadmanagment.millmitra.enums.auth.Roles;
 import com.upheadmanagment.millmitra.enums.inventory.InventoryEnums;
 import com.upheadmanagment.millmitra.repository.inventory.InventoryRepo;
@@ -39,6 +43,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.time.YearMonth;
 import java.time.temporal.TemporalAdjusters;
 import java.util.*;
 import java.util.function.Function;
@@ -97,13 +102,7 @@ public class InventoryService extends BaseService {
                             for (Long millId : millIds) {
                                 InventoryStockReport lastInventoryStock = inventoryStockReportRepo.findLastInventoryStock(inventory.getId(), millId)
                                         .orElse(InventoryStockReport.builder().build());
-                                BigDecimal millClosingStock = Objects.requireNonNullElse(lastInventoryStock.getOpeningStock(), BigDecimal.ZERO)
-                                        .add(Objects.requireNonNullElse(lastInventoryStock.getReceivedStock(), BigDecimal.ZERO))
-                                        .subtract(Objects.requireNonNullElse(lastInventoryStock.getIssuedStock(), BigDecimal.ZERO))
-                                        .subtract(Objects.requireNonNullElse(lastInventoryStock.getPaltiStock(), BigDecimal.ZERO))
-                                        .add(Objects.requireNonNullElse(lastInventoryStock.getUnusedStock(), BigDecimal.ZERO))
-                                        .add(Objects.requireNonNullElse(lastInventoryStock.getExcessStock(), BigDecimal.ZERO));
-                                closingStock = closingStock.add(millClosingStock);
+                                closingStock = closingStock.add(computeClosingStockFromEntity(lastInventoryStock));
                             }
 
                             return new InventoryProductSpec(
@@ -154,72 +153,370 @@ public class InventoryService extends BaseService {
             List<Long> millIds
     ) {
         fromDate = Objects.requireNonNullElse(fromDate, LocalDateTime.now().withHour(0).withMinute(0).withSecond(0));
-        toDate = Objects.requireNonNullElse(toDate.withHour(23).withMinute(59).withSecond(59), LocalDateTime.now().withHour(23).withMinute(59).withSecond(59));
+        if (toDate != null) {
+            toDate = toDate.withHour(23).withMinute(59).withSecond(59);
+        } else {
+            toDate = LocalDateTime.now().withHour(23).withMinute(59).withSecond(59);
+        }
 
         if (Objects.isNull(millIds) || millIds.isEmpty()) {
             millIds = Objects.requireNonNullElse(userAuthProvider.getUserDetails().getMills(), List.of());
         }
 
-        List<InventoryStockReport> reports;
+        LocalDate rangeStart = fromDate.toLocalDate();
+        LocalDate rangeEnd = toDate.toLocalDate();
+        List<Long> resolvedMillIds = millIds;
+        LocalDateTime fetchFrom = rangeStart.minusDays(1).atStartOfDay();
 
+        List<InventoryStockReport> reports;
         if (StringUtils.hasLength(productSku)) {
             reports = inventoryStockReportRepo
-                    .findAllByMillIdsAndDeletedFalseAndCreatedAtBetweenAndStockKeepingUnit(fromDate, toDate, productSku, millIds);
+                    .findAllByMillIdsAndDeletedFalseAndCreatedAtBetweenAndStockKeepingUnit(fetchFrom, toDate, productSku, millIds);
         } else {
             reports = inventoryStockReportRepo
-                    .findAllByMillIdsAndDeletedFalseAndCreatedAtBetween(fromDate, toDate, millIds);
+                    .findAllByMillIdsAndDeletedFalseAndCreatedAtBetween(fetchFrom, toDate, millIds);
         }
 
-        // Group by inventory and date, then aggregate stocks from multiple mills
-        Map<String, List<InventoryStockReport>> groupedReports = reports.stream()
-                .collect(Collectors.groupingBy(report ->
-                        report.getInventory().getId() + "_" +
-                                report.getCreatedAt().toLocalDate().toString()
+        Map<Long, Map<LocalDate, List<InventoryStockReport>>> byInventoryAndDate = reports.stream()
+                .collect(Collectors.groupingBy(
+                        report -> report.getInventory().getId(),
+                        Collectors.groupingBy(report -> report.getCreatedAt().toLocalDate())
                 ));
 
-        return groupedReports.values().stream()
-                .map(reportList -> {
-                    // Aggregate all reports for the same inventory and date
-                    InventoryStockReport first = reportList.get(0);
-                    InventoryStockReportDTO aggregated = new InventoryStockReportDTO();
-                    aggregated.setInventory(modelMapper.map(first.getInventory(), InventoryDTO.class));
-                    aggregated.setId(first.getId());
-                    aggregated.setCreatedAt(first.getCreatedAt());
-                    aggregated.setUpdatedAt(first.getUpdatedAt());
+        List<Map<String, InventoryStockReportDTO>> result = new ArrayList<>();
 
-                    BigDecimal totalOpeningStock = BigDecimal.ZERO;
-                    BigDecimal totalReceivedStock = BigDecimal.ZERO;
-                    BigDecimal totalIssuedStock = BigDecimal.ZERO;
-                    BigDecimal totalPaltiStock = BigDecimal.ZERO;
-                    BigDecimal totalProductionStock = BigDecimal.ZERO;
-                    BigDecimal totalUnusedStock = BigDecimal.ZERO;
-                    BigDecimal totalShortageStock = BigDecimal.ZERO;
-                    BigDecimal totalExcessStock = BigDecimal.ZERO;
+        for (Map.Entry<Long, Map<LocalDate, List<InventoryStockReport>>> invEntry : byInventoryAndDate.entrySet()) {
+            Inventory inventory = invEntry.getValue().values().iterator().next().get(0).getInventory();
+            Map<LocalDate, InventoryStockReportEntryDTO> recordsByDate = invEntry.getValue().entrySet().stream()
+                    .collect(Collectors.toMap(Map.Entry::getKey, e -> aggregateStockReportEntry(e.getValue())));
 
-                    for (InventoryStockReport report : reportList) {
-                        totalOpeningStock = totalOpeningStock.add(Objects.requireNonNullElse(report.getOpeningStock(), BigDecimal.ZERO));
-                        totalReceivedStock = totalReceivedStock.add(Objects.requireNonNullElse(report.getReceivedStock(), BigDecimal.ZERO));
-                        totalIssuedStock = totalIssuedStock.add(Objects.requireNonNullElse(report.getIssuedStock(), BigDecimal.ZERO));
-                        totalPaltiStock = totalPaltiStock.add(Objects.requireNonNullElse(report.getPaltiStock(), BigDecimal.ZERO));
-                        totalProductionStock = totalProductionStock.add(Objects.requireNonNullElse(report.getProductionStock(), BigDecimal.ZERO));
-                        totalUnusedStock = totalUnusedStock.add(Objects.requireNonNullElse(report.getUnusedStock(), BigDecimal.ZERO));
-                        totalShortageStock = totalShortageStock.add(Objects.requireNonNullElse(report.getShortageStock(), BigDecimal.ZERO));
-                        totalExcessStock = totalExcessStock.add(Objects.requireNonNullElse(report.getExcessStock(), BigDecimal.ZERO));
-                    }
+            List<InventoryStockReportEntryDTO> dailyEntries = fillDailyStockGaps(
+                    recordsByDate, rangeStart, rangeEnd, invEntry.getKey(), resolvedMillIds);
 
-                    aggregated.setOpeningStock(totalOpeningStock);
-                    aggregated.setReceivedStock(totalReceivedStock);
-                    aggregated.setIssuedStock(totalIssuedStock);
-                    aggregated.setPaltiStock(totalPaltiStock);
-                    aggregated.setProductionStock(totalProductionStock);
-                    aggregated.setUnusedStock(totalUnusedStock);
-                    aggregated.setShortageStock(totalShortageStock);
-                    aggregated.setExcessStock(totalExcessStock);
+            for (InventoryStockReportEntryDTO entry : dailyEntries) {
+                result.add(Map.of("inventory", toInventoryStockReportDto(entry, inventory)));
+            }
+        }
 
-                    return Map.of("inventory", aggregated);
+        if (StringUtils.hasLength(productSku) && byInventoryAndDate.isEmpty()) {
+            inventoryRepo.findByStockKeepingUnit(productSku).ifPresent(inventory -> {
+                List<InventoryStockReportEntryDTO> dailyEntries = fillDailyStockGaps(
+                        Map.of(), rangeStart, rangeEnd, inventory.getId(), resolvedMillIds);
+                for (InventoryStockReportEntryDTO entry : dailyEntries) {
+                    result.add(Map.of("inventory", toInventoryStockReportDto(entry, inventory)));
+                }
+            });
+        }
+
+        result.sort(Comparator
+                .comparing((Map<String, InventoryStockReportDTO> m) -> m.get("inventory").getInventory().getId())
+                .thenComparing(m -> m.get("inventory").getCreatedAt()));
+
+        return result;
+    }
+
+    /**
+     * Retrieves inventory items with their daily stock reports aggregated across mills
+     * for the given date range, optionally filtered by category and search term.
+     *
+     * @param fromDate start of the report window (defaults to today 00:00:00)
+     * @param toDate   end of the report window (defaults to today 23:59:59)
+     * @param millIds  mills to include; defaults to the caller's connected mills
+     * @param category optional category filter (English or Hindi)
+     * @param search   optional search term matched against name, category, specs and SKU
+     * @return one entry per inventory with {@code inventory} details and {@code stockReport} per day
+     */
+    @SneakyThrows
+    public List<InventoryWithStockReportDTO> inventoryStockReport(
+            LocalDateTime fromDate,
+            LocalDateTime toDate,
+            List<Long> millIds,
+            String category,
+            String search
+    ) {
+        fromDate = Objects.requireNonNullElse(fromDate, LocalDateTime.now().withHour(0).withMinute(0).withSecond(0));
+        if (toDate != null) {
+            toDate = toDate.withHour(23).withMinute(59).withSecond(59);
+        } else {
+            toDate = LocalDateTime.now().withHour(23).withMinute(59).withSecond(59);
+        }
+
+        if (Objects.isNull(millIds) || millIds.isEmpty()) {
+            millIds = Objects.requireNonNullElse(userAuthProvider.getUserDetails().getMills(), List.of());
+        }
+
+        List<Inventory> inventories;
+        if (StringUtils.hasLength(search)) {
+            inventories = inventoryRepo.collectAllBySearching(search);
+        } else {
+            inventories = inventoryRepo.findAllByDeletedFalse();
+        }
+
+        if (StringUtils.hasLength(category)) {
+            String categoryFilter = category.trim();
+            inventories = inventories.stream()
+                    .filter(inv ->
+                            categoryFilter.equalsIgnoreCase(Objects.requireNonNullElse(inv.getCategory(), "").trim())
+                                    || categoryFilter.equalsIgnoreCase(Objects.requireNonNullElse(inv.getCategoryHindi(), "").trim())
+                    )
+                    .toList();
+        }
+
+        LocalDateTime fetchFrom = fromDate.toLocalDate().minusDays(1).atStartOfDay();
+        List<InventoryStockReport> reports = inventoryStockReportRepo
+                .findAllByMillIdsAndDeletedFalseAndCreatedAtBetween(fetchFrom, toDate, millIds);
+
+        Set<Long> inventoryIds = inventories.stream().map(Inventory::getId).collect(Collectors.toSet());
+        Map<Long, List<InventoryStockReport>> reportsByInventory = reports.stream()
+                .filter(report -> inventoryIds.contains(report.getInventory().getId()))
+                .collect(Collectors.groupingBy(report -> report.getInventory().getId()));
+
+        LocalDateTime finalToDate = toDate;
+        LocalDateTime finalFromDate = fromDate;
+        List<Long> finalMillIds = millIds;
+        return inventories.stream()
+                .map(inventory -> {
+                    List<InventoryStockReport> inventoryReports =
+                            reportsByInventory.getOrDefault(inventory.getId(), List.of());
+
+                    Map<LocalDate, InventoryStockReportEntryDTO> recordsByDate = inventoryReports.stream()
+                            .collect(Collectors.groupingBy(
+                                    report -> report.getCreatedAt().toLocalDate(),
+                                    Collectors.collectingAndThen(Collectors.toList(), this::aggregateStockReportEntry)
+                            ));
+
+                    List<InventoryStockReportEntryDTO> stockReport = fillDailyStockGaps(
+                            recordsByDate,
+                            finalFromDate.toLocalDate(),
+                            finalToDate.toLocalDate(),
+                            inventory.getId(),
+                            finalMillIds
+                    );
+
+                    return InventoryWithStockReportDTO.builder()
+                            .inventory(buildInventoryDto(inventory, finalMillIds))
+                            .stockReport(stockReport)
+                            .build();
                 })
                 .toList();
+    }
 
+    private InventoryDTO buildInventoryDto(Inventory inventory, List<Long> millIds) {
+        InventoryDTO inventoryDTO = mapFromInventoryEntity(inventory);
+        inventoryDTO.setCategory(LanguageDetect.getFieldValue(inventory, "category"));
+        inventoryDTO.setName(LanguageDetect.getFieldValue(inventory, "name"));
+        inventoryDTO.setProductSpecs(LanguageDetect.getFieldValue(inventory, "productSpecs"));
+        inventoryDTO.setMake(Objects.requireNonNullElse(LanguageDetect.getListFieldValue(inventory, "make"), List.of()));
+
+        BigDecimal closingStock = BigDecimal.ZERO;
+        for (Long millId : millIds) {
+            InventoryStockReport lastReport = inventoryStockReportRepo
+                    .findLastInventoryStock(inventory.getId(), millId)
+                    .orElse(InventoryStockReport.builder().build());
+            closingStock = closingStock.add(computeClosingStockFromEntity(lastReport));
+        }
+        inventoryDTO.setStockQuantity(closingStock);
+        return inventoryDTO;
+    }
+
+    private InventoryStockReportEntryDTO aggregateStockReportEntry(List<InventoryStockReport> reportList) {
+        InventoryStockReport first = reportList.get(0);
+
+        InventoryStockReportEntryDTO entry = new InventoryStockReportEntryDTO();
+        entry.setId(first.getId());
+        entry.setCreatedAt(first.getCreatedAt());
+        entry.setUpdatedAt(first.getUpdatedAt());
+        entry.setCreatedBy(first.getCreatedBy());
+        entry.setUpdatedBy(first.getUpdatedBy());
+        entry.setAssociatedMillIds(reportList.stream()
+                .map(InventoryStockReport::getMillId)
+                .filter(Objects::nonNull)
+                .distinct()
+                .toList());
+
+        BigDecimal totalOpeningStock = BigDecimal.ZERO;
+        BigDecimal totalReceivedStock = BigDecimal.ZERO;
+        BigDecimal totalIssuedStock = BigDecimal.ZERO;
+        BigDecimal totalPaltiStock = BigDecimal.ZERO;
+        BigDecimal totalProductionStock = BigDecimal.ZERO;
+        BigDecimal totalUnusedStock = BigDecimal.ZERO;
+        BigDecimal totalShortageStock = BigDecimal.ZERO;
+        BigDecimal totalExcessStock = BigDecimal.ZERO;
+
+        for (InventoryStockReport report : reportList) {
+            totalOpeningStock = totalOpeningStock.add(Objects.requireNonNullElse(report.getOpeningStock(), BigDecimal.ZERO));
+            totalReceivedStock = totalReceivedStock.add(Objects.requireNonNullElse(report.getReceivedStock(), BigDecimal.ZERO));
+            totalIssuedStock = totalIssuedStock.add(Objects.requireNonNullElse(report.getIssuedStock(), BigDecimal.ZERO));
+            totalPaltiStock = totalPaltiStock.add(Objects.requireNonNullElse(report.getPaltiStock(), BigDecimal.ZERO));
+            totalProductionStock = totalProductionStock.add(Objects.requireNonNullElse(report.getProductionStock(), BigDecimal.ZERO));
+            totalUnusedStock = totalUnusedStock.add(Objects.requireNonNullElse(report.getUnusedStock(), BigDecimal.ZERO));
+            totalShortageStock = totalShortageStock.add(Objects.requireNonNullElse(report.getShortageStock(), BigDecimal.ZERO));
+            totalExcessStock = totalExcessStock.add(Objects.requireNonNullElse(report.getExcessStock(), BigDecimal.ZERO));
+        }
+
+        entry.setOpeningStock(totalOpeningStock);
+        entry.setReceivedStock(totalReceivedStock);
+        entry.setIssuedStock(totalIssuedStock);
+        entry.setPaltiStock(totalPaltiStock);
+        entry.setProductionStock(totalProductionStock);
+        entry.setUnusedStock(totalUnusedStock);
+        entry.setShortageStock(totalShortageStock);
+        entry.setExcessStock(totalExcessStock);
+
+        return entry;
+    }
+
+    /**
+     * Builds a complete daily stock series for the date range, carrying forward the last known
+     * closing stock on days that have no database record.
+     */
+    private List<InventoryStockReportEntryDTO> fillDailyStockGaps(
+            Map<LocalDate, InventoryStockReportEntryDTO> recordsByDate,
+            LocalDate fromDate,
+            LocalDate toDate,
+            Long inventoryId,
+            List<Long> millIds
+    ) {
+        List<InventoryStockReportEntryDTO> result = new ArrayList<>();
+        BigDecimal previousClosing = getClosingStockBeforeDate(
+                inventoryId, millIds, fromDate.atStartOfDay(), recordsByDate);
+
+        for (LocalDate current = fromDate; !current.isAfter(toDate); current = current.plusDays(1)) {
+            InventoryStockReportEntryDTO entry = recordsByDate.get(current);
+            if (entry != null) {
+                result.add(entry);
+                previousClosing = computeClosingStock(entry);
+            } else {
+                result.add(buildCarriedForwardEntry(current, previousClosing, millIds));
+            }
+        }
+        return result;
+    }
+
+    private InventoryStockReportEntryDTO buildCarriedForwardEntry(
+            LocalDate date,
+            BigDecimal closingStock,
+            List<Long> millIds
+    ) {
+        InventoryStockReportEntryDTO entry = new InventoryStockReportEntryDTO();
+        LocalDateTime dateTime = date.atStartOfDay();
+        entry.setCreatedAt(dateTime);
+        entry.setUpdatedAt(dateTime);
+        entry.setOpeningStock(closingStock);
+        entry.setReceivedStock(BigDecimal.ZERO);
+        entry.setIssuedStock(BigDecimal.ZERO);
+        entry.setPaltiStock(BigDecimal.ZERO);
+        entry.setProductionStock(BigDecimal.ZERO);
+        entry.setUnusedStock(BigDecimal.ZERO);
+        entry.setShortageStock(BigDecimal.ZERO);
+        entry.setExcessStock(BigDecimal.ZERO);
+        entry.setAssociatedMillIds(millIds);
+        return entry;
+    }
+
+    /**
+     * Resolves closing stock immediately before {@code before} using already-fetched {@code recordsByDate}
+     * when possible, avoiding per-mill JPA lookups.
+     */
+    private BigDecimal getClosingStockBeforeDate(
+            Long inventoryId,
+            List<Long> millIds,
+            LocalDateTime before,
+            Map<LocalDate, InventoryStockReportEntryDTO> recordsByDate
+    ) {
+        LocalDate beforeDate = before.toLocalDate();
+
+        InventoryStockReportEntryDTO previousDayEntry = recordsByDate.get(beforeDate.minusDays(1));
+        if (previousDayEntry != null) {
+            return computeClosingStock(previousDayEntry);
+        }
+
+        Optional<LocalDate> latestPriorDate = recordsByDate.keySet().stream()
+                .filter(date -> date.isBefore(beforeDate))
+                .max(Comparator.naturalOrder());
+        if (latestPriorDate.isPresent()) {
+            return computeClosingStock(recordsByDate.get(latestPriorDate.get()));
+        }
+
+        BigDecimal totalClosing = BigDecimal.ZERO;
+        for (Long millId : millIds) {
+            InventoryStockReport report = inventoryStockReportRepo
+                    .findLastInventoryStockBefore(inventoryId, millId, before)
+                    .orElse(InventoryStockReport.builder().build());
+            totalClosing = totalClosing.add(computeClosingStockFromEntity(report));
+        }
+        return totalClosing;
+    }
+
+    /**
+     * closingStock = openingStock + receivedStock - issuedStock - paltiStock - productionStock
+     *              + unusedStock - shortageStock + excessStock
+     */
+    private BigDecimal computeClosingStock(
+            BigDecimal openingStock,
+            BigDecimal receivedStock,
+            BigDecimal issuedStock,
+            BigDecimal paltiStock,
+            BigDecimal productionStock,
+            BigDecimal unusedStock,
+            BigDecimal shortageStock,
+            BigDecimal excessStock
+    ) {
+        return Objects.requireNonNullElse(openingStock, BigDecimal.ZERO)
+                .add(Objects.requireNonNullElse(receivedStock, BigDecimal.ZERO))
+                .subtract(Objects.requireNonNullElse(issuedStock, BigDecimal.ZERO))
+                .subtract(Objects.requireNonNullElse(paltiStock, BigDecimal.ZERO))
+                .subtract(Objects.requireNonNullElse(productionStock, BigDecimal.ZERO))
+                .add(Objects.requireNonNullElse(unusedStock, BigDecimal.ZERO))
+                .subtract(Objects.requireNonNullElse(shortageStock, BigDecimal.ZERO))
+                .add(Objects.requireNonNullElse(excessStock, BigDecimal.ZERO));
+    }
+
+    private BigDecimal computeClosingStock(InventoryStockReportEntryDTO entry) {
+        return computeClosingStock(
+                entry.getOpeningStock(),
+                entry.getReceivedStock(),
+                entry.getIssuedStock(),
+                entry.getPaltiStock(),
+                entry.getProductionStock(),
+                entry.getUnusedStock(),
+                entry.getShortageStock(),
+                entry.getExcessStock()
+        );
+    }
+
+    private BigDecimal computeClosingStockFromEntity(InventoryStockReport report) {
+        return computeClosingStock(
+                report.getOpeningStock(),
+                report.getReceivedStock(),
+                report.getIssuedStock(),
+                report.getPaltiStock(),
+                report.getProductionStock(),
+                report.getUnusedStock(),
+                report.getShortageStock(),
+                report.getExcessStock()
+        );
+    }
+
+    private InventoryStockReportDTO toInventoryStockReportDto(InventoryStockReportEntryDTO entry, Inventory inventory) {
+        InventoryStockReportDTO dto = new InventoryStockReportDTO();
+        dto.setId(entry.getId());
+        dto.setCreatedAt(entry.getCreatedAt());
+        dto.setUpdatedAt(entry.getUpdatedAt());
+        dto.setCreatedBy(entry.getCreatedBy());
+        dto.setUpdatedBy(entry.getUpdatedBy());
+        dto.setAssociatedMillIds(entry.getAssociatedMillIds());
+        dto.setInventory(modelMapper.map(inventory, InventoryDTO.class));
+        dto.setMillIds(entry.getAssociatedMillIds());
+        dto.setOpeningStock(entry.getOpeningStock());
+        dto.setReceivedStock(entry.getReceivedStock());
+        dto.setIssuedStock(entry.getIssuedStock());
+        dto.setPaltiStock(entry.getPaltiStock());
+        dto.setProductionStock(entry.getProductionStock());
+        dto.setUnusedStock(entry.getUnusedStock());
+        dto.setShortageStock(entry.getShortageStock());
+        dto.setExcessStock(entry.getExcessStock());
+        return dto;
     }
 
     /**
@@ -275,6 +572,204 @@ public class InventoryService extends BaseService {
             start = start.plusMonths(1).with(TemporalAdjusters.firstDayOfMonth());
         }
         return monthlyReports;
+    }
+
+    /**
+     * Retrieves inventory items with monthly consumption reports for the given date range,
+     * optionally filtered by category and search. Missing months carry forward the previous
+     * month's closing stock with zero movement.
+     *
+     * @param fromDate start month (normalized to first day of month)
+     * @param toDate   end month (normalized to last day of month)
+     * @param millIds  mills to include; defaults to the caller's connected mills
+     * @param category optional category filter (English or Hindi)
+     * @param search   optional search term matched against name, category, specs and SKU
+     * @return one entry per inventory with {@code inventory} details and {@code monthlyReport} per month
+     */
+    public List<InventoryWithMonthlyConsumptionDTO> inventoryMonthlyConsumptionReport(
+            LocalDate fromDate,
+            LocalDate toDate,
+            List<Long> millIds,
+            String category,
+            String search
+    ) {
+        fromDate = Objects.requireNonNullElse(fromDate, LocalDate.now()).with(TemporalAdjusters.firstDayOfMonth());
+        toDate = Objects.requireNonNullElse(toDate, LocalDate.now()).with(TemporalAdjusters.lastDayOfMonth());
+
+        YearMonth rangeStart = YearMonth.from(fromDate);
+        YearMonth rangeEnd = YearMonth.from(toDate);
+
+        if (Objects.isNull(millIds) || millIds.isEmpty()) {
+            millIds = Objects.requireNonNullElse(userAuthProvider.getUserDetails().getMills(), List.of());
+        }
+
+        List<Inventory> inventories;
+        if (StringUtils.hasLength(search)) {
+            inventories = inventoryRepo.collectAllBySearching(search);
+        } else {
+            inventories = inventoryRepo.findAllByDeletedFalse();
+        }
+
+        if (StringUtils.hasLength(category)) {
+            String categoryFilter = category.trim();
+            inventories = inventories.stream()
+                    .filter(inv ->
+                            categoryFilter.equalsIgnoreCase(Objects.requireNonNullElse(inv.getCategory(), "").trim())
+                                    || categoryFilter.equalsIgnoreCase(Objects.requireNonNullElse(inv.getCategoryHindi(), "").trim())
+                    )
+                    .toList();
+        }
+
+        LocalDateTime fetchFrom = rangeStart.minusMonths(1).atDay(1).atStartOfDay();
+        LocalDateTime fetchTo = rangeEnd.atEndOfMonth().atTime(LocalTime.MAX);
+        List<Long> resolvedMillIds = millIds;
+
+        List<InventoryStockReport> reports = inventoryStockReportRepo
+                .findAllByMillIdsAndDeletedFalseAndCreatedAtBetween(fetchFrom, fetchTo, millIds);
+
+        Set<Long> inventoryIds = inventories.stream().map(Inventory::getId).collect(Collectors.toSet());
+        Map<Long, List<InventoryStockReport>> reportsByInventory = reports.stream()
+                .filter(report -> inventoryIds.contains(report.getInventory().getId()))
+                .collect(Collectors.groupingBy(report -> report.getInventory().getId()));
+
+        return inventories.stream()
+                .map(inventory -> {
+                    List<InventoryStockReport> inventoryReports =
+                            reportsByInventory.getOrDefault(inventory.getId(), List.of());
+
+                    Map<YearMonth, List<InventoryStockReport>> groupedByMonth = inventoryReports.stream()
+                            .collect(Collectors.groupingBy(report -> YearMonth.from(report.getCreatedAt().toLocalDate())));
+
+                    Map<YearMonth, MonthlyConsumptionReportEntryDTO> recordsByMonth = new HashMap<>();
+                    groupedByMonth.forEach((yearMonth, monthReports) ->
+                            recordsByMonth.put(yearMonth, aggregateMonthlyConsumption(monthReports, yearMonth))
+                    );
+
+                    List<MonthlyConsumptionReportEntryDTO> monthlyReport = fillMonthlyConsumptionGaps(
+                            recordsByMonth, rangeStart, rangeEnd, inventory.getId(), resolvedMillIds);
+
+                    return InventoryWithMonthlyConsumptionDTO.builder()
+                            .inventory(buildInventoryDto(inventory, resolvedMillIds))
+                            .monthlyReport(monthlyReport)
+                            .build();
+                })
+                .toList();
+    }
+
+    private MonthlyConsumptionReportEntryDTO aggregateMonthlyConsumption(
+            List<InventoryStockReport> reportList,
+            YearMonth yearMonth
+    ) {
+        ConsumptionReport monthlyTotal = reportList.stream()
+                .map(super::mapFromInventoryStockReportEntityToConsumptionReport)
+                .reduce(new ConsumptionReport(), (acc, item) -> {
+                    acc.add(item);
+                    return acc;
+                });
+
+        return MonthlyConsumptionReportEntryDTO.builder()
+                .month(formatMonthKey(yearMonth))
+                .millIds(monthlyTotal.getMillIds())
+                .openingStock(monthlyTotal.getOpeningStock())
+                .receivedStock(monthlyTotal.getReceivedStock())
+                .issuedStock(monthlyTotal.getIssuedStock())
+                .paltiStock(monthlyTotal.getPaltiStock())
+                .productionStock(monthlyTotal.getProductionStock())
+                .unusedStock(monthlyTotal.getUnusedStock())
+                .shortageStock(monthlyTotal.getShortageStock())
+                .excessStock(monthlyTotal.getExcessStock())
+                .closingStock(computeClosingStock(
+                        monthlyTotal.getOpeningStock(),
+                        monthlyTotal.getReceivedStock(),
+                        monthlyTotal.getIssuedStock(),
+                        monthlyTotal.getPaltiStock(),
+                        monthlyTotal.getProductionStock(),
+                        monthlyTotal.getUnusedStock(),
+                        monthlyTotal.getShortageStock(),
+                        monthlyTotal.getExcessStock()
+                ))
+                .build();
+    }
+
+    private List<MonthlyConsumptionReportEntryDTO> fillMonthlyConsumptionGaps(
+            Map<YearMonth, MonthlyConsumptionReportEntryDTO> recordsByMonth,
+            YearMonth fromMonth,
+            YearMonth toMonth,
+            Long inventoryId,
+            List<Long> millIds
+    ) {
+        List<MonthlyConsumptionReportEntryDTO> result = new ArrayList<>();
+        BigDecimal previousClosing = getClosingStockBeforeMonth(inventoryId, millIds, fromMonth, recordsByMonth);
+
+        for (YearMonth current = fromMonth; !current.isAfter(toMonth); current = current.plusMonths(1)) {
+            MonthlyConsumptionReportEntryDTO entry = recordsByMonth.get(current);
+            if (entry != null) {
+                result.add(entry);
+                previousClosing = resolveMonthlyClosingStock(entry);
+            } else {
+                result.add(buildCarriedForwardMonthEntry(current, previousClosing, millIds));
+            }
+        }
+        return result;
+    }
+
+    private MonthlyConsumptionReportEntryDTO buildCarriedForwardMonthEntry(
+            YearMonth yearMonth,
+            BigDecimal closingStock,
+            List<Long> millIds
+    ) {
+        return MonthlyConsumptionReportEntryDTO.builder()
+                .month(formatMonthKey(yearMonth))
+                .millIds(millIds)
+                .openingStock(closingStock)
+                .receivedStock(BigDecimal.ZERO)
+                .issuedStock(BigDecimal.ZERO)
+                .paltiStock(BigDecimal.ZERO)
+                .productionStock(BigDecimal.ZERO)
+                .unusedStock(BigDecimal.ZERO)
+                .shortageStock(BigDecimal.ZERO)
+                .excessStock(BigDecimal.ZERO)
+                .closingStock(closingStock)
+                .build();
+    }
+
+    private BigDecimal getClosingStockBeforeMonth(
+            Long inventoryId,
+            List<Long> millIds,
+            YearMonth beforeMonth,
+            Map<YearMonth, MonthlyConsumptionReportEntryDTO> recordsByMonth
+    ) {
+        MonthlyConsumptionReportEntryDTO previousMonthEntry = recordsByMonth.get(beforeMonth.minusMonths(1));
+        if (previousMonthEntry != null) {
+            return resolveMonthlyClosingStock(previousMonthEntry);
+        }
+
+        Optional<YearMonth> latestPriorMonth = recordsByMonth.keySet().stream()
+                .filter(month -> month.isBefore(beforeMonth))
+                .max(Comparator.naturalOrder());
+        if (latestPriorMonth.isPresent()) {
+            return resolveMonthlyClosingStock(recordsByMonth.get(latestPriorMonth.get()));
+        }
+
+        return getClosingStockBeforeDate(
+                inventoryId, millIds, beforeMonth.atDay(1).atStartOfDay(), Map.of());
+    }
+
+    private BigDecimal resolveMonthlyClosingStock(MonthlyConsumptionReportEntryDTO entry) {
+        return computeClosingStock(
+                entry.getOpeningStock(),
+                entry.getReceivedStock(),
+                entry.getIssuedStock(),
+                entry.getPaltiStock(),
+                entry.getProductionStock(),
+                entry.getUnusedStock(),
+                entry.getShortageStock(),
+                entry.getExcessStock()
+        );
+    }
+
+    private String formatMonthKey(YearMonth yearMonth) {
+        return yearMonth.getMonth().toString() + "-" + yearMonth.getYear();
     }
 
     /**
@@ -352,13 +847,7 @@ public class InventoryService extends BaseService {
                         for (Long mId : millIds) {
                             InventoryStockReport lastInventoryStock = inventoryStockReportRepo.findLastInventoryStock(inventory.getId(), mId)
                                     .orElse(InventoryStockReport.builder().build());
-                            BigDecimal millClosingStock = Objects.requireNonNullElse(lastInventoryStock.getOpeningStock(), BigDecimal.ZERO)
-                                    .add(Objects.requireNonNullElse(lastInventoryStock.getReceivedStock(), BigDecimal.ZERO))
-                                    .subtract(Objects.requireNonNullElse(lastInventoryStock.getIssuedStock(), BigDecimal.ZERO))
-                                    .subtract(Objects.requireNonNullElse(lastInventoryStock.getPaltiStock(), BigDecimal.ZERO))
-                                    .add(Objects.requireNonNullElse(lastInventoryStock.getUnusedStock(), BigDecimal.ZERO))
-                                    .add(Objects.requireNonNullElse(lastInventoryStock.getExcessStock(), BigDecimal.ZERO));
-                            closingStock = closingStock.add(millClosingStock);
+                            closingStock = closingStock.add(computeClosingStockFromEntity(lastInventoryStock));
                         }
 
                         return new InventoryProductSpec(
@@ -416,13 +905,7 @@ public class InventoryService extends BaseService {
                         InventoryStockReport lastReport = inventoryStockReportRepo
                                 .findLastInventoryStock(inventory.getId(), mId)
                                 .orElse(InventoryStockReport.builder().build());
-                        BigDecimal millClosing = Objects.requireNonNullElse(lastReport.getOpeningStock(), BigDecimal.ZERO)
-                                .add(Objects.requireNonNullElse(lastReport.getReceivedStock(), BigDecimal.ZERO))
-                                .subtract(Objects.requireNonNullElse(lastReport.getIssuedStock(), BigDecimal.ZERO))
-                                .subtract(Objects.requireNonNullElse(lastReport.getPaltiStock(), BigDecimal.ZERO))
-                                .add(Objects.requireNonNullElse(lastReport.getUnusedStock(), BigDecimal.ZERO))
-                                .add(Objects.requireNonNullElse(lastReport.getExcessStock(), BigDecimal.ZERO));
-                        closingStock = closingStock.add(millClosing);
+                        closingStock = closingStock.add(computeClosingStockFromEntity(lastReport));
                     }
                     inventoryDTO.setStockQuantity(closingStock);
                     return inventoryDTO;
