@@ -101,4 +101,5 @@ public class PurchaseOrderInformationDTO extends BaseDTO {
     private BigDecimal balanceQuantityInQuintals;
 
     private UserDTO officer;
+    private List<com.upheadmanagment.millmitra.dto.request_response.challan.DeliveryChallanDTO> challans;
 }
