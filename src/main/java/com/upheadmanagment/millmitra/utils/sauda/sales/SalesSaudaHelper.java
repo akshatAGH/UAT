@@ -505,6 +505,9 @@ public class SalesSaudaHelper {
         if (products == null || products.isEmpty()) {
             return;
         }
+        // Guard against accidental overwrites when a client sends the same item id multiple times.
+        // Without this, the later entry silently overwrites the earlier update.
+        List<Long> seenIds = new ArrayList<>();
         List<EditSaudaProductRequest> creates = new ArrayList<>();
         List<EditSaudaProductRequest> updates = new ArrayList<>();
         for (EditSaudaProductRequest line : products) {
@@ -514,6 +517,11 @@ public class SalesSaudaHelper {
             if (isNewProductLine(line)) {
                 creates.add(line);
             } else {
+                if (seenIds.contains(line.getId())) {
+                    throw new InvalidArgumentException(
+                            massagesUtil.languageProcess("SalesSaudaHelper.sauda.product.duplicateId.message", null));
+                }
+                seenIds.add(line.getId());
                 updates.add(line);
             }
         }
@@ -593,19 +601,9 @@ public class SalesSaudaHelper {
         Optional<DirectSaudaProduct> item = directSaudaProductRepo
                 .findByIdAndPurchaseOrderInformationIdAndDeletedFalse(line.getId(), poi);
 
-        if (item.isEmpty() && line.getProductId() != null) {
-            item = directSaudaProductRepo
-                    .findFirstByPurchaseOrderInformationIdAndProductIdAndDeletedFalse(poi, line.getProductId());
-        }
-
         if (item.isPresent()) {
             applyLineEditsToItem(item.get(), line);
             directSaudaProductRepo.save(item.get());
-            return;
-        }
-
-        if (line.getProductId() != null) {
-            createProductLine(poi, line, millIds);
             return;
         }
 
