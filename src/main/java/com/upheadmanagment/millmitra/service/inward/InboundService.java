@@ -207,6 +207,8 @@ public class InboundService extends BaseService {
         PartialUpdateUtil.updateIfNotNull(requestDTO.deliveryDestination(), inboundDetails::setDeliveryDestination);
         PartialUpdateUtil.updateIfNotNull(requestDTO.form9R(), inboundDetails::setForm9R);
         PartialUpdateUtil.updateIfNotNull(requestDTO.form5R(), inboundDetails::setForm5R);
+        PartialUpdateUtil.updateIfNotNull(requestDTO.form9RDate(), inboundDetails::setForm9RDate);
+        PartialUpdateUtil.updateIfNotNull(requestDTO.form5RDate(), inboundDetails::setForm5RDate);
 
         inboundDetails = inboundDetailsRepo.save(inboundDetails);
 

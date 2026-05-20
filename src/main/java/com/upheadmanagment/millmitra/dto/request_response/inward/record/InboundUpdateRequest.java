@@ -7,6 +7,7 @@
 package com.upheadmanagment.millmitra.dto.request_response.inward.record;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 
 public record InboundUpdateRequest(
         Long id,
@@ -33,6 +34,8 @@ public record InboundUpdateRequest(
         String biltyNo,
         String deliveryDestination,
         String form9R,
-        String form5R
+        String form5R,
+        LocalDateTime form9RDate,
+        LocalDateTime form5RDate
 ) {
 }
