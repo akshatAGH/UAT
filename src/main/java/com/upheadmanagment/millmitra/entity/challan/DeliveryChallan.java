@@ -50,7 +50,7 @@ public class DeliveryChallan extends BaseEntity {
     private BigDecimal globalQuantity;
 
     @Enumerated(EnumType.STRING)
-    @Column(name = "status", length = 20)
+    @Column(name = "status", length = 20, columnDefinition = "varchar(20)")
     private DispatchStatus status;
 
     @Column(name = "notified_to_dispatcher")
