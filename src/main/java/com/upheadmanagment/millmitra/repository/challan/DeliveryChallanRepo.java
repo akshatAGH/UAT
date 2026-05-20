@@ -26,6 +26,8 @@ public interface DeliveryChallanRepo extends JpaRepository<DeliveryChallan, Long
 
     List<DeliveryChallan> findAllBySaudaIdAndChallanDateBetweenAndDeletedFalse(Long saudaId, LocalDateTime from, LocalDateTime to);
 
+    List<DeliveryChallan> findAllBySaudaIdAndDeletedFalse(Long saudaId);
+
     @Query("SELECT COALESCE(SUM(c.totalQuantity), 0) FROM DeliveryChallan c WHERE c.saudaId = :saudaId AND c.deleted = false AND c.status != 'CANCELLED'")
     BigDecimal sumTotalQuantityBySaudaId(@Param("saudaId") Long saudaId);
 

@@ -193,7 +193,7 @@ public class SalesDashboardService {
         Map<Long, DispatchDelivery> dispatchById = dispatchDeliveries.stream()
                 .collect(Collectors.toMap(DispatchDelivery::getId, d -> d, (a, b) -> a));
 
-        List<DeliveryLog> deliveryLogs = deliveryLogRepo.findAllByDispatchDeliveryIdIn(
+        List<DeliveryLog> deliveryLogs = deliveryLogRepo.findAllByDispatchDeliveryIdInAndDeletedFalse(
                 dispatchDeliveries.stream().map(DispatchDelivery::getId).toList()
         );
         if (deliveryLogs.isEmpty()) {
@@ -203,7 +203,7 @@ public class SalesDashboardService {
         Map<Long, DeliveryLog> deliveryLogById = deliveryLogs.stream()
                 .collect(Collectors.toMap(DeliveryLog::getId, d -> d, (a, b) -> a));
 
-        List<DispatchProductsRecord> dispatchProductsRecords = dispatchProductsRecordRepo.findAllByDeliveryLogIdIn(
+        List<DispatchProductsRecord> dispatchProductsRecords = dispatchProductsRecordRepo.findAllByDeliveryLogIdInAndDeletedFalse(
                 deliveryLogs.stream().map(DeliveryLog::getId).toList()
         );
 
