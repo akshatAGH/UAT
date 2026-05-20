@@ -26,7 +26,7 @@ public interface DeliveryChallanRepo extends JpaRepository<DeliveryChallan, Long
 
     List<DeliveryChallan> findAllBySaudaIdAndChallanDateBetweenAndDeletedFalse(Long saudaId, LocalDateTime from, LocalDateTime to);
 
-    @Query("SELECT COALESCE(SUM(c.totalQuantity), 0) FROM DeliveryChallan c WHERE c.saudaId = :saudaId AND c.deleted = false")
+    @Query("SELECT COALESCE(SUM(c.totalQuantity), 0) FROM DeliveryChallan c WHERE c.saudaId = :saudaId AND c.deleted = false AND c.status != 'CANCELLED'")
     BigDecimal sumTotalQuantityBySaudaId(@Param("saudaId") Long saudaId);
 
     @Query("""
@@ -50,6 +50,7 @@ public interface DeliveryChallanRepo extends JpaRepository<DeliveryChallan, Long
     @Query("""
         SELECT c FROM DeliveryChallan c
         WHERE c.deleted = false
+          AND (:excludePushed = false OR c.status != 'DISPATCHED')
           AND (:from IS NULL OR :to IS NULL OR c.createdAt BETWEEN :from AND :to)
 
           AND (:poId IS NULL OR c.saudaId = :poId)
@@ -72,6 +73,7 @@ public interface DeliveryChallanRepo extends JpaRepository<DeliveryChallan, Long
             @Param("from") LocalDateTime from,
             @Param("to") LocalDateTime to,
             @Param("saudaNumber") String saudaNumber,
-            @Param("poId") Long poId
+            @Param("poId") Long poId,
+            @Param("excludePushed") boolean excludePushed
     );
 }
