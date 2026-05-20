@@ -1217,7 +1217,8 @@ public class BaseService {
 
         BigDecimal totalDispatched = dispatchedFromChallans.add(dispatchedFromLegacy);
         response.setDispatchedQuantityInQuintals(totalDispatched);
-        response.setBalanceQuantityInQuintals(totalQuintals.subtract(totalDispatched).max(BigDecimal.ZERO));
+        response.setChallanQuantityInQuintals(dispatchedFromChallans);
+        response.setBalanceQuantityInQuintals(totalQuintals.subtract(dispatchedFromChallans).max(BigDecimal.ZERO));
 
         // 3. Fetch and map associated Delivery Challans
         if (deliveryChallanRepo != null) {
