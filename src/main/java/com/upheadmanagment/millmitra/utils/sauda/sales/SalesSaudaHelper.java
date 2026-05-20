@@ -42,8 +42,10 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.stream.Collectors;
 
 /**
@@ -503,16 +505,28 @@ public class SalesSaudaHelper {
         if (products == null || products.isEmpty()) {
             return;
         }
+        List<EditSaudaProductRequest> creates = new ArrayList<>();
+        List<EditSaudaProductRequest> updates = new ArrayList<>();
         for (EditSaudaProductRequest line : products) {
             if (line == null) {
                 continue;
             }
-            if (line.getId() == null) {
-                createProductLine(poi, line, millIds);
+            if (isNewProductLine(line)) {
+                creates.add(line);
             } else {
-                updateProductLine(poi, line);
+                updates.add(line);
             }
         }
+        for (EditSaudaProductRequest line : creates) {
+            createProductLine(poi, line, millIds);
+        }
+        for (EditSaudaProductRequest line : updates) {
+            updateProductLine(poi, line, millIds);
+        }
+    }
+
+    private boolean isNewProductLine(EditSaudaProductRequest line) {
+        return line.getId() == null || line.getId() <= 0;
     }
 
     private void createProductLine(PurchaseOrderInformation poi, EditSaudaProductRequest line, List<Long> millIds)
@@ -574,13 +588,32 @@ public class SalesSaudaHelper {
         directSaudaProductRepo.save(newItem);
     }
 
-    private void updateProductLine(PurchaseOrderInformation poi, EditSaudaProductRequest line)
-            throws EntityNotFoundException {
-        DirectSaudaProduct item = directSaudaProductRepo
-                .findByIdAndPurchaseOrderInformationIdAndDeletedFalse(line.getId(), poi)
-                .orElseThrow(() -> new EntityNotFoundException(
-                        massagesUtil.languageProcess("SalesSaudaHelper.sauda.product.notFound.message", null)));
+    private void updateProductLine(PurchaseOrderInformation poi, EditSaudaProductRequest line, List<Long> millIds)
+            throws EntityNotFoundException, InvalidArgumentException {
+        Optional<DirectSaudaProduct> item = directSaudaProductRepo
+                .findByIdAndPurchaseOrderInformationIdAndDeletedFalse(line.getId(), poi);
 
+        if (item.isEmpty() && line.getProductId() != null) {
+            item = directSaudaProductRepo
+                    .findFirstByPurchaseOrderInformationIdAndProductIdAndDeletedFalse(poi, line.getProductId());
+        }
+
+        if (item.isPresent()) {
+            applyLineEditsToItem(item.get(), line);
+            directSaudaProductRepo.save(item.get());
+            return;
+        }
+
+        if (line.getProductId() != null) {
+            createProductLine(poi, line, millIds);
+            return;
+        }
+
+        throw new EntityNotFoundException(
+                massagesUtil.languageProcess("SalesSaudaHelper.sauda.product.notFound.message", null));
+    }
+
+    private void applyLineEditsToItem(DirectSaudaProduct item, EditSaudaProductRequest line) {
         if (line.getProductId() != null) {
             item.setProductId(line.getProductId());
         }
@@ -611,7 +644,5 @@ public class SalesSaudaHelper {
         if (line.getAdditionalAmount() != null) {
             item.setAdditionalAmount(line.getAdditionalAmount());
         }
-
-        directSaudaProductRepo.save(item);
     }
 }

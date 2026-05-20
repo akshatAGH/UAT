@@ -134,10 +134,13 @@ public class WhatsAppEventListener extends BaseService {
                 log.info("Skipping WhatsApp message to broker '{}' – demo number detected: {}", broker.getName(), broker.getWhatsappNumber());
                 return;
             }
-            BigDecimal price = event.getBhaavBook().getState().equals(broker.getAssociatedState()) ? event.getBhaavBook().getPrice() : event.getBhaavBook().getPriceBook().get(broker.getAssociatedState());
+            Long brokerState = Objects.requireNonNullElse(broker.getAssociatedState(), event.getBhaavBook().getState());
+            BigDecimal price = event.getBhaavBook().getState().equals(brokerState)
+                    ? event.getBhaavBook().getPrice()
+                    : event.getBhaavBook().getPriceBook().getOrDefault(brokerState, event.getBhaavBook().getPrice());
             smsRecord.setBrokerIds(updateList(smsRecord.getBrokerIds(), broker.getId()));
             String formattedPhone = broker.getWhatsappNumber().length() > 10 && broker.getWhatsappNumber().contains("91") ? broker.getWhatsappNumber() : "91" + broker.getWhatsappNumber();
-            String stateName = stateRepo.findById(broker.getAssociatedState()).orElseGet(() -> State.builder().build()).getStateName();
+            String stateName = stateRepo.findById(brokerState).orElseGet(() -> State.builder().build()).getStateName();
             HttpEntity<WpRequestBody> requestEntity = new HttpEntity<>(new WpRequestBody(
                     formattedPhone,
                     "new",
@@ -159,10 +162,13 @@ public class WhatsAppEventListener extends BaseService {
                 log.info("Skipping WhatsApp message to party '{}' – demo number detected: {}", party.getName(), party.getWhatsappNumber());
                 return;
             }
-            BigDecimal price = event.getBhaavBook().getState().equals(party.getAssociatedState()) ? event.getBhaavBook().getPrice() : event.getBhaavBook().getPriceBook().get(party.getAssociatedState());
+            Long partyState = Objects.requireNonNullElse(party.getAssociatedState(), event.getBhaavBook().getState());
+            BigDecimal price = event.getBhaavBook().getState().equals(partyState)
+                    ? event.getBhaavBook().getPrice()
+                    : event.getBhaavBook().getPriceBook().getOrDefault(partyState, event.getBhaavBook().getPrice());
             smsRecord.setPartiesIds(updateList(smsRecord.getPartiesIds(), party.getId()));
             String formattedPhone = party.getWhatsappNumber().length() > 10 && party.getWhatsappNumber().contains("91") ? party.getWhatsappNumber() : "91" + party.getWhatsappNumber();
-            String stateName = stateRepo.findById(party.getAssociatedState()).orElseGet(() -> State.builder().build()).getStateName();
+            String stateName = stateRepo.findById(partyState).orElseGet(() -> State.builder().build()).getStateName();
             HttpEntity<WpRequestBody> requestEntity = new HttpEntity<>(new WpRequestBody(
                     formattedPhone,
                     "new",
