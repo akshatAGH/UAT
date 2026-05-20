@@ -21,24 +21,36 @@ import java.util.Map;
 @Slf4j
 class MillMitraApplicationTests {
 
-//    @Autowired
-//    private QualityCheckReportRepo qualityCheckReportRepo;
+    @Autowired
+    private com.upheadmanagment.millmitra.repository.setting.MillRepo millRepo;
+    @Autowired
+    private com.upheadmanagment.millmitra.service.dashboard.PurchaseService purchaseService;
+    @Autowired
+    private com.upheadmanagment.millmitra.service.dashboard.SalesDashboardService salesDashboardService;
+
+    @Autowired
+    private org.springframework.jdbc.core.JdbcTemplate jdbcTemplate;
+
+    @Test
+    void testDashboards() {
+        System.out.println("=== TABLE COUNTS ===");
+        String[] tables = {
+            "mill", "sauda_book", "inbound_details", "stock_statement", 
+            "small_packing", "quality-check-report", "shipment", 
+            "dispatch_delivery", "delivery_log", "dispatch_products_record"
+        };
+        for (String table : tables) {
+            try {
+                Integer count = jdbcTemplate.queryForObject("SELECT COUNT(*) FROM `" + table + "`", Integer.class);
+                System.out.println("Table `" + table + "`: count = " + count);
+            } catch (Exception e) {
+                System.out.println("Table `" + table + "`: ERROR " + e.getMessage());
+            }
+        }
+    }
 
     @Test
     void contextLoads() {
-
-//        QualityCheckReport qualityCheckReport = QualityCheckReport.builder()
-//                .qcDynamicFields(
-//                        Map.of(
-//                                "test", new QCDynamicField(
-//                                        "%", BigDecimal.TEN
-//                                )
-//                        )
-//                )
-//                .build();
-//
-//        qualityCheckReportRepo.save(qualityCheckReport);
-
     }
 
 }

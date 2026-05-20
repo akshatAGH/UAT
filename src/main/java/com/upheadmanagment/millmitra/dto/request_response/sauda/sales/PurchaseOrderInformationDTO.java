@@ -98,7 +98,10 @@ public class PurchaseOrderInformationDTO extends BaseDTO {
     @JsonSerialize(using = BigDecimalToDoubleSerializer.class)
     private BigDecimal dispatchedQuantityInQuintals;
     @JsonSerialize(using = BigDecimalToDoubleSerializer.class)
+    private BigDecimal challanQuantityInQuintals;
+    @JsonSerialize(using = BigDecimalToDoubleSerializer.class)
     private BigDecimal balanceQuantityInQuintals;
 
     private UserDTO officer;
+    private List<com.upheadmanagment.millmitra.dto.request_response.challan.DeliveryChallanDTO> challans;
 }

@@ -16,4 +16,5 @@ public interface DeliveryLogRepo extends JpaRepository<DeliveryLog, Long> {
 
     List<DeliveryLog> findAllByDispatchDeliveryIdIn(List<Long> dispatchDeliveryIds);
 
+    List<DeliveryLog> findAllByDispatchDeliveryIdInAndDeletedFalse(List<Long> dispatchDeliveryIds);
 }

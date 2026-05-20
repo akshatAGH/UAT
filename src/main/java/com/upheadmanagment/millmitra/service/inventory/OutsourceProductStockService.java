@@ -123,7 +123,7 @@ public class OutsourceProductStockService extends BaseService {
             return existing.get();
         }
 
-        BigDecimal openingStock = getPreviousClosing(outsourceMainProductId, productBagMappingId);
+        BigDecimal openingStock = getPreviousClosing(outsourceMainProductId, productBagMappingId, dateTime);
         RepackagingSourceStockStatement newStock = RepackagingSourceStockStatement.builder()
                 .outsourceMainProductId(outsourceMainProductId)
                 .productBagMappingId(productBagMappingId)
@@ -137,10 +137,14 @@ public class OutsourceProductStockService extends BaseService {
         return repackagingSourceStockStatementRepo.save(newStock);
     }
 
-    private BigDecimal getPreviousClosing(Long outsourceMainProductId, Long productBagMappingId) {
+    private BigDecimal getPreviousClosing(Long outsourceMainProductId, Long productBagMappingId, LocalDateTime dateTime) {
+        // Find the latest stock statement created ON/BEFORE the start of the requested date
+        LocalDate startDate = Objects.requireNonNullElse(dateTime, LocalDateTime.now()).toLocalDate();
+        LocalDateTime previousCutoff = startDate.atStartOfDay().minusNanos(1);
+
         Optional<RepackagingSourceStockStatement> latest = productBagMappingId != null
-                ? repackagingSourceStockStatementRepo.findFirstByProductBagMappingIdAndDeletedFalseOrderByCreatedAtDesc(productBagMappingId)
-                : repackagingSourceStockStatementRepo.findFirstByOutsourceMainProductIdAndDeletedFalseOrderByCreatedAtDesc(outsourceMainProductId);
+                ? repackagingSourceStockStatementRepo.findFirstByProductBagMappingIdAndDeletedFalseAndCreatedAtLessThanEqualOrderByCreatedAtDesc(productBagMappingId, previousCutoff)
+                : repackagingSourceStockStatementRepo.findFirstByOutsourceMainProductIdAndDeletedFalseAndCreatedAtLessThanEqualOrderByCreatedAtDesc(outsourceMainProductId, previousCutoff);
 
         if (latest.isEmpty()) {
             return BigDecimal.ZERO;

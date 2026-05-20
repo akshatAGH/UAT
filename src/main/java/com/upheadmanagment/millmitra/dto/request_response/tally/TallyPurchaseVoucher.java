@@ -70,4 +70,11 @@ public class TallyPurchaseVoucher {
     private double asPerPartyWeight; //shipment.weight
     private double asPerUsWeight; //inwardWeight.netweight + inwardWeight.extraWeight
     private Double rateDifference;
+
+    private String deliveryDestination;
+    private String biltyNo;
+    private Integer bags;
+    private String form9R;
+    private String form5R;
+    private String narration;
 }

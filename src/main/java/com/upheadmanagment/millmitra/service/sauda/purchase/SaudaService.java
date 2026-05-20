@@ -772,7 +772,7 @@ public class SaudaService extends BaseService {
         LocalDate dateOnly = dateTime.toLocalDate();
 
         return Stream.concat(
-                        bhaavResponseRepo.findAllByApproveStatusAndCreatedAtBetween(ResponseStatus.REQUEST, dateOnly.atStartOfDay(), dateOnly.plusDays(1).atStartOfDay()).stream(),
+                        bhaavResponseRepo.findAllByApproveStatusAndCreatedAtBetweenAndDeletedFalse(ResponseStatus.REQUEST, dateOnly.atStartOfDay(), dateOnly.plusDays(1).atStartOfDay()).stream(),
                         bhaavResponseRepo.findAllByInNegotiationProcessTrueAndCreatedAtBetween(dateOnly.atStartOfDay(), dateOnly.plusDays(1).atStartOfDay()).stream()
                 ).distinct().filter(bhaavResponse -> allowBhaavIds.contains(bhaavResponse.getBhaavBookId()))
                 .map(s -> {
@@ -1788,7 +1788,7 @@ public class SaudaService extends BaseService {
         List<Long> allowBhaavIds = bhaavBookRepo.findAllByMillIdAndCreatedAtBetween(millJson, dateTime.toLocalDate().atStartOfDay(), dateTime.toLocalDate().plusDays(1).atStartOfDay().minusSeconds(1)).stream()
                 .map(BhaavBook::getId)
                 .toList();
-        return bhaavResponseRepo.findAllByApproveStatusAndCreatedAtBetween(status, dateTime.toLocalDate().atStartOfDay(), dateTime.toLocalDate().plusDays(1).atStartOfDay()).stream().filter(f -> allowBhaavIds.contains(f.getBhaavBookId())).map(s -> {
+        return bhaavResponseRepo.findAllByApproveStatusAndCreatedAtBetweenAndDeletedFalse(status, dateTime.toLocalDate().atStartOfDay(), dateTime.toLocalDate().plusDays(1).atStartOfDay()).stream().filter(f -> allowBhaavIds.contains(f.getBhaavBookId())).map(s -> {
             BhaavResponseDTO dto = modelMapper.map(s, BhaavResponseDTO.class);
             dto.setBasePrice(bhaavBookRepo.collectBasePrice(s.getBhaavBookId()));
             dto.setTargetTruck(bhaavBookRepo.collectTargetTruckById(s.getBhaavBookId()));

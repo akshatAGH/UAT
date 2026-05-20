@@ -31,6 +31,9 @@ public interface InwardWeightRepo extends JpaRepository<InwardWeight, Long> {
             JOIN inbound_details ib ON ib.shipment_id = iw.shipment_id
             JOIN sauda_book sb ON sb.id = ib.sauda_id
             WHERE iw.created_at BETWEEN :startDate AND :endDate
+              AND iw.deleted = 'false'
+              AND ib.deleted = 'false'
+              AND sb.deleted = 'false'
               AND ib.sauda_status IN (:status)
               AND JSON_CONTAINS(ib.mill_ids, CAST(:millId AS JSON), '$')
               AND ib.sauda_id IN (:saudaIds)
@@ -50,6 +53,9 @@ public interface InwardWeightRepo extends JpaRepository<InwardWeight, Long> {
             JOIN inbound_details ib ON ib.shipment_id = iw.shipment_id
             JOIN sauda_book sb ON sb.id = ib.sauda_id
             WHERE iw.created_at <= :requestTime
+              AND iw.deleted = 'false'
+              AND ib.deleted = 'false'
+              AND sb.deleted = 'false'
               AND ib.sauda_status IN (:status)
               AND JSON_CONTAINS(ib.mill_ids, CAST(:millId AS JSON), '$')
             GROUP BY sb.state

@@ -627,8 +627,8 @@ public class WheatStockService extends BaseService {
 
                     .received(received)
 
-                    // Total consumed
-                    .consumed(totalConsumed)
+                    // Consumed (manual only, to prevent double deduction in UI)
+                    .consumed(manualConsumed)
 
                     // Separate production consumption
                     .productionConsumed(productionConsumed)

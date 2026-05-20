@@ -203,6 +203,10 @@ public class InboundService extends BaseService {
         PartialUpdateUtil.updateIfNotNull(requestDTO.finalRefraction(), inboundDetails::setFinalRefraction);
         PartialUpdateUtil.updateIfNotNull(requestDTO.rtgsAmount(), inboundDetails::setRtgsAmount);
         PartialUpdateUtil.updateIfNotNull(requestDTO.rateDifference(), inboundDetails::setRateDifference);
+        PartialUpdateUtil.updateIfNotNull(requestDTO.biltyNo(), inboundDetails::setBiltyNo);
+        PartialUpdateUtil.updateIfNotNull(requestDTO.deliveryDestination(), inboundDetails::setDeliveryDestination);
+        PartialUpdateUtil.updateIfNotNull(requestDTO.form9R(), inboundDetails::setForm9R);
+        PartialUpdateUtil.updateIfNotNull(requestDTO.form5R(), inboundDetails::setForm5R);
 
         inboundDetails = inboundDetailsRepo.save(inboundDetails);
 
@@ -917,6 +921,43 @@ public class InboundService extends BaseService {
 
                     // rateDifference from inbound summary
                     voucher.setRateDifference(inbound.getRateDifference() != null ? inbound.getRateDifference().doubleValue() : null);
+
+                    // Map Bilty No, Form 9R, Form 5R, Bags
+                    voucher.setBiltyNo(inbound.getBiltyNo());
+                    voucher.setForm9R(inbound.getForm9R());
+                    voucher.setForm5R(inbound.getForm5R());
+                    voucher.setBags(inbound.getShipment() != null ? inbound.getShipment().getBags() : null);
+
+                    // Dynamic deliveryDestination resolving with fallbacks
+                    String deliveryDestination = inbound.getDeliveryDestination();
+                    if (!StringUtils.hasLength(deliveryDestination)) {
+                        if (inbound.getShipment() != null && inbound.getShipment().getArrivalFrom() != null) {
+                            deliveryDestination = inbound.getShipment().getArrivalFrom();
+                        } else if (inbound.getShipment() != null && inbound.getShipment().getParkingStation() != null) {
+                            deliveryDestination = inbound.getShipment().getParkingStation();
+                        } else if (inbound.getMillIds() != null && !inbound.getMillIds().isEmpty()) {
+                            Mill mill = millRepo.findById(inbound.getMillIds().get(0)).orElse(null);
+                            if (mill != null) {
+                                deliveryDestination = mill.getMillCity() != null ? mill.getMillCity() : mill.getMillName();
+                            }
+                        }
+                    }
+                    voucher.setDeliveryDestination(deliveryDestination);
+
+                    // Standard narration generation
+                    String brkName = voucher.getBrokerName();
+                    double dalali = voucher.getSoudaRetention();
+                    String defaultNarration = String.format("BEING %.2f KG. WHEAT (%d BAGS) PURCHASED @ %.2f/-",
+                            voucher.getQuantity(),
+                            voucher.getBags() != null ? voucher.getBags() : 0,
+                            voucher.getRate());
+                    if (StringUtils.hasLength(brkName)) {
+                        defaultNarration += String.format(" [Broker: %s, Dalali: %.2f]", brkName, dalali);
+                    }
+                    if (StringUtils.hasLength(inbound.getRemark())) {
+                        defaultNarration += " - " + inbound.getRemark();
+                    }
+                    voucher.setNarration(defaultNarration);
 
                     return voucher;
 

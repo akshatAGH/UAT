@@ -339,8 +339,9 @@ public class InventoryActionService extends BaseService {
 
         List<InventoryRequest> inventoryRequests = inventoryRequestRepo.findAllByCreatedAtBetweenAndRequestStatusIn(requestDate, endDate, List.of(
                 InventoryEnums.ApprovalStatus.DRAFT, InventoryEnums.ApprovalStatus.PENDING, InventoryEnums.ApprovalStatus.SH_APPROVED, InventoryEnums.ApprovalStatus.DH_APPROVED,
-                InventoryEnums.ApprovalStatus.SH_REJECTED, InventoryEnums.ApprovalStatus.DH_REJECTED
-        ));
+                InventoryEnums.ApprovalStatus.SH_REJECTED, InventoryEnums.ApprovalStatus.DH_REJECTED, InventoryEnums.ApprovalStatus.DELIVERED, InventoryEnums.ApprovalStatus.FULL_DELIVERED,
+                InventoryEnums.ApprovalStatus.PARTIAL_DELIVERED
+        ), null);
 
         Map<String, List<InventoryRequest>> groupedRequests = inventoryRequests.stream()
                 .collect(Collectors.groupingBy(InventoryRequest::getRequisitionID));
@@ -368,7 +369,7 @@ public class InventoryActionService extends BaseService {
      * @return a list of inventory request response DTOs
      */
     @SneakyThrows
-    public List<InventoryRequestResponseDTO> getAllInventoryReportByDateAccept(LocalDateTime requestDate, LocalDateTime toDate, List<Long> millIds) {
+    public List<InventoryRequestResponseDTO> getAllInventoryReportByDateAccept(LocalDateTime requestDate, LocalDateTime toDate, List<Long> millIds, String search) {
         requestDate = Objects.requireNonNullElse(requestDate, LocalDateTime.now()).toLocalDate().atStartOfDay();
         toDate = Objects.requireNonNullElse(toDate, requestDate.toLocalDate().atTime(23, 59, 59));
         List<InventoryEnums.ApprovalStatus> allStatuses = Arrays.asList(InventoryEnums.ApprovalStatus.values());
@@ -377,9 +378,9 @@ public class InventoryActionService extends BaseService {
             String millJson = objectMapper.writeValueAsString(millIds);
             inventoryRequests = inventoryRequestRepo.findAllByCreatedAtBetweenAndRequestStatusInWithMillIds(requestDate, toDate, millJson, List.of(
                     allStatuses.stream().map(Enum::name).toArray(String[]::new)
-            ));
+            ), search);
         } else {
-            inventoryRequests = inventoryRequestRepo.findAllByCreatedAtBetweenAndRequestStatusIn(requestDate, toDate, allStatuses);
+            inventoryRequests = inventoryRequestRepo.findAllByCreatedAtBetweenAndRequestStatusIn(requestDate, toDate, allStatuses, search);
         }
 
         Map<String, List<InventoryRequest>> groupedRequests = inventoryRequests.stream()
@@ -440,7 +441,7 @@ public class InventoryActionService extends BaseService {
 
         List<InventoryRequest> inventoryRequests = inventoryRequestRepo.findAllByCreatedAtBetweenAndRequestStatusIn(requestDate, endDate, List.of(
                 InventoryEnums.ApprovalStatus.DH_APPROVED, InventoryEnums.ApprovalStatus.DELIVERED, InventoryEnums.ApprovalStatus.FULL_DELIVERED, InventoryEnums.ApprovalStatus.PARTIAL_DELIVERED
-        ));
+        ), null);
 
         Map<String, List<InventoryRequest>> groupedRequests = inventoryRequests.stream()
                 .collect(Collectors.groupingBy(InventoryRequest::getRequisitionID));
@@ -474,8 +475,9 @@ public class InventoryActionService extends BaseService {
 
         List<InventoryRequest> inventoryRequests = inventoryRequestRepo.findAllByCreatedAtBetweenAndRequestStatusIn(requestDate, endDate, List.of(
                 InventoryEnums.ApprovalStatus.PENDING, InventoryEnums.ApprovalStatus.SH_APPROVED, InventoryEnums.ApprovalStatus.DH_APPROVED,
-                InventoryEnums.ApprovalStatus.SH_REJECTED, InventoryEnums.ApprovalStatus.DH_REJECTED
-        ));
+                InventoryEnums.ApprovalStatus.SH_REJECTED, InventoryEnums.ApprovalStatus.DH_REJECTED, InventoryEnums.ApprovalStatus.DELIVERED,
+                InventoryEnums.ApprovalStatus.FULL_DELIVERED, InventoryEnums.ApprovalStatus.PARTIAL_DELIVERED
+        ), null);
 
 
 //        log.info("inventoryRequests: {}", inventoryRequests);
@@ -508,7 +510,7 @@ public class InventoryActionService extends BaseService {
         requestDate = Objects.requireNonNullElse(requestDate, LocalDateTime.now()).withHour(0).withMinute(0).withSecond(0);
         LocalDateTime endDate = requestDate.plusDays(1);
 
-        List<InventoryRequest> inventoryRequests = inventoryRequestRepo.findAllByCreatedAtBetweenAndRequestStatusIn(requestDate, endDate, List.of(InventoryEnums.ApprovalStatus.SH_APPROVED, InventoryEnums.ApprovalStatus.SH_REJECTED, InventoryEnums.ApprovalStatus.DH_REJECTED));
+        List<InventoryRequest> inventoryRequests = inventoryRequestRepo.findAllByCreatedAtBetweenAndRequestStatusIn(requestDate, endDate, List.of(InventoryEnums.ApprovalStatus.SH_APPROVED, InventoryEnums.ApprovalStatus.SH_REJECTED, InventoryEnums.ApprovalStatus.DH_REJECTED), null);
 
         Map<String, List<InventoryRequest>> groupedRequests = inventoryRequests.stream()
                 .collect(Collectors.groupingBy(InventoryRequest::getRequisitionID));

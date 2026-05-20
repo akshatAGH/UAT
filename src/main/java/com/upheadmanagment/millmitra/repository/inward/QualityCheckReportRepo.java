@@ -35,7 +35,9 @@ public interface QualityCheckReportRepo extends JpaRepository<QualityCheckReport
                 shipment s ON s.id = qcr.shipment_id
             WHERE
                 qcr.created_at BETWEEN :startDate AND :endDate
-                AND qcr.deleted = false
+                AND qcr.deleted = 'false'
+                AND sb.deleted = 'false'
+                AND s.deleted = 'false'
                 AND JSON_CONTAINS(s.associated_mill_ids, CAST(:millIds AS JSON), '$')
             """, nativeQuery = true)
     List<Object[]> findAllByCreatedAtBetweenNative(
