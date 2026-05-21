@@ -450,8 +450,11 @@ public class GatePassService {
     }
 
     private LocalDateTime resolveExitDateTime(GatePass gatePass) {
-        if (!StringUtils.hasLength(gatePass.getTruckNumber())) {
+        if (Objects.nonNull(gatePass.getExitDateTime())) {
             return gatePass.getExitDateTime();
+        }
+        if (!StringUtils.hasLength(gatePass.getTruckNumber())) {
+            return null;
         }
         LocalDateTime from = Objects.requireNonNullElse(
                 Objects.requireNonNullElse(gatePass.getInTime(), gatePass.getArrivalDate()),
@@ -464,7 +467,7 @@ public class GatePassService {
                         BigDecimal.ZERO
                 )
                 .map(WeightSync::getTimestamp)
-                .orElse(gatePass.getExitDateTime());
+                .orElse(null);
     }
 
     private boolean isAdmin() {
