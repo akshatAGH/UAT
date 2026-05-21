@@ -468,6 +468,14 @@ public class InboundService extends BaseService {
                                     voucher.getQuantity() * 0.01
                     );
 
+                    voucher.setBrokerName(inbound.getBroker() != null ? inbound.getBroker().getName() : null);
+                    voucher.setBags(inbound.getUnloadingReport() != null && inbound.getUnloadingReport().getTotalBags() != null ? inbound.getUnloadingReport().getTotalBags().intValue() : null);
+                    voucher.setBiltyNo(inbound.getBiltyNo());
+                    voucher.setDeliveryDestination(inbound.getDeliveryDestination());
+                    voucher.setForm9R(inbound.getForm9R());
+                    voucher.setForm5R(inbound.getForm5R());
+                    voucher.setNarration(inbound.getRemark());
+
                     // TDS amount: 1% of (quantity × rate) when tdsApplicable is true
                     if (inbound.isTdsApplicable()) {
                         double purchaseValue = voucher.getQuantity() * voucher.getRate();
