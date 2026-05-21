@@ -33,6 +33,7 @@ import org.springframework.util.StringUtils;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.Comparator;
@@ -174,18 +175,21 @@ public class GatePassService {
      *
      * @return List of GatePassDTO containing all gate pass details.
      */
-    public List<GatePassDTO> getAllGatePasses(LocalDateTime requestDate) {
+    public List<GatePassDTO> getAllGatePasses(LocalDate requestDate) {
+        if (requestDate == null) {
+            requestDate = LocalDate.now();
+        }
         List<GatePass> gatePasses;
         if (isAdmin()) {
             gatePasses = gatePassRepo.findAllByCreatedAtBetweenAndDeletedFalse(
-                    requestDate.toLocalDate().atStartOfDay(),
-                    requestDate.toLocalDate().atTime(LocalTime.MAX)
+                    requestDate.atStartOfDay(),
+                    requestDate.atTime(LocalTime.MAX)
             );
         } else {
             List<Long> allowMillIds = getMills();
             gatePasses = gatePassRepo.findAllByCreatedAtBetweenAndDeletedFalse(
-                            requestDate.toLocalDate().atStartOfDay(),
-                            requestDate.toLocalDate().atTime(LocalTime.MAX)
+                            requestDate.atStartOfDay(),
+                            requestDate.atTime(LocalTime.MAX)
                     ).stream()
                     .filter(gp -> Objects.nonNull(gp.getAssociatedMillIds())
                             && gp.getAssociatedMillIds().stream().anyMatch(allowMillIds::contains))
@@ -203,9 +207,12 @@ public class GatePassService {
      * @param size The number of records per page.
      * @return ContainWithPageInformation containing the list of gate passes and pagination details.
      */
-    public ContainWithPageInformation getAllGatePassesPaginated(int page, int size, LocalDateTime requestDate) {
-        LocalDateTime start = requestDate.toLocalDate().atStartOfDay();
-        LocalDateTime end = requestDate.toLocalDate().atTime(LocalTime.MAX);
+    public ContainWithPageInformation getAllGatePassesPaginated(int page, int size, LocalDate requestDate) {
+        if (requestDate == null) {
+            requestDate = LocalDate.now();
+        }
+        LocalDateTime start = requestDate.atStartOfDay();
+        LocalDateTime end = requestDate.atTime(LocalTime.MAX);
         if (isAdmin()) {
             Pageable pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "arrivalDate"));
             Page<GatePass> gatePassPage = gatePassRepo.findAllByCreatedAtBetweenAndDeletedFalse(start, end, pageable);
