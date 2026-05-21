@@ -61,7 +61,4 @@ public class DeliveryChallan extends BaseEntity {
 
     @Column(name = "remarks", columnDefinition = "TEXT")
     private String remarks;
-
-    @Column(name = "loading_schedule_id")
-    private Long loadingScheduleId;
 }
