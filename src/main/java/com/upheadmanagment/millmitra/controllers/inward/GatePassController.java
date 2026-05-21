@@ -24,6 +24,10 @@ import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
+import java.time.ZonedDateTime;
+import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
 
 @Slf4j
 @RestController
@@ -108,19 +112,66 @@ public class GatePassController {
      */
     @GetMapping("/get") // TODO : ADMIN USE
     public ResponseEntity<Object> getAllGatePasses(
-            @RequestParam(name = "request-date", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate requestDate,
+            @RequestParam(name = "request-date", required = false) String requestDate,
             @RequestParam(name = "page", defaultValue = "0", required = false) int page,
             @RequestParam(name = "size", defaultValue = "0", required = false) int size) {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
 
+        LocalDate parsedRequestDate = parseRequestDateParam(requestDate);
         if (size == 0) {
-            response.setData(gatePassService.getAllGatePasses(requestDate));
+            response.setData(gatePassService.getAllGatePasses(parsedRequestDate));
         } else {
-            response.setData(gatePassService.getAllGatePassesPaginated(page, size, requestDate));
+            response.setData(gatePassService.getAllGatePassesPaginated(page, size, parsedRequestDate));
         }
         return ResponseEntity.ok(response);
+    }
+
+    /**
+     * Accepts either a plain date (yyyy-MM-dd) or a date-time string (e.g. yyyy-MM-dd'T'HH:mm:ss.SSS)
+     * and normalizes it to a LocalDate for legacy clients.
+     */
+    private static LocalDate parseRequestDateParam(String requestDate) {
+        if (requestDate == null || requestDate.isBlank()) {
+            return null;
+        }
+
+        String value = requestDate.trim();
+
+        try {
+            return LocalDate.parse(value, DateTimeFormatter.ISO_LOCAL_DATE);
+        } catch (DateTimeParseException ignored) {
+            // try other formats below
+        }
+
+        // Common formats seen from clients (without timezone)
+        try {
+            return LocalDateTime.parse(value, DateTimeFormatter.ISO_LOCAL_DATE_TIME).toLocalDate();
+        } catch (DateTimeParseException ignored) {
+            // try other formats below
+        }
+
+        try {
+            return LocalDateTime.parse(value, DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss.SSS")).toLocalDate();
+        } catch (DateTimeParseException ignored) {
+            // try other formats below
+        }
+
+        // If timezone/offset is present, parse it and drop time.
+        try {
+            return OffsetDateTime.parse(value, DateTimeFormatter.ISO_OFFSET_DATE_TIME).toLocalDate();
+        } catch (DateTimeParseException ignored) {
+            // try other formats below
+        }
+
+        try {
+            return ZonedDateTime.parse(value, DateTimeFormatter.ISO_ZONED_DATE_TIME).toLocalDate();
+        } catch (DateTimeParseException ignored) {
+            // fall through
+        }
+
+        throw new IllegalArgumentException("Invalid request-date: " + value);
     }
 
     /**
