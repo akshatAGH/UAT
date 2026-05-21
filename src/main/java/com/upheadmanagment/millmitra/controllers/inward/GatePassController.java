@@ -22,6 +22,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 @Slf4j
@@ -107,7 +108,7 @@ public class GatePassController {
      */
     @GetMapping("/get") // TODO : ADMIN USE
     public ResponseEntity<Object> getAllGatePasses(
-            @RequestParam(name = "request-date", defaultValue = "0", required = false) LocalDateTime requestDate,
+            @RequestParam(name = "request-date", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate requestDate,
             @RequestParam(name = "page", defaultValue = "0", required = false) int page,
             @RequestParam(name = "size", defaultValue = "0", required = false) int size) {
         GlobalResponse<Object> response = new GlobalResponse<>();
