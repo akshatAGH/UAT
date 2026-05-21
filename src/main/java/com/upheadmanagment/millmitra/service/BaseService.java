@@ -1096,14 +1096,16 @@ public class BaseService {
         BigDecimal totalQuintals = BigDecimal.ZERO; // Initialize totalQuintals
         ProductSaudaResponse productSaudaResponse = productSaudaResponseRepo.findById(purchaseOrderInformation.getProductSaudaResponseId()).orElse(ProductSaudaResponse.builder().build());
         PurchaseOrderInformationDTO response = modelMapper.map(purchaseOrderInformation, PurchaseOrderInformationDTO.class);
+        response.setGST(purchaseOrderInformation.getGST()); // Explicitly set GST
         // If the total amount isn't present then calculate total amount
-        if (purchaseOrderInformation.getTotalAmount() == null)
+        if (purchaseOrderInformation.getTotalAmount() == null) {
             if (purchaseOrderInformation.getBillingAmount() == null) {
                 response.setTotalAmount(BigDecimal.ZERO);
             } else {
                 BigDecimal price = getTotalPrice(purchaseOrderInformation, response);
                 response.setTotalAmount(price);
             }
+        }
 
         if (purchaseOrderInformation.getBrokerId() != null) {
             response.setBroker(brokerRepo.findById(purchaseOrderInformation.getBrokerId()).map(this::mapFromBrokerEntityForSales).orElse(null));
@@ -1126,6 +1128,11 @@ public class BaseService {
             }
             if (directSaudaProduct.getProductQuantityPerBag() != null) {
                 product.getProduct().setQuantityPerBag(directSaudaProduct.getProductQuantityPerBag());
+            }
+            if ("BAG".equalsIgnoreCase(directSaudaProduct.getType())) {
+                product.getProduct().setQuantity(directSaudaProduct.getProductQuantityPerBag());
+            } else {
+                product.getProduct().setQuantity(directSaudaProduct.getProductQuantityPerQuintal());
             }
             product.getProduct().setFreightAmount(directSaudaProduct.getFreightAmount());
             product.getProduct().setAdditionalAmount(directSaudaProduct.getAdditionalAmount());
@@ -1166,6 +1173,7 @@ public class BaseService {
         response.setProduct(products);
         response.setSaudaTerm(getProductSaudaTerm(purchaseOrderInformation.getProductSaudaResponseId()));
         response.setTotalQuantityInQuintals(totalQuintals); // Set the calculated total quintals
+        response.setTotalQuantity(totalQuintals);
 
         // 1. Calculate dispatched quantities from Delivery Challans
         BigDecimal dispatchedFromChallans = BigDecimal.ZERO;

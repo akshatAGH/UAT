@@ -796,8 +796,14 @@ public class PurchaseService {
     }
 
     private LocalDateTime resolveExitDateTime(GatePassRepo.GatePassTruckInfo gatePass) {
-        if (gatePass == null || gatePass.getTruckNumber() == null || gatePass.getTruckNumber().isBlank()) {
-            return gatePass == null ? null : gatePass.getExitDateTime();
+        if (gatePass == null) {
+            return null;
+        }
+        if (gatePass.getExitDateTime() != null) {
+            return gatePass.getExitDateTime();
+        }
+        if (gatePass.getTruckNumber() == null || gatePass.getTruckNumber().isBlank()) {
+            return null;
         }
         LocalDateTime from = Objects.requireNonNullElse(
                 Objects.requireNonNullElse(gatePass.getInTime(), gatePass.getArrivalDate()),
@@ -810,7 +816,7 @@ public class PurchaseService {
                         BigDecimal.ZERO
                 )
                 .map(WeightSync::getTimestamp)
-                .orElse(gatePass.getExitDateTime());
+                .orElse(null);
     }
 
     /**
