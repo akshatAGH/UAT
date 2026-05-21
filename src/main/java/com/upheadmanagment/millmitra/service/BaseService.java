@@ -1240,7 +1240,6 @@ public class BaseService {
                                     .notifiedToDispatcher(challan.getNotifiedToDispatcher())
                                     .dispatcherNotifiedAt(challan.getDispatcherNotifiedAt())
                                     .remarks(challan.getRemarks())
-                                    .loadingScheduleId(challan.getLoadingScheduleId())
                                     .build();
                             return cDto;
                         })

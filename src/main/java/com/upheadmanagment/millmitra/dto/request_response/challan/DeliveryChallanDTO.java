@@ -51,5 +51,4 @@ public class DeliveryChallanDTO {
     private BigDecimal totalDeliveredQuantity;
     @JsonSerialize(using = BigDecimalToDoubleSerializer.class)
     private BigDecimal challanBalanceQuantity;
-    private Long loadingScheduleId;
 }

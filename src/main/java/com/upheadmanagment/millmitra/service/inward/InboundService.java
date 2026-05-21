@@ -207,6 +207,8 @@ public class InboundService extends BaseService {
         PartialUpdateUtil.updateIfNotNull(requestDTO.deliveryDestination(), inboundDetails::setDeliveryDestination);
         PartialUpdateUtil.updateIfNotNull(requestDTO.form9R(), inboundDetails::setForm9R);
         PartialUpdateUtil.updateIfNotNull(requestDTO.form5R(), inboundDetails::setForm5R);
+        PartialUpdateUtil.updateIfNotNull(requestDTO.form9RDate(), inboundDetails::setForm9RDate);
+        PartialUpdateUtil.updateIfNotNull(requestDTO.form5RDate(), inboundDetails::setForm5RDate);
 
         inboundDetails = inboundDetailsRepo.save(inboundDetails);
 
@@ -467,6 +469,14 @@ public class InboundService extends BaseService {
                             inbound.getLess() != null ? inbound.getLess().doubleValue() :
                                     voucher.getQuantity() * 0.01
                     );
+
+                    voucher.setBrokerName(inbound.getBroker() != null ? inbound.getBroker().getName() : null);
+                    voucher.setBags(inbound.getUnloadingReport() != null && inbound.getUnloadingReport().getTotalBags() != null ? inbound.getUnloadingReport().getTotalBags().intValue() : null);
+                    voucher.setBiltyNo(inbound.getBiltyNo());
+                    voucher.setDeliveryDestination(inbound.getDeliveryDestination());
+                    voucher.setForm9R(inbound.getForm9R());
+                    voucher.setForm5R(inbound.getForm5R());
+                    voucher.setNarration(inbound.getRemark());
 
                     // TDS amount: 1% of (quantity × rate) when tdsApplicable is true
                     if (inbound.isTdsApplicable()) {
