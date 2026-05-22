@@ -87,7 +87,9 @@ public class DeliveryChallanService extends BaseService {
             // For Direct Sauda, sum the quantity of all associated products
             saudaTotalQty = directSaudaProductRepo.findAllByPurchaseOrderInformationIdIdAndDeletedFalse(dto.getSaudaId())
                     .stream()
-                    .map(p -> "BAG".equalsIgnoreCase(p.getType()) ? p.getProductQuantityPerQuintal() : p.getProductQuantityPerQuintal()) // Defaulting to quintals
+                    .map(p -> "BAG".equalsIgnoreCase(p.getType())
+                            ? p.getProductQuantityPerBag()
+                            : p.getProductQuantityPerQuintal())
                     .filter(Objects::nonNull)
                     .reduce(BigDecimal.ZERO, BigDecimal::add);
         }
@@ -1050,16 +1052,42 @@ public class DeliveryChallanService extends BaseService {
 
     private ChallanTotals recalculateChallanTotals(DeliveryChallan challan) {
         List<ChallanItem> items = challanItemRepo.findByDeliveryChallanIdAndDeletedFalse(challan.getId());
-        BigDecimal totalQuintal = BigDecimal.ZERO;
+        BigDecimal totalBags = BigDecimal.ZERO;
         BigDecimal totalAmount = BigDecimal.ZERO;
         for (ChallanItem item : items) {
-            totalQuintal = totalQuintal.add(Objects.requireNonNullElse(item.getQuantityToDispatch(), BigDecimal.ZERO));
+            totalBags = totalBags.add(resolveChallanItemQuantityInBags(item));
             totalAmount = totalAmount.add(calculateChallanItemLineAmount(item));
         }
-        challan.setTotalQuantity(totalQuintal);
+        challan.setTotalQuantity(totalBags);
         challan.setTotalAmount(totalAmount);
         deliveryChallanRepo.save(challan);
-        return new ChallanTotals(totalQuintal, totalAmount);
+        return new ChallanTotals(totalBags, totalAmount);
+    }
+
+    /**
+     * Resolves dispatch quantity in bags for challan totals and sauda balance checks.
+     * Uses {@code quantityToDispatchInBags} when present; otherwise derives bags from quintal.
+     */
+    private BigDecimal resolveChallanItemQuantityInBags(ChallanItem item) {
+        if (item.getQuantityToDispatchInBags() != null) {
+            return item.getQuantityToDispatchInBags();
+        }
+        BigDecimal inQuintal = item.getQuantityToDispatch();
+        if (inQuintal == null || item.getSaudaItemId() == null) {
+            return BigDecimal.ZERO;
+        }
+        return directSaudaProductRepo.findById(item.getSaudaItemId())
+                .flatMap(dsp -> productBagMappingRepo.findById(dsp.getProductId()))
+                .map(mapping -> {
+                    Double bagWeight = mapping.getBagWeight();
+                    if (bagWeight == null || bagWeight <= 0) {
+                        return inQuintal;
+                    }
+                    BigDecimal bw = BigDecimal.valueOf(bagWeight);
+                    BigDecimal npu = mapping.getNoPerUnit() != null ? mapping.getNoPerUnit() : BigDecimal.ONE;
+                    return salesSaudaHelper.getBagValueFromQuintal(inQuintal, bw, npu);
+                })
+                .orElse(inQuintal);
     }
 
     private record ChallanTotals(BigDecimal totalQuantity, BigDecimal totalAmount) {}
