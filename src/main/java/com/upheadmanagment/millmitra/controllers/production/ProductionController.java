@@ -330,7 +330,8 @@ public class ProductionController {
      * productionConsumed = total from production tables in range;
      * closing = opening + received − consumed − productionConsumed + adjustment.
      * productStocks = one merged entry per product per day (gaps carry forward closing).
-     * hessianBag / hdpeBag = daily bag stock lists with carry-forward closing.
+     * hessianBag / hdpeBag = daily bag stock lists with carry-forward closing
+     * (hessian receive = shipment packets − plastic bags from unloading reports).
      * reprocessing = all records within the range.
      *
      * @param fromDate start date (inclusive, yyyy-MM-dd); defaults to today when omitted

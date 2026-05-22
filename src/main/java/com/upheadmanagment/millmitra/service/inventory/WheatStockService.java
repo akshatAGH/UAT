@@ -15,6 +15,7 @@ import com.upheadmanagment.millmitra.entity.inventory.MonthlyWheatMoisture;
 import com.upheadmanagment.millmitra.entity.inventory.StockStatement;
 import com.upheadmanagment.millmitra.entity.inventory.WheatProductionConsumption;
 import com.upheadmanagment.millmitra.entity.inventory.WheatStockEntity;
+import com.upheadmanagment.millmitra.entity.inward.Shipment;
 import com.upheadmanagment.millmitra.entity.inward.UnloadingReport;
 import com.upheadmanagment.millmitra.entity.production.Reprocessing;
 import com.upheadmanagment.millmitra.repository.inventory.MonthlyWheatMoistureRepo;
@@ -40,6 +41,7 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.time.format.TextStyle;
 import java.util.*;
 import java.util.concurrent.atomic.AtomicReference;
@@ -447,11 +449,11 @@ public class WheatStockService extends BaseService {
             unloadingReports = unloadingReportRepo.findAllByCreatedAtBetweenAndDeletedFalseAndAssociatedMillIdsIn(
                     requestDate, requestDate.withHour(23).withMinute(59).withSecond(59), millJson);
         }
-        Long juteBag = collectAllJuteBag(unloadingReports);
+        Long hessianBag = collectAllHessianBag(unloadingReports);
         Long plasticBag = collectAllPlasticBag(unloadingReports);
         return WheatStockSummeryDTO.builder().wheatStock(getWheatStock(requestDate, millIds))
                 .productStocks(getStockStatement(requestDate, millIds))
-                .reprocessing(getReprocessing(requestDate, millIds)).hessianBag(juteBag).hdpeBag(plasticBag).build();
+                .reprocessing(getReprocessing(requestDate, millIds)).hessianBag(hessianBag).hdpeBag(plasticBag).build();
     }
 
     /**
@@ -471,7 +473,8 @@ public class WheatStockService extends BaseService {
      * <li><b>reprocessing</b> – all reprocessing records created within the
      * range.</li>
      * <li><b>hessianBag / hdpeBag</b> – daily bag stock lists with carry-forward
-     * closing.</li>
+     * closing. Hessian receive = shipment packets ({@link Shipment#getBags()}) minus
+     * plastic bags ({@link UnloadingReport#getPlasticBags()}); HDPE receive = plastic bags only.</li>
      * </ul>
      *
      * @param fromDate start date (inclusive); defaults to today when null
@@ -486,7 +489,7 @@ public class WheatStockService extends BaseService {
             toDate = fromDate;
 
         LocalDateTime rangeStart = fromDate.atStartOfDay();
-        LocalDateTime rangeEnd = toDate.atTime(23, 59, 59);
+        LocalDateTime rangeEnd = toDate.atTime(LocalTime.MAX);
 
         // Build per-day wheat stock entries
         // Running opening starts as the true closing just before fromDate
@@ -496,7 +499,7 @@ public class WheatStockService extends BaseService {
         LocalDate cursor = fromDate;
         while (!cursor.isAfter(toDate)) {
             LocalDateTime dayStart = cursor.atStartOfDay();
-            LocalDateTime dayEnd = cursor.atTime(23, 59, 59);
+            LocalDateTime dayEnd = cursor.atTime(LocalTime.MAX);
 
             List<WheatStockEntity> dayEntries = wheatStockRepo.findAllByCreatedAtBetweenAndDeletedFalse(dayStart,
                     dayEnd);
@@ -574,7 +577,7 @@ public class WheatStockService extends BaseService {
         }
 
         LocalDateTime rangeStart = fromDate.atStartOfDay();
-        LocalDateTime rangeEnd = toDate.atTime(23, 59, 59);
+        LocalDateTime rangeEnd = toDate.atTime(LocalTime.MAX);
 
         BigDecimal runningOpening = computeClosingBeforeDate(rangeStart);
 
@@ -585,7 +588,7 @@ public class WheatStockService extends BaseService {
         while (!cursor.isAfter(toDate)) {
 
             LocalDateTime dayStart = cursor.atStartOfDay();
-            LocalDateTime dayEnd = cursor.atTime(23, 59, 59);
+            LocalDateTime dayEnd = cursor.atTime(LocalTime.MAX);
 
             List<WheatStockEntity> dayEntries = wheatStockRepo.findAllByCreatedAtBetweenAndDeletedFalse(dayStart,
                     dayEnd);
@@ -661,7 +664,7 @@ public class WheatStockService extends BaseService {
                 .reprocessing(reprocessingRepo.findAllByCreatedAtBetweenAndDeletedFalse(rangeStart, rangeEnd).stream()
                         .map(this::mapFromEntity).toList())
 
-                .hessianBag(collectAllJuteBag(unloadingReports))
+                .hessianBag(collectAllHessianBag(unloadingReports))
 
                 .hdpeBag(collectAllPlasticBag(unloadingReports))
 
@@ -789,8 +792,15 @@ public class WheatStockService extends BaseService {
     private List<ProductStockRangeDTO> getStockStatementByDateRange(LocalDate fromDate, LocalDate toDate) {
         LocalDate safeFromDate = Objects.requireNonNullElse(fromDate, LocalDate.now());
         LocalDate safeToDate = Objects.requireNonNullElse(toDate, safeFromDate);
-        LocalDateTime fetchStart = safeFromDate.minusDays(1).atStartOfDay();
-        LocalDateTime rangeEnd = safeToDate.atTime(23, 59, 59);
+        // Look back to the day before fromDate, but never less than 7 days so single-day
+        // queries see the same prior statements as a multi-day range starting earlier.
+        LocalDate fetchFromDate = safeFromDate.minusDays(1);
+        LocalDate minLookBack = safeToDate.minusDays(7);
+        if (minLookBack.isBefore(fetchFromDate)) {
+            fetchFromDate = minLookBack;
+        }
+        LocalDateTime fetchStart = fetchFromDate.atStartOfDay();
+        LocalDateTime rangeEnd = safeToDate.atTime(LocalTime.MAX);
 
         Map<Long, ProductBagMappingDTO> productById = productBagMappingRepo.findAllByDeletedFalse().stream()
                 .map(super::mapFromProductBagMapping)
@@ -873,6 +883,12 @@ public class WheatStockService extends BaseService {
 
         for (LocalDate current = fromDate; !current.isAfter(toDate); current = current.plusDays(1)) {
             StockStatementDTO entry = recordsByDate.get(current);
+            if (entry == null || isCarryForwardOnly(entry)) {
+                StockStatementDTO loaded = loadMergedStockForDay(productBagMappingId, current, product);
+                if (loaded != null) {
+                    entry = loaded;
+                }
+            }
             if (entry != null) {
                 result.add(entry);
                 previousClosing = entry.getClosing();
@@ -881,6 +897,43 @@ public class WheatStockService extends BaseService {
             }
         }
         return result;
+    }
+
+    /**
+     * Loads and merges all {@link StockStatement} rows for a product on a calendar day.
+     * Used when the in-memory range map missed same-day movements (e.g. single-day queries).
+     */
+    private StockStatementDTO loadMergedStockForDay(
+            Long productBagMappingId,
+            LocalDate date,
+            ProductBagMappingDTO product
+    ) {
+        List<StockStatement> dayStatements = stockStatementRepo
+                .findAllByProductBagMappingIdAndCreatedAtBetweenAndDeletedFalse(
+                        productBagMappingId,
+                        date.atStartOfDay(),
+                        date.atTime(LocalTime.MAX));
+        if (dayStatements.isEmpty()) {
+            return null;
+        }
+        return mergeStockStatementsForDay(dayStatements, product);
+    }
+
+    private boolean isCarryForwardOnly(StockStatementDTO entry) {
+        if (entry.getOpening() == null || entry.getClosing() == null) {
+            return false;
+        }
+        if (entry.getOpening().compareTo(entry.getClosing()) != 0) {
+            return false;
+        }
+        return isZeroOrNull(entry.getProduction())
+                && isZeroOrNull(entry.getRepackagingIn())
+                && isZeroOrNull(entry.getDispatch())
+                && isZeroOrNull(entry.getAdjustment());
+    }
+
+    private boolean isZeroOrNull(BigDecimal value) {
+        return value == null || value.compareTo(BigDecimal.ZERO) == 0;
     }
 
     private StockStatementDTO buildCarriedForwardStockStatement(
@@ -895,6 +948,10 @@ public class WheatStockService extends BaseService {
         dto.setProductName(product.getProductSKU());
         dto.setProductSKU(product.getProductSKU());
         dto.setOpening(closingStock);
+        dto.setProduction(BigDecimal.ZERO);
+        dto.setRepackagingIn(BigDecimal.ZERO);
+        dto.setDispatch(BigDecimal.ZERO);
+        dto.setAdjustment(BigDecimal.ZERO);
         dto.setClosing(closingStock);
         return dto;
     }
@@ -947,6 +1004,7 @@ public class WheatStockService extends BaseService {
 
     /**
      * Builds per-day bag totals from unloading reports with carry-forward closing stock.
+     * Hessian: shipment packets minus plastic bags per report; HDPE: plastic bags only.
      */
     private List<BagStockRangeDayDTO> buildBagStockByDateRange(
             List<UnloadingReport> unloadingReports,
@@ -954,15 +1012,21 @@ public class WheatStockService extends BaseService {
             LocalDate toDate,
             boolean hessian
     ) {
+        Map<Long, Shipment> shipmentsById = loadShipmentsForReports(unloadingReports);
+
         Map<LocalDate, Long> receiveByDate = unloadingReports.stream()
                 .collect(Collectors.groupingBy(
                         report -> report.getCreatedAt().toLocalDate(),
-                        Collectors.summingLong(report -> hessian ? sumJuteBags(report) : sumPlasticBags(report))
+                        Collectors.summingLong(report -> hessian
+                                ? sumHessianBags(report, shipmentsById)
+                                : sumPlasticBags(report))
                 ));
 
         long previousClosing = unloadingReports.stream()
                 .filter(report -> report.getCreatedAt().toLocalDate().isBefore(fromDate))
-                .mapToLong(report -> hessian ? sumJuteBags(report) : sumPlasticBags(report))
+                .mapToLong(report -> hessian
+                        ? sumHessianBags(report, shipmentsById)
+                        : sumPlasticBags(report))
                 .sum();
 
         List<BagStockRangeDayDTO> result = new ArrayList<>();
@@ -981,10 +1045,35 @@ public class WheatStockService extends BaseService {
         return result;
     }
 
-    private long sumJuteBags(UnloadingReport report) {
-        return (report.getJuteQuality1() == null ? 0L : report.getJuteQuality1())
-                + (report.getJuteQuality2() == null ? 0L : report.getJuteQuality2())
-                + (report.getJuteQuality3() == null ? 0L : report.getJuteQuality3());
+    private Map<Long, Shipment> loadShipmentsForReports(List<UnloadingReport> unloadingReports) {
+        Set<Long> shipmentIds = unloadingReports.stream()
+                .map(UnloadingReport::getShipmentId)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
+        if (shipmentIds.isEmpty()) {
+            return Map.of();
+        }
+        return shipmentRepo.findAllById(shipmentIds).stream()
+                .collect(Collectors.toMap(Shipment::getId, shipment -> shipment, (a, b) -> a));
+    }
+
+    /** Shipment packet count from the linked  field. */
+    private long sumShipmentPackets(UnloadingReport report, Map<Long, Shipment> shipmentsById) {
+        if (report.getShipmentId() == null) {
+            return 0L;
+        }
+        Shipment shipment = shipmentsById.get(report.getShipmentId());
+        if (shipment == null || shipment.getBags() == null) {
+            return 0L;
+        }
+        return shipment.getBags().longValue();
+    }
+
+    /**
+     * Hessian (jute) bag receive = shipment packets − plastic bags on the same unloading report.
+     */
+    private long sumHessianBags(UnloadingReport report, Map<Long, Shipment> shipmentsById) {
+        return sumShipmentPackets(report, shipmentsById) - sumPlasticBags(report);
     }
 
     private long sumPlasticBags(UnloadingReport report) {
@@ -1245,8 +1334,11 @@ public class WheatStockService extends BaseService {
         return dto;
     }
 
-    private Long collectAllJuteBag(List<UnloadingReport> unloadingReports) {
-        return unloadingReports.stream().mapToLong(this::sumJuteBags).sum();
+    private Long collectAllHessianBag(List<UnloadingReport> unloadingReports) {
+        Map<Long, Shipment> shipmentsById = loadShipmentsForReports(unloadingReports);
+        return unloadingReports.stream()
+                .mapToLong(report -> sumHessianBags(report, shipmentsById))
+                .sum();
     }
 
     private Long collectAllPlasticBag(List<UnloadingReport> unloadingReports) {
