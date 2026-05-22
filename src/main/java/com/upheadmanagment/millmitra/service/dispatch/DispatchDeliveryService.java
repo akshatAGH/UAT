@@ -38,6 +38,8 @@ import com.upheadmanagment.millmitra.repository.sauda.sales.ProductSaudaResponse
 import com.upheadmanagment.millmitra.repository.setting.ProductBagMappingRepo;
 import com.upheadmanagment.millmitra.security.auth.UserAuthProvider;
 import com.upheadmanagment.millmitra.service.BaseService;
+import com.upheadmanagment.millmitra.service.challan.ChallanDeliveredQuantityAllocator;
+import com.upheadmanagment.millmitra.service.challan.ChallanDeliveredQuantityAllocator.ChallanLine;
 import com.upheadmanagment.millmitra.service.inventory.StockManagementService;
 import com.upheadmanagment.millmitra.service.notification.FirebaseService;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
@@ -405,14 +407,17 @@ public class DispatchDeliveryService extends BaseService {
                 dispatchDelivery.getId(), challanToLink.getId());
 
         List<ChallanItem> items = challanItemRepo.findByDeliveryChallanIdAndDeletedFalse(challanToLink.getId());
-        final Map<Long, BigDecimal> finalProductQtyMap = productQtyMap;
+        Map<Long, BigDecimal> deliveredByChallanItemId = buildPerItemDeliveredQuantities(items, productQtyMap);
         DeliveryChallan finalChallanToLink = challanToLink;
-        items.forEach(item -> directSaudaProductRepo.findById(item.getSaudaItemId()).ifPresent(dsp -> {
-            BigDecimal delivered = finalProductQtyMap.getOrDefault(dsp.getProductId(), BigDecimal.ZERO);
+        for (ChallanItem item : items) {
+            if (item.getId() == null) {
+                continue;
+            }
+            BigDecimal delivered = deliveredByChallanItemId.getOrDefault(item.getId(), BigDecimal.ZERO);
             item.setActualDeliveredQuantity(delivered);
-            log.debug("linkChallanOnDispatchForDispatch: challan={} item saudaItemId={} productId={} deliveredQty={}",
-                    finalChallanToLink.getId(), item.getSaudaItemId(), dsp.getProductId(), delivered);
-        }));
+            log.debug("linkChallanOnDispatchForDispatch: challan={} challanItemId={} saudaItemId={} deliveredQty={}",
+                    finalChallanToLink.getId(), item.getId(), item.getSaudaItemId(), delivered);
+        }
 
         challanItemRepo.saveAll(items);
 
@@ -461,6 +466,48 @@ public class DispatchDeliveryService extends BaseService {
         });
 
         dispatchDelivery.setChallanId(challanToLink.getId());
+    }
+
+    private Map<Long, BigDecimal> buildPerItemDeliveredQuantities(List<ChallanItem> items, Map<Long, BigDecimal> deliveredByProductId) {
+        if (items == null || items.isEmpty()) {
+            return Map.of();
+        }
+        List<ChallanLine> lines = new ArrayList<>();
+        for (ChallanItem item : items) {
+            if (item.getId() == null || item.getSaudaItemId() == null) {
+                continue;
+            }
+            directSaudaProductRepo.findById(item.getSaudaItemId()).ifPresent(dsp -> {
+                BigDecimal planned = ChallanDeliveredQuantityAllocator.resolvePlannedBags(
+                        item, this::derivePlannedBagsFromQuintalForChallanItem);
+                lines.add(new ChallanLine(item.getId(), dsp.getProductId(), planned));
+            });
+        }
+        return ChallanDeliveredQuantityAllocator.allocate(lines, deliveredByProductId);
+    }
+
+    private BigDecimal derivePlannedBagsFromQuintalForChallanItem(ChallanItem item) {
+        BigDecimal inQuintal = item.getQuantityToDispatch();
+        if (inQuintal == null || item.getSaudaItemId() == null) {
+            return BigDecimal.ZERO;
+        }
+        try {
+            return directSaudaProductRepo.findById(item.getSaudaItemId())
+                    .flatMap(dsp -> productBagMappingRepo.findByIdAndDeletedFalse(dsp.getProductId())
+                            .or(() -> productBagMappingRepo.findById(dsp.getProductId())))
+                    .map(mapping -> {
+                        Double bagWeight = mapping.getBagWeight();
+                        if (bagWeight == null || bagWeight <= 0) {
+                            return inQuintal;
+                        }
+                        BigDecimal bw = BigDecimal.valueOf(bagWeight);
+                        BigDecimal npu = mapping.getNoPerUnit() != null ? mapping.getNoPerUnit() : BigDecimal.ONE;
+                        return salesSaudaHelper.getBagValueFromQuintal(inQuintal, bw, npu);
+                    })
+                    .orElse(inQuintal);
+        } catch (Exception ignored) {
+            return inQuintal;
+        }
     }
 
     private void applyDispatchToStock(List<DispatchProductsRecord> records, LocalDateTime fallbackTime) {
