@@ -21,6 +21,15 @@ import java.util.Optional;
 @Repository
 public interface GatePassRepo extends JpaRepository<GatePass, Long> {
 
+    interface GatePassTruckInfo {
+        Long getId();
+        String getTruckNumber();
+        LocalDateTime getInTime();
+        LocalDateTime getArrivalDate();
+        LocalDateTime getCreatedAt();
+        LocalDateTime getExitDateTime();
+    }
+
     /**
      * Find all gate passes that are not deleted
      */
@@ -122,6 +131,14 @@ public interface GatePassRepo extends JpaRepository<GatePass, Long> {
             nativeQuery = true
     )
     List<GatePass> findAllByDeletedFalseAndAssociatedMillIdsIn(
+            @Param("associatedMillIds") String associatedMillIds
+    );
+
+    @Query(
+            value = "SELECT g.id as id, g.truck_number as truckNumber, g.in_time as inTime, g.arrival_date as arrivalDate, g.created_at as createdAt, g.exit_date_time as exitDateTime FROM gate_pass g WHERE JSON_OVERLAPS(g.associated_mill_ids, CAST(:associatedMillIds AS JSON)) AND g.deleted = 'false' ORDER BY g.arrival_date DESC",
+            nativeQuery = true
+    )
+    List<GatePassTruckInfo> findTruckInfoByDeletedFalseAndAssociatedMillIdsIn(
             @Param("associatedMillIds") String associatedMillIds
     );
 

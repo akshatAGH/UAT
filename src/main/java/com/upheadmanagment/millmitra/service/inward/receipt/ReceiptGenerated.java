@@ -362,6 +362,11 @@ public class ReceiptGenerated extends BaseService {
         String supplierInvoiceDate = formatDate(invoiceDate);
         String buyerOrderNo = safe(receiptNumber);
         String truckNumber = dto.getShipment() != null ? safe(dto.getShipment().getTruckNumber()) : "";
+        String form9R = safe(dto.getForm9R());
+        String form9RDate = formatDate(dto.getForm9RDate());
+        String form5R = safe(dto.getForm5R());
+        String form5RDate = formatDate(dto.getForm5RDate());
+        String biltyNo = safe(dto.getBiltyNo());
 
         float l = splitX + 3;
         float r = right - 3;
@@ -379,13 +384,13 @@ public class ReceiptGenerated extends BaseService {
         drawCellLabelValue(contentStream, font, l, middleX - 2, top - 72, "Buyer's Order No.", buyerOrderNo);
         drawCellLabelValue(contentStream, font, middleX + 2, r, top - 72, "Dated", dateStr);
 
-        drawCellLabelValue(contentStream, font, l, middleX - 2, top - 94, "9R No.", "");
-        drawCellLabelValue(contentStream, font, middleX + 2, r, top - 94, "9R Dt.", "");
+        drawCellLabelValue(contentStream, font, l, middleX - 2, top - 94, "9R No.", form9R);
+        drawCellLabelValue(contentStream, font, middleX + 2, r, top - 94, "9R Dt.", form9RDate);
 
-        drawCellLabelValue(contentStream, font, l, middleX - 2, top - 116, "5R No.", "");
-        drawCellLabelValue(contentStream, font, middleX + 2, r, top - 116, "5R Dt.", "");
+        drawCellLabelValue(contentStream, font, l, middleX - 2, top - 116, "5R No.", form5R);
+        drawCellLabelValue(contentStream, font, middleX + 2, r, top - 116, "5R Dt.", form5RDate);
 
-        drawCellLabelValue(contentStream, font, l, middleX - 2, top - 138, "Bill of Lading/LR-RR No.", "");
+        drawCellLabelValue(contentStream, font, l, middleX - 2, top - 138, "Bill of Lading/LR-RR No.", biltyNo);
         drawCellLabelValue(contentStream, font, middleX + 2, r, top - 138, "Motor Vehicle No.", truckNumber);
 
         // Removed Terms of Delivery and Broker sections to clean up the right block

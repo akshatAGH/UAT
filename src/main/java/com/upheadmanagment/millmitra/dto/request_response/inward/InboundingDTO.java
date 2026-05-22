@@ -6,6 +6,7 @@
 
 package com.upheadmanagment.millmitra.dto.request_response.inward;
 
+import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.databind.annotation.JsonSerialize;
 import com.upheadmanagment.millmitra.dto.request_response.BaseDTO;
@@ -104,6 +105,16 @@ public class InboundingDTO extends BaseDTO {
     private boolean tdsApplicable;
     private BigDecimal rtgsAmount;
     private BigDecimal rateDifference;
+
+    public String biltyNo;
+    public String deliveryDestination;
+    public String form9R;
+    public String form5R;
+    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ss.SSS", timezone = "Asia/Kolkata")
+    public LocalDateTime form9RDate;
+    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ss.SSS", timezone = "Asia/Kolkata")
+    public LocalDateTime form5RDate;
+    public List<Long> millIds;
 
     /**
      * Auto-generated receipt / payment-advice number.

@@ -661,6 +661,7 @@ public class ProductSaudaService extends BaseService {
             purchaseOrderInformationDTO.setCustomerId(null);
         }
         PurchaseOrderInformation purchaseOrderInformation = modelMapper.map(purchaseOrderInformationDTO, PurchaseOrderInformation.class);
+        purchaseOrderInformation.setGST(purchaseOrderInformationDTO.getGST()); // explicitly save GST
         salesSaudaHelper.applyScheduledDeliveryDates(
                 purchaseOrderInformation,
                 purchaseOrderInformationDTO.getScheduledDeliveryDate(),

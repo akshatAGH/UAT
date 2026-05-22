@@ -39,7 +39,7 @@ public class DeliveryChallanController {
 
     @PostMapping
     @TrackFeature("DELIVERY_CHALLAN_CREATE") // TODO : ADMIN USE
-    public ResponseEntity<Object> createChallan(@RequestBody DeliveryChallanDTO dto) {
+    public ResponseEntity<Object> createChallan(@RequestBody DeliveryChallanDTO dto) throws InvalidArgumentException {
         return ResponseEntity.ok(
                 GlobalResponse.of(
                         HttpStatus.OK.value(),
@@ -69,11 +69,12 @@ public class DeliveryChallanController {
             @RequestParam(value = "search", required = false) String query,
             @RequestParam(value = "bagOnly", required = false, defaultValue = "false") boolean bagOnly,
             @RequestParam(value = "saudaId", required = false) String saudaId,
-            @RequestParam(value = "poId", required = false) Long poId) {
+            @RequestParam(value = "poId", required = false) Long poId,
+            @RequestParam(value = "excludePushed", required = false, defaultValue = "false") boolean excludePushed) {
         return ResponseEntity.ok(
                 GlobalResponse.of(
                         HttpStatus.OK.value(),
-                        deliveryChallanService.getAllChallans(localDateTime, query, bagOnly, saudaId, poId),
+                        deliveryChallanService.getAllChallans(localDateTime, query, bagOnly, saudaId, poId, excludePushed),
                         massagesUtil.languageProcess("global.success.message", null)
                 )
         );
@@ -85,6 +86,18 @@ public class DeliveryChallanController {
                 GlobalResponse.of(
                         HttpStatus.OK.value(),
                         deliveryChallanService.notifyDispatcher(id),
+                        massagesUtil.languageProcess("global.success.message", null)
+                )
+        );
+    }
+
+    @PutMapping("/{id}/cancel")
+    @TrackFeature("DELIVERY_CHALLAN_CANCEL")
+    public ResponseEntity<Object> cancelChallan(@PathVariable Long id) throws EntityNotFoundException, InvalidArgumentException {
+        return ResponseEntity.ok(
+                GlobalResponse.of(
+                        HttpStatus.OK.value(),
+                        deliveryChallanService.cancelChallan(id),
                         massagesUtil.languageProcess("global.success.message", null)
                 )
         );

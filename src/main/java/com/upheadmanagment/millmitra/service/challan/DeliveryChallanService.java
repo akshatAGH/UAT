@@ -65,7 +65,7 @@ public class DeliveryChallanService extends BaseService {
     private final FeatureSource featureSource;
 
     @Transactional
-    public DeliveryChallanDTO createChallan(DeliveryChallanDTO dto) {
+    public DeliveryChallanDTO createChallan(DeliveryChallanDTO dto) throws InvalidArgumentException {
         DeliveryChallan challan = new DeliveryChallan();
         challan.setSaudaId(dto.getSaudaId());
         challan.setSaudaNumber(null);
@@ -78,6 +78,27 @@ public class DeliveryChallanService extends BaseService {
         challan.setNotifiedToDispatcher(false);
         challan.setRemarks(dto.getRemarks());
 
+        // --- Cumulative Quantity Validation ---
+        BigDecimal saudaTotalQty = BigDecimal.ZERO;
+        Optional<OpenSalesSauda> openSaudaOpt = openSalesSaudaRepo.findByPurchaseOrderInformationIdAndDeletedFalse(dto.getSaudaId());
+        if (openSaudaOpt.isPresent()) {
+            saudaTotalQty = openSaudaOpt.get().getTotalQuantity();
+        } else {
+            // For Direct Sauda, sum the quantity of all associated products
+            saudaTotalQty = directSaudaProductRepo.findAllByPurchaseOrderInformationIdIdAndDeletedFalse(dto.getSaudaId())
+                    .stream()
+                    .map(p -> "BAG".equalsIgnoreCase(p.getType()) ? p.getProductQuantityPerQuintal() : p.getProductQuantityPerQuintal()) // Defaulting to quintals
+                    .filter(Objects::nonNull)
+                    .reduce(BigDecimal.ZERO, BigDecimal::add);
+        }
+
+        BigDecimal alreadyChallaned = deliveryChallanRepo.sumTotalQuantityBySaudaId(dto.getSaudaId());
+        BigDecimal totalPlanned = alreadyChallaned.add(dto.getTotalQuantity() != null ? dto.getTotalQuantity() : BigDecimal.ZERO);
+        
+        if (saudaTotalQty != null && saudaTotalQty.compareTo(BigDecimal.ZERO) > 0 && totalPlanned.compareTo(saudaTotalQty) > 0) {
+             log.warn("Challan creation failed: Cumulative quantity {} exceeds Sauda quantity {}", totalPlanned, saudaTotalQty);
+             throw new InvalidArgumentException(massagesUtil.languageProcess("DispatchService.quantity.exceeds.message", null));
+        }
 
         // Generate Challan Number
         long count = deliveryChallanRepo.count();
@@ -355,6 +376,76 @@ public class DeliveryChallanService extends BaseService {
         return mapToDTO(challan, poi);
     }
 
+    @Transactional
+    public DeliveryChallanDTO cancelChallan(Long id) throws EntityNotFoundException, InvalidArgumentException {
+        DeliveryChallan challan = deliveryChallanRepo.findById(id)
+                .orElseThrow(() -> new EntityNotFoundException("Delivery Challan not found with id: " + id));
+
+        if (challan.getStatus() == DispatchStatus.CANCELLED) {
+            throw new InvalidArgumentException("Challan is already cancelled.");
+        }
+        if (challan.getStatus() == DispatchStatus.DISPATCHED) {
+            throw new InvalidArgumentException("Cannot cancel a dispatched challan.");
+        }
+
+        challan.setStatus(DispatchStatus.CANCELLED);
+
+        // Keep deleted = false so it can still be seen in histories if needed,
+        // but its status prevents it from affecting totals.
+        deliveryChallanRepo.save(challan);
+
+        List<ChallanItem> items = challanItemRepo.findByDeliveryChallanIdAndDeletedFalse(challan.getId());
+        
+        if (featureSource.isEnabled(FEATURE_OUTSOURCE_STOCK_LIFECYCLE)) {
+            for (ChallanItem challanItem : items) {
+                DirectSaudaProduct saudaProduct = directSaudaProductRepo.findById(challanItem.getSaudaItemId()).orElse(null);
+                if (saudaProduct == null || saudaProduct.getOutsourceMainProductId() == null) {
+                    continue;
+                }
+                BigDecimal inwardQuantityInBags = Objects.requireNonNullElse(challanItem.getQuantityToDispatchInBags(), BigDecimal.ZERO);
+                if (BigDecimal.ZERO.compareTo(inwardQuantityInBags) == 0) {
+                    continue;
+                }
+                try {
+                    // Reverse the inward stock addition by using a negative value
+                    outsourceProductStockService.updatePurchaseInward(
+                            saudaProduct.getOutsourceMainProductId(),
+                            inwardQuantityInBags.negate(),
+                            Objects.requireNonNullElse(challan.getChallanDate(), LocalDateTime.now())
+                    );
+                } catch (EntityNotFoundException e) {
+                    log.warn("Skipping outsource stock inward reversal for saudaItemId={} due to missing outsource product: {}",
+                            challanItem.getSaudaItemId(), e.getMessage());
+                }
+            }
+        }
+
+
+        // Check if we need to revert the Sauda from DISPATCHED to ACCEPT
+        Optional<OpenSalesSauda> openSalesSaudaOpt = openSalesSaudaRepo.findByPurchaseOrderInformationIdAndDeletedFalse(challan.getSaudaId());
+        if (openSalesSaudaOpt.isPresent() && openSalesSaudaOpt.get().getTotalQuantity() != null) {
+            // Re-calculate the dispatched amount. Since we changed the status to CANCELLED,
+            // sumTotalQuantityBySaudaId will now exclude this challan's totalQuantity.
+            BigDecimal totalDispatched = deliveryChallanRepo.sumTotalQuantityBySaudaId(challan.getSaudaId());
+            if (totalDispatched.compareTo(openSalesSaudaOpt.get().getTotalQuantity()) < 0) {
+                PurchaseOrderInformation poi = purchaseOrderInformationRepo.findByIdAndDeletedFalse(challan.getSaudaId()).orElse(null);
+                if (poi != null && poi.getProductSaudaResponseId() != null) {
+                    productSaudaResponseRepo.findById(poi.getProductSaudaResponseId())
+                            .ifPresent(psr -> {
+                                if (psr.getOfficerStatus() == ProductResponse.DISPATCHED) {
+                                    psr.setOfficerStatus(ProductResponse.ACCEPT);
+                                    productSaudaResponseRepo.save(psr);
+                                }
+                            });
+                }
+            }
+        }
+
+        PurchaseOrderInformation poi = purchaseOrderInformationRepo.findByIdAndDeletedFalse(challan.getSaudaId()).orElse(null);
+        return mapToDTO(challan, poi);
+    }
+
+
     /**
      * Core list method. All parameters are optional:
      * <ul>
@@ -364,12 +455,12 @@ public class DeliveryChallanService extends BaseService {
      *   <li>{@code saudaId} – filters challans belonging to a specific sauda (PurchaseOrderInformation ID).</li>
      * </ul>
      */
-    public List<DeliveryChallanDTO> getAllChallans(LocalDateTime requestDate, String query, String saudaId, Long poId) {
+    public List<DeliveryChallanDTO> getAllChallans(LocalDateTime requestDate, String query, String saudaId, Long poId, boolean excludePushed) {
         final LocalDateTime start = requestDate != null ? requestDate.toLocalDate().atStartOfDay() : null;
         final LocalDateTime end = requestDate != null ? requestDate.toLocalDate().atTime(LocalTime.MAX) : null;
         final String searchParam = (query != null && !query.isBlank()) ? query.trim() : null;
 
-        List<DeliveryChallan> challans = deliveryChallanRepo.searchWithFilters(searchParam, start, end, saudaId, poId);
+        List<DeliveryChallan> challans = deliveryChallanRepo.searchWithFilters(searchParam, start, end, saudaId, poId, excludePushed);
 
         return challans.stream().map(challan -> {
             PurchaseOrderInformation poi = purchaseOrderInformationRepo
@@ -382,7 +473,7 @@ public class DeliveryChallanService extends BaseService {
      * Backward-compatible overload used by {@link #exportChallansToExcel}.
      */
     public List<DeliveryChallanDTO> getAllChallans(LocalDateTime requestDate, String query) {
-        return getAllChallans(requestDate, query, null, null);
+        return getAllChallans(requestDate, query, null, null, false);
     }
 
     /**
@@ -400,16 +491,16 @@ public class DeliveryChallanService extends BaseService {
     }
 
     public List<DeliveryChallanDTO> getAllChallans(LocalDateTime requestDate, String query, boolean bagOnly) {
-        return getAllChallans(requestDate, query, null, null).stream()
+        return getAllChallans(requestDate, query, null, null, false).stream()
                 .map(dto -> applyQuantityView(dto, bagOnly))
                 .toList();
     }
 
     /**
-     * Full overload used by the {@code /all} endpoint: optional date, search, bagOnly and saudaId.
+     * Full overload used by the {@code /all} endpoint: optional date, search, bagOnly, saudaId and excludePushed.
      */
-    public List<DeliveryChallanDTO> getAllChallans(LocalDateTime requestDate, String query, boolean bagOnly, String saudaId, Long poId) {
-        return getAllChallans(requestDate, query, saudaId, poId).stream()
+    public List<DeliveryChallanDTO> getAllChallans(LocalDateTime requestDate, String query, boolean bagOnly, String saudaId, Long poId, boolean excludePushed) {
+        return getAllChallans(requestDate, query, saudaId, poId, excludePushed).stream()
                 .map(dto -> applyQuantityView(dto, bagOnly))
                 .toList();
     }
@@ -505,6 +596,14 @@ public class DeliveryChallanService extends BaseService {
             response.setBalanceQuantityInQuintals(bookedInQuintals.subtract(dispatchedInQuintals).max(BigDecimal.ZERO));
             response.setPurchaseOrderInformation(poForm);
         }
+
+        BigDecimal totalDelivered = items.stream()
+                .map(i -> Objects.requireNonNullElse(i.getActualDeliveredQuantity(), BigDecimal.ZERO))
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        response.setTotalDeliveredQuantity(totalDelivered);
+        
+        BigDecimal challanTotal = Objects.requireNonNullElse(challan.getTotalQuantity(), BigDecimal.ZERO);
+        response.setChallanBalanceQuantity(challanTotal.subtract(totalDelivered).max(BigDecimal.ZERO));
 
         return response;
     }

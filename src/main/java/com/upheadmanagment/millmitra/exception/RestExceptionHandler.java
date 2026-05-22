@@ -27,6 +27,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.servlet.NoHandlerFoundException;
 
 import java.io.IOException;
@@ -429,6 +430,20 @@ public class RestExceptionHandler {
         errorResponse.setData(Map.of());
         errorResponse.setMessage("Required request parameter " + ex.getParameterName() + " is not present.");
         return new ResponseEntity<>(errorResponse, HttpStatus.BAD_REQUEST);
+    }
+
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
+    public GlobalResponse<Object> handleMethodArgumentTypeMismatchException(MethodArgumentTypeMismatchException ex) {
+        GlobalResponse<Object> globalResponse = new GlobalResponse<>();
+        globalResponse.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+        globalResponse.setMessage("Invalid value for request parameter '" + ex.getName() + "'.");
+        globalResponse.setData(Map.of(
+                "parameter", ex.getName(),
+                "value", ex.getValue() == null ? "" : String.valueOf(ex.getValue()),
+                "expectedType", ex.getRequiredType() == null ? "" : ex.getRequiredType().getSimpleName()
+        ));
+        return globalResponse;
     }
 
     /**
