@@ -100,7 +100,6 @@ public class DeliveryChallanService extends BaseService {
              throw new InvalidArgumentException(massagesUtil.languageProcess("DispatchService.quantity.exceeds.message", null));
         }
 
-
         // Generate Challan Number
         long count = deliveryChallanRepo.count();
         String year = String.valueOf(Year.now().getValue());

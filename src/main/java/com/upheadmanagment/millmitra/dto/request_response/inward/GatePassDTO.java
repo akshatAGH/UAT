@@ -6,6 +6,7 @@
 
 package com.upheadmanagment.millmitra.dto.request_response.inward;
 
+import com.fasterxml.jackson.annotation.JsonAlias;
 import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.upheadmanagment.millmitra.dto.request_response.BaseDTO;
@@ -36,6 +37,7 @@ public class GatePassDTO extends BaseDTO {
     @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ss.SSS", timezone = "Asia/Kolkata")
     private LocalDateTime actualTime;
 
+    @JsonAlias("exitTime")
     @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ss.SSS", timezone = "Asia/Kolkata")
     private LocalDateTime exitDateTime;
 

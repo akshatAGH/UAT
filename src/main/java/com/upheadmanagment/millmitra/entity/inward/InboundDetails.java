@@ -88,6 +88,8 @@ public class InboundDetails extends BaseEntity {
     private String deliveryDestination;
     private String form9R;
     private String form5R;
+    private LocalDateTime form9RDate;
+    private LocalDateTime form5RDate;
 
     // Bank / payment account information captured during inbound/payment
     private String accountName;
