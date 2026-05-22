@@ -800,8 +800,6 @@ public class ProductSaudaService extends BaseService {
             resolvedTo = null;
         }
 
-        Map<Long, User> userMap = new HashMap<>();
-
         // Fetch entities first so we can build the open-sauda enrichment map in a single DB call
         List<PurchaseOrderInformation> entities = purchaseOrderInformationRepo
                 .findAllByCreatedAtBetweenAndDeletedFalseWithSearch(resolvedFrom, resolvedTo, searchParam);
@@ -812,6 +810,18 @@ public class ProductSaudaService extends BaseService {
             List<Long> poiIds = entities.stream().map(PurchaseOrderInformation::getId).toList();
             openSalesSaudaRepo.findAllByPurchaseOrderInformationIdInAndDeletedFalse(poiIds)
                     .forEach(oss -> openSaudaMap.put(oss.getPurchaseOrderInformationId(), oss));
+        }
+
+        // Pre-load officers in one batch – HashMap must not be mutated inside parallelStream
+        List<Long> officerIds = entities.stream()
+                .map(PurchaseOrderInformation::getCreatedBy)
+                .filter(Objects::nonNull)
+                .distinct()
+                .toList();
+        Map<Long, User> userMap = new HashMap<>();
+        if (!officerIds.isEmpty()) {
+            userRepo.findByIdInAndDeletedFalse(officerIds)
+                    .forEach(user -> userMap.put(user.getId(), user));
         }
 
         // Fetch data and apply conversion in a single stream for optimization
@@ -827,8 +837,7 @@ public class ProductSaudaService extends BaseService {
                         }
                         // Map officer from the createdBy audit field
                         if (entity.getCreatedBy() != null) {
-                            User officer = userMap.computeIfAbsent(entity.getCreatedBy(), userId -> userRepo.findById(userId).orElse(null));
-                            dto.setOfficer(this.mapFromUserEntity(officer));
+                            dto.setOfficer(this.mapFromUserEntity(userMap.get(entity.getCreatedBy())));
                         }
                         // Apply BAG to QUINTAL conversion like getSalesPendingSauda()
                         if (dto.getProduct() != null) {

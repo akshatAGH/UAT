@@ -45,6 +45,11 @@ import java.util.Map;
 @Order(Ordered.HIGHEST_PRECEDENCE)
 public class RestExceptionHandler {
 
+    private static String exceptionMessage(Exception ex) {
+        String message = ex.getMessage();
+        return message != null ? message : ex.getClass().getSimpleName();
+    }
+
     /**
      * Handles custom application exceptions.
      * Handel {@link AppException} and provides a consistent error response.
@@ -293,7 +298,7 @@ public class RestExceptionHandler {
         GlobalResponse<Object> globalResponse = new GlobalResponse<>();
         globalResponse.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
         globalResponse.setMessage("An error occurred during file operation.");
-        globalResponse.setData(Map.of("details", ex.getMessage()));
+        globalResponse.setData(Map.of("details", exceptionMessage(ex)));
         return globalResponse;
     }
 
@@ -311,7 +316,7 @@ public class RestExceptionHandler {
         GlobalResponse<Object> globalResponse = new GlobalResponse<>();
         globalResponse.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
         globalResponse.setMessage("JWT Token has expired.");
-        globalResponse.setData(Map.of("details", ex.getMessage()));
+        globalResponse.setData(Map.of("details", exceptionMessage(ex)));
         return globalResponse;
     }
 
@@ -329,7 +334,7 @@ public class RestExceptionHandler {
         GlobalResponse<Object> globalResponse = new GlobalResponse<>();
         globalResponse.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
         globalResponse.setMessage("Authentication failed.");
-        globalResponse.setData(Map.of("details", ex.getMessage()));
+        globalResponse.setData(Map.of("details", exceptionMessage(ex)));
         return globalResponse;
     }
 
@@ -441,7 +446,7 @@ public class RestExceptionHandler {
         GlobalResponse<Object> globalResponse = new GlobalResponse<>();
         globalResponse.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
         globalResponse.setMessage("An unexpected error occurred.");
-        globalResponse.setData(Map.of("details", ex.getMessage()));
+        globalResponse.setData(Map.of("details", exceptionMessage(ex)));
         return globalResponse;
     }
 
@@ -469,7 +474,7 @@ public class RestExceptionHandler {
         GlobalResponse<Object> globalResponse = new GlobalResponse<>();
         globalResponse.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
         globalResponse.setMessage("An unexpected error occurred.");
-        globalResponse.setData(Map.of("details", ex.getMessage()));
+        globalResponse.setData(Map.of("details", exceptionMessage(ex)));
         return globalResponse;
     }
 
@@ -488,7 +493,7 @@ public class RestExceptionHandler {
         GlobalResponse<Object> globalResponse = new GlobalResponse<>();
         globalResponse.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
         globalResponse.setMessage("An unexpected error occurred.");
-        globalResponse.setData(Map.of("details", ex.getMessage()));
+        globalResponse.setData(Map.of("details", exceptionMessage(ex)));
         return globalResponse;
     }
 }
