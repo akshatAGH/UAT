@@ -776,7 +776,8 @@ public class DispatchDeliveryService extends BaseService {
                         ProductQuantity::productId,
                         pq -> {
                             BigDecimal delivered = alreadyDelivered.getOrDefault(pq.productId(), BigDecimal.ZERO);
-                            BigDecimal pending = pq.quantityPerBag().subtract(delivered);
+                            BigDecimal orderedBags = resolveOrderedQuantityInBags(pq);
+                            BigDecimal pending = orderedBags.subtract(delivered);
                             return pending.compareTo(BigDecimal.ZERO) < 0 ? BigDecimal.ZERO : pending;
                         }
                 ));
@@ -803,6 +804,10 @@ public class DispatchDeliveryService extends BaseService {
                 throw new InvalidArgumentException(massagesUtil.languageProcess("DispatchService.product.notFound.message", null));
             }
             if (reqQty.compareTo(pendingQty) > 0) {
+                log.warn(
+                        "Dispatch quantity exceeds sauda balance for productId={}: requested={}, pending={}, orderedBags={}, alreadyDispatched={}",
+                        pid, reqQty, pendingQty, pendingQty.add(alreadyDelivered.getOrDefault(pid, BigDecimal.ZERO)),
+                        alreadyDelivered.getOrDefault(pid, BigDecimal.ZERO));
                 throw new InvalidArgumentException(massagesUtil.languageProcess("DispatchService.quantity.exceeds.message", null));
             }
             // 5. SPECIAL LOGIC: request quantity < already delivered triggers partial
@@ -835,6 +840,34 @@ public class DispatchDeliveryService extends BaseService {
         return new ValidRequest(allMatch, partialDispatch);
     }
 
+
+    /**
+     * Resolves booked sauda quantity in bags for dispatch validation.
+     * Matches challan display logic: uses {@code quantityPerBag} plus quintal-derived bags when lines are booked in quintal.
+     */
+    private BigDecimal resolveOrderedQuantityInBags(ProductQuantity pq) {
+        if (pq == null || pq.productId() == null) {
+            return BigDecimal.ZERO;
+        }
+        BigDecimal bags = Objects.requireNonNullElse(pq.quantityPerBag(), BigDecimal.ZERO);
+        BigDecimal quintal = Objects.requireNonNullElse(pq.quantityPerQuintal(), BigDecimal.ZERO);
+        if (quintal.compareTo(BigDecimal.ZERO) <= 0) {
+            return bags;
+        }
+        BigDecimal bagsFromQuintal = productBagMappingRepo.findByIdAndDeletedFalse(pq.productId())
+                .or(() -> productBagMappingRepo.findById(pq.productId()))
+                .map(mapping -> {
+                    Double bagWeight = mapping.getBagWeight();
+                    if (bagWeight == null || bagWeight <= 0) {
+                        return quintal;
+                    }
+                    BigDecimal bw = BigDecimal.valueOf(bagWeight);
+                    BigDecimal npu = mapping.getNoPerUnit() != null ? mapping.getNoPerUnit() : BigDecimal.ONE;
+                    return salesSaudaHelper.getBagValueFromQuintal(quintal, bw, npu);
+                })
+                .orElse(quintal);
+        return bags.add(bagsFromQuintal);
+    }
 
     private Map<Long, BigDecimal> getDeliveredQuantityByProduct(Long productSaudaResponseId) {
         // 1. Fetch all non-deleted DispatchDeliveries for the given SaudaResponse
