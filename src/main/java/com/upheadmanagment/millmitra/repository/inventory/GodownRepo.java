@@ -63,5 +63,33 @@ public interface GodownRepo extends JpaRepository<Godown, Long> {
                   )
             """)
     Page<Godown> collectAllBySearchingPageable(@Param("search") String search, Pageable pageable);
+
+    // Mill-based filtering methods
+    @Query(value = "SELECT * FROM godown g " +
+            "WHERE g.deleted = false " +
+            "AND ((:search IS NULL OR " +
+            "      lower(g.name) LIKE lower(concat('%', :search, '%')) OR " +
+            "      lower(g.code) LIKE lower(concat('%', :search, '%')) OR " +
+            "      lower(g.location) LIKE lower(concat('%', :search, '%'))) " +
+            "     ) " +
+            "AND JSON_OVERLAPS(g.associated_mill_ids, CAST(:millIds AS JSON))", nativeQuery = true)
+    List<Godown> findAllByDeletedFalseAndMillIds(
+            @Param("millIds") String millIds,
+            @Param("search") String search
+    );
+
+    @Query(value = "SELECT * FROM godown g " +
+            "WHERE g.deleted = false " +
+            "AND is_active = true " +
+            "AND JSON_OVERLAPS(g.associated_mill_ids, CAST(:millIds AS JSON))", nativeQuery = true)
+    List<Godown> findAllByDeletedFalseIsActiveTrueAndMillIds(@Param("millIds") String millIds);
+
+    @Query(value = "SELECT * FROM godown g " +
+            "WHERE g.deleted = false " +
+            "AND JSON_OVERLAPS(g.associated_mill_ids, CAST(:millIds AS JSON))", nativeQuery = true)
+    Page<Godown> findAllByDeletedFalseAndMillIdsPageable(
+            @Param("millIds") String millIds,
+            Pageable pageable
+    );
 }
 
