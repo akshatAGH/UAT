@@ -6,9 +6,12 @@
 
 package com.upheadmanagment.millmitra.service.inventory;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.upheadmanagment.millmitra.dto.request_response.auth.AuthUserDetails;
 import com.upheadmanagment.millmitra.dto.request_response.inventory.GodownDTO;
 import com.upheadmanagment.millmitra.entity.inventory.Godown;
 import com.upheadmanagment.millmitra.repository.inventory.GodownRepo;
+import com.upheadmanagment.millmitra.security.auth.UserAuthProvider;
 import com.upheadmanagment.millmitra.service.BaseService;
 import com.upheadmanagment.millmitra.utils.PartialUpdateUtil;
 import jakarta.transaction.Transactional;
@@ -33,6 +36,12 @@ public class GodownService extends BaseService {
 
     @Autowired
     private ModelMapper modelMapper;
+
+    @Autowired
+    private UserAuthProvider userAuthProvider;
+
+    @Autowired
+    private ObjectMapper objectMapper;
 
     /**
      * Creates a new godown record.
@@ -97,6 +106,7 @@ public class GodownService extends BaseService {
 
     /**
      * Retrieves all godown records with optional pagination and search functionality.
+     * Admin users see all godowns, non-admin users see only godowns associated with their mills.
      *
      * @param count  the number of records to retrieve (0 means no limit)
      * @param search the search term to filter godown records
@@ -107,21 +117,41 @@ public class GodownService extends BaseService {
 
         List<Godown> godowns;
 
-        if (StringUtils.hasText(search)) {
-            if (count > 0) {
-                Pageable pageable = PageRequest.of(0, count);
-                Page<Godown> godownPage = godownRepo.collectAllBySearchingPageable(search, pageable);
-                godowns = godownPage.getContent();
+        // Check if user is ADMIN
+        if (isUserAdmin()) {
+            // ADMIN: Return all godowns
+            if (StringUtils.hasText(search)) {
+                if (count > 0) {
+                    Pageable pageable = PageRequest.of(0, count);
+                    Page<Godown> godownPage = godownRepo.collectAllBySearchingPageable(search, pageable);
+                    godowns = godownPage.getContent();
+                } else {
+                    godowns = godownRepo.collectAllBySearching(search);
+                }
             } else {
-                godowns = godownRepo.collectAllBySearching(search);
+                if (count > 0) {
+                    Pageable pageable = PageRequest.of(0, count);
+                    Page<Godown> godownPage = godownRepo.findAllByDeletedFalse(pageable);
+                    godowns = godownPage.getContent();
+                } else {
+                    godowns = godownRepo.findAllByDeletedFalse();
+                }
             }
         } else {
-            if (count > 0) {
-                Pageable pageable = PageRequest.of(0, count);
-                Page<Godown> godownPage = godownRepo.findAllByDeletedFalse(pageable);
-                godowns = godownPage.getContent();
+            // NON-ADMIN: Filter by user's mills
+            List<Long> userMills = getUserMills();
+            String millJson = convertMillsToJson(userMills);
+
+            if (StringUtils.hasText(search)) {
+                godowns = godownRepo.findAllByDeletedFalseAndMillIds(millJson, search);
             } else {
-                godowns = godownRepo.findAllByDeletedFalse();
+                if (count > 0) {
+                    Pageable pageable = PageRequest.of(0, count);
+                    Page<Godown> godownPage = godownRepo.findAllByDeletedFalseAndMillIdsPageable(millJson, pageable);
+                    godowns = godownPage.getContent();
+                } else {
+                    godowns = godownRepo.findAllByDeletedFalseAndMillIds(millJson, null);
+                }
             }
         }
 
@@ -134,17 +164,67 @@ public class GodownService extends BaseService {
 
     /**
      * Retrieves all active godown records.
+     * Admin users see all active godowns, non-admin users see only active godowns associated with their mills.
      *
      * @return List of active godown DTOs
      */
     public List<GodownDTO> getAllActiveGodown() {
         log.info("Fetching all active godowns");
 
-        List<Godown> godowns = godownRepo.findAllByDeletedFalseAndIsActiveTrue();
+        List<Godown> godowns;
+
+        if (isUserAdmin()) {
+            // ADMIN: Return all active godowns
+            godowns = godownRepo.findAllByDeletedFalseAndIsActiveTrue();
+        } else {
+            // NON-ADMIN: Filter by user's mills
+            List<Long> userMills = getUserMills();
+            String millJson = convertMillsToJson(userMills);
+            godowns = godownRepo.findAllByDeletedFalseIsActiveTrueAndMillIds(millJson);
+        }
 
         return godowns.stream()
                 .map(godown -> modelMapper.map(godown, GodownDTO.class))
                 .collect(Collectors.toList());
+    }
+
+    /**
+     * Helper method to check if the current user has ADMIN role.
+     *
+     * @return true if user is ADMIN, false otherwise
+     */
+    private boolean isUserAdmin() {
+        AuthUserDetails userDetails = userAuthProvider.getUserDetails();
+        return userDetails != null && userDetails.getRoles() != null
+                && userDetails.getRoles().contains("ADMIN");
+    }
+
+    /**
+     * Helper method to get the current user's mill IDs.
+     *
+     * @return list of mill IDs, or empty list if user not authenticated
+     */
+    private List<Long> getUserMills() {
+        AuthUserDetails userDetails = userAuthProvider.getUserDetails();
+        if (userDetails != null && userDetails.getMills() != null) {
+            return userDetails.getMills();
+        }
+        return List.of();
+    }
+
+    /**
+     * Helper method to convert list of mills to JSON string for native query.
+     *
+     * @param mills list of mill IDs
+     * @return JSON representation of mill IDs
+     */
+    private String convertMillsToJson(List<Long> mills) {
+        try {
+            return objectMapper.writeValueAsString(mills);
+        } catch (Exception e) {
+            log.error("Error converting mills to JSON", e);
+            return "[]";
+        }
     }
 
     /**

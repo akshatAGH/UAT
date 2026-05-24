@@ -23,11 +23,17 @@ public interface ChallanItemRepo extends JpaRepository<ChallanItem, Long> {
     java.util.Optional<ChallanItem> findByIdAndDeliveryChallanIdAndDeletedFalse(Long id, Long deliveryChallanId);
 
     /**
-     * Returns all ChallanItems belonging to non-deleted Delivery Challans
+     * Returns all ChallanItems belonging to non-deleted, non-cancelled Delivery Challans
      * whose {@code saudaId} matches the given {@link com.upheadmanagment.millmitra.entity.sauda.sales.PurchaseOrderInformation} ID.
      * Used by {@code ProductSaudaService.subTrackDeliveredQuantity} to deduct
      * challan-dispatched quantities from the pending sauda response.
      */
-    @Query("SELECT ci FROM ChallanItem ci WHERE ci.deliveryChallan.saudaId = :saudaId AND ci.deliveryChallan.deleted = false")
+    @Query("""
+            SELECT ci FROM ChallanItem ci
+            WHERE ci.deliveryChallan.saudaId = :saudaId
+              AND ci.deliveryChallan.deleted = false
+              AND ci.deleted = false
+              AND ci.deliveryChallan.status != 'CANCELLED'
+            """)
     List<ChallanItem> findAllByChallanSaudaId(@Param("saudaId") Long saudaId);
 }
