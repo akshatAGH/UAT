@@ -661,6 +661,7 @@ public class ProductSaudaService extends BaseService {
             purchaseOrderInformationDTO.setCustomerId(null);
         }
         PurchaseOrderInformation purchaseOrderInformation = modelMapper.map(purchaseOrderInformationDTO, PurchaseOrderInformation.class);
+        purchaseOrderInformation.setGST(purchaseOrderInformationDTO.getGST()); // explicitly save GST
         salesSaudaHelper.applyScheduledDeliveryDates(
                 purchaseOrderInformation,
                 purchaseOrderInformationDTO.getScheduledDeliveryDate(),
@@ -800,8 +801,6 @@ public class ProductSaudaService extends BaseService {
             resolvedTo = null;
         }
 
-        Map<Long, User> userMap = new HashMap<>();
-
         // Fetch entities first so we can build the open-sauda enrichment map in a single DB call
         List<PurchaseOrderInformation> entities = purchaseOrderInformationRepo
                 .findAllByCreatedAtBetweenAndDeletedFalseWithSearch(resolvedFrom, resolvedTo, searchParam);
@@ -812,6 +811,18 @@ public class ProductSaudaService extends BaseService {
             List<Long> poiIds = entities.stream().map(PurchaseOrderInformation::getId).toList();
             openSalesSaudaRepo.findAllByPurchaseOrderInformationIdInAndDeletedFalse(poiIds)
                     .forEach(oss -> openSaudaMap.put(oss.getPurchaseOrderInformationId(), oss));
+        }
+
+        // Pre-load officers in one batch – HashMap must not be mutated inside parallelStream
+        List<Long> officerIds = entities.stream()
+                .map(PurchaseOrderInformation::getCreatedBy)
+                .filter(Objects::nonNull)
+                .distinct()
+                .toList();
+        Map<Long, User> userMap = new HashMap<>();
+        if (!officerIds.isEmpty()) {
+            userRepo.findByIdInAndDeletedFalse(officerIds)
+                    .forEach(user -> userMap.put(user.getId(), user));
         }
 
         // Fetch data and apply conversion in a single stream for optimization
@@ -827,8 +838,7 @@ public class ProductSaudaService extends BaseService {
                         }
                         // Map officer from the createdBy audit field
                         if (entity.getCreatedBy() != null) {
-                            User officer = userMap.computeIfAbsent(entity.getCreatedBy(), userId -> userRepo.findById(userId).orElse(null));
-                            dto.setOfficer(this.mapFromUserEntity(officer));
+                            dto.setOfficer(this.mapFromUserEntity(userMap.get(entity.getCreatedBy())));
                         }
                         // Apply BAG to QUINTAL conversion like getSalesPendingSauda()
                         if (dto.getProduct() != null) {
@@ -1679,7 +1689,8 @@ public class ProductSaudaService extends BaseService {
      * @throws JsonProcessingException If there is an error processing JSON data.
      * @implNote Pagination is applied at DB level; enrichment (unit conversion, open sauda, delivery tracking)
      * is applied in-memory on the fetched page.
-     * Unit conversion: BAG→QUINTAL for the default view; QUINTAL→BAG when {@code location=DELIVERY_CHALLAN}.
+     * Unit conversion: products stay in BAG by default (dispatch unit). Pass {@code location=QUINTAL}
+     * to convert BAG→QUINTAL for quintal-first views. {@code location=DELIVERY_CHALLAN} also keeps BAG.
      * @author SUNIT MAL
      * @since 23-07-25
      */
@@ -1711,6 +1722,12 @@ public class ProductSaudaService extends BaseService {
 
         // Pre-fetch all available products once when location=DELIVERY_CHALLAN,
         // to avoid repeated DB calls inside the parallel stream.
+        final boolean useBagUnit = location == null
+                || "DELIVERY_CHALLAN".equalsIgnoreCase(location)
+                || "DISPATCH".equalsIgnoreCase(location)
+                || "DISPATCH_SUPERVISOR".equalsIgnoreCase(location);
+        final boolean useQuintalUnit = "QUINTAL".equalsIgnoreCase(location)
+                || "SAUDA_OUTSTANDING".equalsIgnoreCase(location);
         final boolean isDeliveryChallan = "DELIVERY_CHALLAN".equalsIgnoreCase(location);
         final List<ProductBagMappingDTO> allAvailableProducts = isDeliveryChallan
                 ? productBagMappingRepo.findAllByDeletedFalse().stream()
@@ -1725,18 +1742,16 @@ public class ProductSaudaService extends BaseService {
                     ProductSaudaResponseDTO dto = mapFromProductSaudaResponseEntity(entity);
                     if (dto == null || dto.getPurchaseOrderInformation() == null) return null;
 
-                    // Product unit conversion: QUINTAL → BAG for DELIVERY_CHALLAN, BAG → QUINTAL otherwise
+                    // Product unit conversion: default dispatch unit is BAG; quintal only when requested
                     List<ProductBagMappingDTO> products = dto.getPurchaseOrderInformation().getProduct();
                     for (ProductBagMappingDTO productDto : products) {
                         ProductDTO product = productDto.getProduct();
-                        if (isDeliveryChallan) {
-                            // QUINTAL → BAG: convert quintal price back to per-bag price
+                        if (useBagUnit) {
                             if ("QUINTAL".equalsIgnoreCase(product.getType())) {
                                 product.setSaudaAmount(salesSaudaHelper.getBagPriceFromQuintalPrice(product.getSaudaAmount(), productDto.getBagWeight(), productDto.getNoPerUnit()));
                                 product.setType("BAG");
                             }
-                        } else {
-                            // BAG → QUINTAL: convert per-bag price to quintal price
+                        } else if (useQuintalUnit) {
                             if ("BAG".equalsIgnoreCase(product.getType())) {
                                 product.setSaudaAmount(salesSaudaHelper.getQuintalPriceFromBagPrice(product.getSaudaAmount(), productDto.getBagWeight(), productDto.getNoPerUnit()));
                                 product.setType("QUINTAL");
@@ -2151,10 +2166,9 @@ public class ProductSaudaService extends BaseService {
      *       by {@code ProductBagMapping.id} (= {@code product.getId()}).  Deducted from
      *       {@code quantityPerBag}.</li>
      *   <li><b>Delivery Challan</b>: {@link com.upheadmanagment.millmitra.entity.challan.DeliveryChallan}
-     *       → {@link ChallanItem}.  {@code quantityToDispatch} is always in <em>Quintal</em>
+     *       → {@link ChallanItem}.  {@code quantityToDispatchInBags} is the primary dispatch unit
      *       and is keyed by {@code DirectSaudaProduct.id} (= {@code product.getProductSaudaId()}).
-     *       Deducted from {@code quantityPerUnit} (quintal) directly, and from
-     *       {@code quantityPerBag} after converting (bags = quintal × 100 ÷ bagWeight).</li>
+     *       Deducted from {@code quantityPerBag}; cancelled challans are excluded.</li>
      * </ol>
      *
      * @param productSaudaResponseDTO the DTO to enrich (mutated in-place)
@@ -2184,9 +2198,9 @@ public class ProductSaudaService extends BaseService {
         }
 
         // ── Path 2: Delivery Challan → ChallanItem ────────────────────────────────────────────
-        // quantityToDispatch is always in Quintal, keyed by DirectSaudaProduct.id (= productSaudaId).
+        // quantityToDispatchInBags is the primary dispatch unit, keyed by DirectSaudaProduct.id (= productSaudaId).
         // Populated only when the feature flag "feature.delivery_challan.accessibility" is enabled.
-        Map<Long, BigDecimal> dispatchedQuintalBySaudaItemId = new HashMap<>();
+        Map<Long, BigDecimal> dispatchedBagsBySaudaItemId = new HashMap<>();
 
         if (featureSource.isEnabled("feature.delivery_challan.accessibility")
                 && productSaudaResponseDTO.getPurchaseOrderInformation() != null
@@ -2194,12 +2208,15 @@ public class ProductSaudaService extends BaseService {
             Long poiId = productSaudaResponseDTO.getPurchaseOrderInformation().getId();
             List<ChallanItem> challanItems = challanItemRepo.findAllByChallanSaudaId(poiId);
             for (ChallanItem item : challanItems) {
-                if (item.getSaudaItemId() != null && item.getQuantityToDispatch() != null) {
-                    dispatchedQuintalBySaudaItemId.merge(
-                            item.getSaudaItemId(),
-                            item.getQuantityToDispatch(),
-                            BigDecimal::add
-                    );
+                if (item.getSaudaItemId() == null) {
+                    continue;
+                }
+                BigDecimal qtyInBags = item.getQuantityToDispatchInBags();
+                if (qtyInBags == null && item.getQuantityToDispatch() != null) {
+                    qtyInBags = resolveChallanItemBagsFromQuintal(item);
+                }
+                if (qtyInBags != null && qtyInBags.compareTo(BigDecimal.ZERO) > 0) {
+                    dispatchedBagsBySaudaItemId.merge(item.getSaudaItemId(), qtyInBags, BigDecimal::add);
                 }
             }
         }
@@ -2221,32 +2238,35 @@ public class ProductSaudaService extends BaseService {
                     );
                 }
 
-                // Path 2 deduction: quintal keyed by DirectSaudaProduct.id (productSaudaId)
+                // Path 2 deduction: bags keyed by DirectSaudaProduct.id (productSaudaId)
                 if (product.getProductSaudaId() != null) {
-                    BigDecimal challanDispatchedQuintal =
-                            dispatchedQuintalBySaudaItemId.getOrDefault(product.getProductSaudaId(), BigDecimal.ZERO);
+                    BigDecimal challanDispatchedBags =
+                            dispatchedBagsBySaudaItemId.getOrDefault(product.getProductSaudaId(), BigDecimal.ZERO);
 
-                    if (product.getProduct() != null && challanDispatchedQuintal.compareTo(BigDecimal.ZERO) > 0) {
-
-                        // Deduct from quantityPerUnit (quintal field)
-                        if (product.getProduct().getQuantityPerUnit() != null) {
-                            product.getProduct().setQuantityPerUnit(
-                                    product.getProduct().getQuantityPerUnit()
-                                            .subtract(challanDispatchedQuintal)
-                                            .max(BigDecimal.ZERO)
-                            );
-                        }
-
-                        // Convert quintal → bags (bags = quintal × 100 / bagWeight) and deduct from quantityPerBag
-                        if (product.getProduct().getQuantityPerBag() != null
-                                && product.getBagWeight() != null
-                                && product.getBagWeight().compareTo(BigDecimal.ZERO) > 0) {
-                            BigDecimal challanDispatchedBags = challanDispatchedQuintal
-                                    .multiply(BigDecimal.valueOf(100))
-                                    .divide(product.getBagWeight(), 3, RoundingMode.DOWN);
+                    if (product.getProduct() != null && challanDispatchedBags.compareTo(BigDecimal.ZERO) > 0) {
+                        if (product.getProduct().getQuantityPerBag() != null) {
                             product.getProduct().setQuantityPerBag(
                                     product.getProduct().getQuantityPerBag()
                                             .subtract(challanDispatchedBags)
+                                            .max(BigDecimal.ZERO)
+                            );
+                        }
+                        if (product.getProduct().getQuantity() != null) {
+                            product.getProduct().setQuantity(
+                                    product.getProduct().getQuantity()
+                                            .subtract(challanDispatchedBags)
+                                            .max(BigDecimal.ZERO)
+                            );
+                        }
+                        if (product.getProduct().getQuantityPerUnit() != null
+                                && product.getBagWeight() != null
+                                && product.getBagWeight().compareTo(BigDecimal.ZERO) > 0) {
+                            BigDecimal challanDispatchedQuintal = challanDispatchedBags
+                                    .multiply(product.getBagWeight())
+                                    .divide(BigDecimal.valueOf(100), 3, RoundingMode.HALF_UP);
+                            product.getProduct().setQuantityPerUnit(
+                                    product.getProduct().getQuantityPerUnit()
+                                            .subtract(challanDispatchedQuintal)
                                             .max(BigDecimal.ZERO)
                             );
                         }
@@ -2297,6 +2317,25 @@ public class ProductSaudaService extends BaseService {
         }
 
         return productSaudaResponseDTO;
+    }
+
+    private BigDecimal resolveChallanItemBagsFromQuintal(ChallanItem item) {
+        BigDecimal inQuintal = item.getQuantityToDispatch();
+        if (inQuintal == null || item.getSaudaItemId() == null) {
+            return null;
+        }
+        return directSaudaProductRepo.findById(item.getSaudaItemId())
+                .flatMap(dsp -> productBagMappingRepo.findById(dsp.getProductId()))
+                .map(mapping -> {
+                    Double bagWeight = mapping.getBagWeight();
+                    if (bagWeight == null || bagWeight <= 0) {
+                        return inQuintal;
+                    }
+                    BigDecimal bw = BigDecimal.valueOf(bagWeight);
+                    BigDecimal npu = mapping.getNoPerUnit() != null ? mapping.getNoPerUnit() : BigDecimal.ONE;
+                    return salesSaudaHelper.getBagValueFromQuintal(inQuintal, bw, npu);
+                })
+                .orElse(inQuintal);
     }
 
 }

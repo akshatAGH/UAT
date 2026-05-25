@@ -384,9 +384,10 @@ public class ProductBhaavBookController {
      *
      * @param millIds     the list of mill IDs (optional)
      * @param requestDate the date for which to retrieve pending sauda
-     * @param location    optional context hint; when {@code DELIVERY_CHALLAN} and the sauda is an
-     *                    open sauda, the product list is expanded to contain all available products
-     *                    along with their unit rates ({@code saudaAmount}).
+     * @param location    optional context hint; dispatch quantity defaults to BAG.
+     *                    Pass {@code QUINTAL} or {@code SAUDA_OUTSTANDING} for quintal-first product units.
+     *                    When {@code DELIVERY_CHALLAN} and the sauda is an open sauda, the product list is
+     *                    expanded to contain all available products along with their unit rates ({@code saudaAmount}).
      * @param page        zero-based page number (default 0)
      * @param size        number of items per page (default 20)
      * @param search      optional search keyword matched against party name, broker name, or sauda ID

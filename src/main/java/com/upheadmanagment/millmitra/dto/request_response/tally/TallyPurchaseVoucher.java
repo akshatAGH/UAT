@@ -77,4 +77,5 @@ public class TallyPurchaseVoucher {
     private String form9R;
     private String form5R;
     private String narration;
+    private String invoiceNumber;  // from Shipment entity
 }
