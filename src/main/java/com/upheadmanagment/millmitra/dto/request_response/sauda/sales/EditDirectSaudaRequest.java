@@ -6,6 +6,7 @@
 
 package com.upheadmanagment.millmitra.dto.request_response.sauda.sales;
 
+import com.fasterxml.jackson.annotation.JsonAlias;
 import com.fasterxml.jackson.annotation.JsonFormat;
 import com.upheadmanagment.millmitra.enums.sales.DeliveryType;
 import lombok.AllArgsConstructor;
@@ -81,4 +82,11 @@ public class EditDirectSaudaRequest {
      * {@code id} null → create (requires {@code productId}); {@code id} set → update existing line.
      */
     private List<EditSaudaProductRequest> products;
+
+    /**
+     * Existing sauda product-line IDs to soft-delete in the same edit request.
+     * Useful when users remove specific products during sales processing.
+     */
+    @JsonAlias({"removeProductSaudaIds", "removedProductIds"})
+    private List<Long> removedProductSaudaIds;
 }

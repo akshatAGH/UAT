@@ -6,6 +6,7 @@
 
 package com.upheadmanagment.millmitra.dto.features.broker_app.request.open_sauda;
 
+import com.fasterxml.jackson.annotation.JsonAlias;
 import com.fasterxml.jackson.annotation.JsonFormat;
 import com.upheadmanagment.millmitra.dto.request_response.sauda.sales.EditSaudaProductRequest;
 import com.upheadmanagment.millmitra.enums.sales.DeliveryType;
@@ -95,4 +96,10 @@ public class EditOpenSaudaRequest {
      * {@code id} null → create (requires {@code productId}); {@code id} set → update existing line.
      */
     private List<EditSaudaProductRequest> products;
+
+    /**
+     * Existing sauda product-line IDs to soft-delete in the same edit request.
+     */
+    @JsonAlias({"removeProductSaudaIds", "removedProductIds"})
+    private List<Long> removedProductSaudaIds;
 }

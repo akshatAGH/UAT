@@ -43,6 +43,7 @@ import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -455,7 +456,7 @@ public class SalesSaudaHelper {
                 .map(dt -> dt.toLocalDate().atTime(23, 59, 59))
                 .sorted()
                 .distinct()
-                .collect(Collectors.toList());
+                .toList();
 
         poi.setScheduledDeliveryDate(normalized);
         poi.setExpectedDeliveryDate(normalized.get(0));
@@ -493,16 +494,23 @@ public class SalesSaudaHelper {
     }
 
     /**
-     * Creates or updates product lines from an edit request list.
+     * Creates, updates and removes product lines from a single edit request.
      *
-     * @param poi     parent sauda book
-     * @param products lines to apply; skipped when {@code null} or empty
-     * @param millIds  mills for default Ex-Mill pricing on new lines
+     * @param poi                   parent sauda book
+     * @param products              lines to create/update; skipped when {@code null} or empty
+     * @param removedProductSaudaIds line IDs to soft-delete; skipped when {@code null} or empty
+     * @param millIds               mills for default Ex-Mill pricing on new lines
      */
     @Transactional
-    public void applyProductListEdits(PurchaseOrderInformation poi, List<EditSaudaProductRequest> products, List<Long> millIds)
+    public void applyProductListEdits(PurchaseOrderInformation poi, List<EditSaudaProductRequest> products,
+                                      List<Long> removedProductSaudaIds, List<Long> millIds)
             throws EntityNotFoundException, InvalidArgumentException {
-        if (products == null || products.isEmpty()) {
+        List<Long> removalIds = (removedProductSaudaIds != null ? removedProductSaudaIds : Collections.<Long>emptyList()).stream()
+                .filter(Objects::nonNull)
+                .filter(id -> id > 0)
+                .distinct()
+                .toList();
+        if ((products == null || products.isEmpty()) && removalIds.isEmpty()) {
             return;
         }
         // Guard against accidental overwrites when a client sends the same item id multiple times.
@@ -510,7 +518,7 @@ public class SalesSaudaHelper {
         List<Long> seenIds = new ArrayList<>();
         List<EditSaudaProductRequest> creates = new ArrayList<>();
         List<EditSaudaProductRequest> updates = new ArrayList<>();
-        for (EditSaudaProductRequest line : products) {
+        for (EditSaudaProductRequest line : (products != null ? products : Collections.<EditSaudaProductRequest>emptyList())) {
             if (line == null) {
                 continue;
             }
@@ -525,11 +533,23 @@ public class SalesSaudaHelper {
                 updates.add(line);
             }
         }
+        if (!removalIds.isEmpty()) {
+            List<Long> conflictingIds = updates.stream()
+                    .map(EditSaudaProductRequest::getId)
+                    .filter(removalIds::contains)
+                    .distinct()
+                    .toList();
+            if (!conflictingIds.isEmpty()) {
+                throw new InvalidArgumentException(
+                        massagesUtil.languageProcess("SalesSaudaHelper.sauda.product.editRemoveConflict.message", null));
+            }
+            applyProductLineRemovals(poi, removalIds);
+        }
         for (EditSaudaProductRequest line : creates) {
             createProductLine(poi, line, millIds);
         }
         for (EditSaudaProductRequest line : updates) {
-            updateProductLine(poi, line, millIds);
+            updateProductLine(poi, line);
         }
     }
 
@@ -596,8 +616,8 @@ public class SalesSaudaHelper {
         directSaudaProductRepo.save(newItem);
     }
 
-    private void updateProductLine(PurchaseOrderInformation poi, EditSaudaProductRequest line, List<Long> millIds)
-            throws EntityNotFoundException, InvalidArgumentException {
+    private void updateProductLine(PurchaseOrderInformation poi, EditSaudaProductRequest line)
+            throws EntityNotFoundException {
         Optional<DirectSaudaProduct> item = directSaudaProductRepo
                 .findByIdAndPurchaseOrderInformationIdAndDeletedFalse(line.getId(), poi);
 
@@ -609,6 +629,18 @@ public class SalesSaudaHelper {
 
         throw new EntityNotFoundException(
                 massagesUtil.languageProcess("SalesSaudaHelper.sauda.product.notFound.message", null));
+    }
+
+    private void applyProductLineRemovals(PurchaseOrderInformation poi, List<Long> removalIds)
+            throws EntityNotFoundException {
+        for (Long saudaItemId : removalIds) {
+            DirectSaudaProduct item = directSaudaProductRepo
+                    .findByIdAndPurchaseOrderInformationIdAndDeletedFalse(saudaItemId, poi)
+                    .orElseThrow(() -> new EntityNotFoundException(
+                            massagesUtil.languageProcess("SalesSaudaHelper.sauda.product.notFound.message", null)));
+            item.setDeleted(true);
+            directSaudaProductRepo.save(item);
+        }
     }
 
     private void applyLineEditsToItem(DirectSaudaProduct item, EditSaudaProductRequest line) {
