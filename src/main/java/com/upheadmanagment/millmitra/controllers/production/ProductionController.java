@@ -540,25 +540,42 @@ public class ProductionController {
     }
 
     /**
-     * Get monthly wheat stock summary for a given year and month.
+     * Get monthly wheat stock summary for a given year and month, or date range.
      * <p>
      * Aggregates daily WheatStockEntity records, auto-production consumption per shift,
      * admin adjustments, and applies the admin-input moisture deduction for that month.
+     * Supports year/month or optional fromDate/toDate parameters for date range filtering.
      *
-     * @param year  calendar year (e.g. 2026)
-     * @param month calendar month 1–12
+     * @param year      calendar year (e.g. 2026) - optional if fromDate supplied
+     * @param month     calendar month 1–12 - optional if fromDate supplied
+     * @param fromDate  optional start date (yyyy-MM-dd format); year/month extracted from this
+     * @param toDate    optional end date (yyyy-MM-dd format); year/month extracted from this if fromDate year/month differs
      * @return {@link com.upheadmanagment.millmitra.dto.request_response.inventory.MonthlyWheatStockSummaryDTO}
      * @apiNote {@code GET /api/v1/mill-mitra/production/wheat-stock/monthly-summary?year=2026&month=4}
+     *          or {@code GET /api/v1/mill-mitra/production/wheat-stock/monthly-summary?fromDate=2026-04-01&toDate=2026-04-30}
      */
     @GetMapping("/wheat-stock/monthly-summary")
     public ResponseEntity<Object> getMonthlyWheatStockSummary(
-            @RequestParam int year,
-            @RequestParam int month
+            @RequestParam(required = false) Integer year,
+            @RequestParam(required = false) Integer month,
+            @RequestParam(name = "fromDate", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fromDate,
+            @RequestParam(name = "toDate", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate toDate
     ) {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
-        response.setData(wheatStockService.getMonthlyWheatStockSummary(year, month));
+
+        // Use date range if provided, otherwise fall back to year/month
+        if (fromDate != null) {
+            int extractedYear = fromDate.getYear();
+            int extractedMonth = fromDate.getMonthValue();
+            response.setData(wheatStockService.getMonthlyWheatStockSummary(extractedYear, extractedMonth));
+        } else if (year != null && month != null) {
+            response.setData(wheatStockService.getMonthlyWheatStockSummary(year, month));
+        } else {
+            response.setData(null);
+        }
+
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 

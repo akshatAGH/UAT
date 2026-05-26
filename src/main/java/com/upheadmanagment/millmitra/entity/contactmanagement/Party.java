@@ -70,7 +70,7 @@ public class Party extends BaseEntity {
     private String languagePreference;
     private String panNumber;
     // TDS percentage applicable for this party. Using Double to allow null when not set.
-    private double tdsPercentage;
+    private Double tdsPercentage;
 
     // Bank / payment account information
     private String accountName;

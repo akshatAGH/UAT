@@ -25,7 +25,9 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import org.springframework.format.annotation.DateTimeFormat;
 import java.time.LocalTime;
 import java.util.List;
 
@@ -331,18 +333,18 @@ public class InboundController {
      * @author SUNIT MAL
      * @since 24-07-25
      */
-    @GetMapping("/get-all-claim-reports")
+     @GetMapping("/get-all-claim-reports")
     public ResponseEntity<Object> getAllClaimReports(
-            @RequestParam(name = "fromDate", required = false) LocalDateTime fromDate,
-            @RequestParam(name = "toDate", required = false) LocalDateTime toDate,
+            @RequestParam(name = "fromDate", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fromDate,
+            @RequestParam(name = "toDate", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate toDate,
             @RequestParam(name = "count", required = false, defaultValue = "0") int count
     ) {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
         response.setData(inboundService.getClaimReport(
-                fromDate != null ? fromDate.withHour(0).withMinute(0).withSecond(0) : LocalDateTime.now().with(LocalTime.MIN),
-                toDate != null ? toDate.withHour(23).withMinute(59).withSecond(59) : LocalDateTime.now().with(LocalTime.MAX),
+                fromDate != null ? fromDate.atStartOfDay() : LocalDateTime.now().with(LocalTime.MIN),
+                toDate != null ? toDate.atTime(23, 59, 59) : LocalDateTime.now().with(LocalTime.MAX),
                 count
         ));
         return new ResponseEntity<>(response, HttpStatus.OK);
