@@ -344,8 +344,7 @@ public class BrokerPartyAndSegmentationService extends BaseService {
         }
         Party party = partyRepo.findByWhatsappNumber(partyDto.getWhatsappNumber()).orElse(modelMapper.map(partyDto, Party.class));
         party.setPurchaseSupplier(true);
-        // ensure tdsPercentage from DTO is persisted when creating a new party
-        party.setTdsPercentage(partyDto.getTdsPercentage());
+        party.setTdsPercentage(Objects.requireNonNullElse(partyDto.getTdsPercentage(), 0.0));
 
         if (!StringUtils.hasLength(party.getProfileImage())) {
             party.setProfileImage(baseUrl + "/media/party.jpeg");
