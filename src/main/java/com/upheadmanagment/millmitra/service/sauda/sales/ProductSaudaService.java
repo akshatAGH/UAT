@@ -1963,9 +1963,13 @@ public class ProductSaudaService extends BaseService {
 
         salesSaudaHelper.assertSaudaEditable(poi);
         applyDirectSaudaHeaderEdits(poi, request);
-        if (request.getProducts() != null && !request.getProducts().isEmpty()) {
+        if ((request.getProducts() != null && !request.getProducts().isEmpty())
+                || (request.getRemovedProductSaudaIds() != null && !request.getRemovedProductSaudaIds().isEmpty())) {
             salesSaudaHelper.applyProductListEdits(
-                    poi, request.getProducts(), userAuthProvider.getUserDetails().getMills());
+                    poi,
+                    request.getProducts(),
+                    request.getRemovedProductSaudaIds(),
+                    userAuthProvider.getUserDetails().getMills());
         }
 
         poi = purchaseOrderInformationRepo.save(poi);
