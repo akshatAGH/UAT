@@ -49,7 +49,8 @@ public class UserInformationFromCache {
      * @param user The user object to cache.
      * @return The cached user object.
      */
-    @CachePut(value = "userCache", key = "#user.username")
+    // Use positional args to avoid reliance on compiled parameter names
+    @CachePut(value = "userCache", key = "#root.args[0].username")
     public User cacheUser(User user) {
         // log.info("Caching user: {}", user.getUsername());
         return user;
@@ -62,7 +63,7 @@ public class UserInformationFromCache {
      * @param username The username of the user to retrieve.
      * @return The user object.
      */
-    @Cacheable(value = "userCache", key = "#username")
+    @Cacheable(value = "userCache", key = "#root.args[0]")
     public User getUserFromCache(String username) {
         return userRepository.findByUsernameAndDeletedFalse(username).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("UserService.user.EntityNotFoundException.message")));
     }
