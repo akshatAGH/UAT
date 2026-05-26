@@ -17,12 +17,11 @@ import com.upheadmanagment.millmitra.telemetry.annotation.TrackFeature;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-import org.springframework.format.annotation.DateTimeFormat;
-import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -80,14 +79,12 @@ public class OtherExpenseController {
     @GetMapping("/get-all")
     public ResponseEntity<Object> getAll(
             @RequestParam(required = false) Long millId,
-            @RequestParam(name = "from-date", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fromDate,
-            @RequestParam(name = "to-date", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate toDate) {
+            @RequestParam(name = "from-date", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime fromDate,
+            @RequestParam(name = "to-date", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime toDate) {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
-        LocalDateTime from = fromDate != null ? fromDate.atStartOfDay() : null;
-        LocalDateTime to = toDate != null ? toDate.atTime(23, 59, 59) : null;
-        response.setData(otherExpenseService.getAll(millId, from, to));
+        response.setData(otherExpenseService.getAll(millId, fromDate, toDate));
         return ResponseEntity.ok(response);
     }
 

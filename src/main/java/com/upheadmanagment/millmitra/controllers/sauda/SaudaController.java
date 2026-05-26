@@ -31,11 +31,10 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDate;
-import java.time.LocalDateTime;
-import org.springframework.format.annotation.DateTimeFormat;
+import java.time.LocalTime;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
-import java.time.LocalTime;
+import java.time.LocalDateTime;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -130,11 +129,11 @@ public class SaudaController {
      * @since 21-07-25
      */
     @GetMapping("/draft/by-date") // TODO: APP USE
-    public ResponseEntity<Object> getAllDraftBhaavByDateBases(@RequestParam(name = "request-date") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate requestDate) throws InvalidArgumentException, AppException, JsonProcessingException {
+    public ResponseEntity<Object> getAllDraftBhaavByDateBases(@RequestParam(name = "request-date") LocalDateTime requestDate) throws InvalidArgumentException, AppException, JsonProcessingException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
-        response.setData(saudaService.getAllDraft(requestDate != null ? requestDate.atStartOfDay() : null));
+        response.setData(saudaService.getAllDraft(requestDate));
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
@@ -151,11 +150,11 @@ public class SaudaController {
      * @since 21-07-25
      */
     @GetMapping("/requested-draft/by-date") // TODO: APP USE
-    public ResponseEntity<Object> getAllRequestedDraftBhaavByDateBases(@RequestParam(name = "request-date") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate requestDate) throws InvalidArgumentException, AppException {
+    public ResponseEntity<Object> getAllRequestedDraftBhaavByDateBases(@RequestParam(name = "request-date") LocalDateTime requestDate) throws InvalidArgumentException, AppException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
-        response.setData(saudaService.getAllRequestDraft(requestDate != null ? requestDate.atStartOfDay() : null));
+        response.setData(saudaService.getAllRequestDraft(requestDate));
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
@@ -214,11 +213,11 @@ public class SaudaController {
      * @since 21-07-25
      */
     @GetMapping("/get-by-date") // TODO: APP USE
-    public ResponseEntity<Object> getAllByDateBases(@RequestParam(name = "request-date") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate requestDate) throws JsonProcessingException {
+    public ResponseEntity<Object> getAllByDateBases(@RequestParam(name = "request-date") LocalDateTime requestDate) throws JsonProcessingException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
-        response.setData(saudaService.getAllBhaavBaseOnDate(requestDate != null ? requestDate.atStartOfDay() : null));
+        response.setData(saudaService.getAllBhaavBaseOnDate(requestDate));
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
@@ -297,11 +296,11 @@ public class SaudaController {
      * @since 21-07-25
      */
     @GetMapping("/get-all-requests-by-date") // TODO: APP USE
-    public ResponseEntity<Object> getAllRequestsByDate(@RequestParam(name = "request-date", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate requestDate) {
+    public ResponseEntity<Object> getAllRequestsByDate(@RequestParam(name = "request-date", required = false) LocalDateTime requestDate) {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
-        response.setData(saudaService.getAllSaudaReport(requestDate != null ? requestDate.atStartOfDay() : null));
+        response.setData(saudaService.getAllSaudaReport(requestDate));
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
@@ -341,11 +340,11 @@ public class SaudaController {
      * @since 21-07-25
      */
     @GetMapping("/get-forwarded-requests") // TODO: APP USE
-    public ResponseEntity<Object> getForwardedRequests(@RequestParam(name = "request-date") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate requestDate) throws InvalidArgumentException, AppException {
+    public ResponseEntity<Object> getForwardedRequests(@RequestParam(name = "request-date") LocalDateTime requestDate) throws InvalidArgumentException, AppException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
-        response.setData(saudaService.getAllForwardRequest(requestDate != null ? requestDate.atStartOfDay() : null));
+        response.setData(saudaService.getAllForwardRequest(requestDate));
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
@@ -387,23 +386,23 @@ public class SaudaController {
      */
     @GetMapping("/saudaReport") // TODO : ADMIN USE
     @TrackFeature("PURCHASE_SAUDA_REPORT") // Assuming this is the correct feature name for tracking
-    public ResponseEntity<Object> saudaReport(@RequestParam(name = "fromDate", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fromDate,
-                                              @RequestParam(name = "toDate", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate toDate) throws AppException, InvalidArgumentException {
+    public ResponseEntity<Object> saudaReport(@RequestParam(name = "from-date", required = false) LocalDateTime fromDate,
+                                              @RequestParam(name = "to-date", required = false) LocalDateTime toDate) throws AppException, InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
-        response.setData(saudaService.getAllSauda(fromDate != null ? fromDate.atStartOfDay() : null, toDate != null ? toDate.atTime(23,59,59) : null, null));
+        response.setData(saudaService.getAllSauda(fromDate, toDate, null));
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
     @GetMapping("/purchase-executive/pending-transactions-ui")
     @TrackFeature("PURCHASE_EXECUTIVE_PENDING_TRANSACTIONS_UI")
-    public ResponseEntity<Object> purchaseExecutivePendingTransactions(@RequestParam(name = "from-date", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fromDate,
-                                                                       @RequestParam(name = "to-date", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate toDate) {
+    public ResponseEntity<Object> purchaseExecutivePendingTransactions(@RequestParam(name = "from-date", required = false) LocalDateTime fromDate,
+                                                                       @RequestParam(name = "to-date", required = false) LocalDateTime toDate) {
         GlobalResponse<List<PurchaseExecutiveTransactionViewDTO>> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
-        response.setData(saudaService.getPurchaseExecutiveTransactions(fromDate != null ? fromDate.atStartOfDay() : null, toDate != null ? toDate.atTime(23,59,59) : null));
+        response.setData(saudaService.getPurchaseExecutiveTransactions(fromDate, toDate));
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
@@ -429,11 +428,11 @@ public class SaudaController {
      */
     @GetMapping("/saudaReport/byStatus")
     @TrackFeature("PURCHASE_SAUDA_REPORT_BY_STATUS")
-    public ResponseEntity<Object> saudaReport(@RequestParam(name = "request-date", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fromDate) {
+    public ResponseEntity<Object> saudaReport(@RequestParam(name = "request-date", required = false) LocalDateTime fromDate) {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
-        response.setData(saudaService.getAllSaudaListByStatus(ResponseStatus.COMMIT, fromDate != null ? fromDate.atStartOfDay() : null));
+        response.setData(saudaService.getAllSaudaListByStatus(ResponseStatus.COMMIT, fromDate));
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
@@ -672,7 +671,7 @@ public class SaudaController {
     @PostMapping("/get-negotiation/whatsapp")
     public ResponseEntity<Object> negotiationInformationForWhatsApp(@RequestBody NegotiationInfoItem negotiationInfoItem) throws InvalidArgumentException, EntityNotFoundException {
         var info = saudaService.getWhatsAppNegotiationInformation(negotiationInfoItem.requirement_id(), negotiationInfoItem.mobile_number());
-        long expiry = LocalDate.now().atTime(17, 0).atZone(ZoneId.of("Asia/Kolkata")).toEpochSecond();
+        long expiry = ZonedDateTime.of(LocalDate.now(), LocalTime.of(17, 0), ZoneId.of("Asia/Kolkata")).toEpochSecond();
         Map<String, Object> data = new LinkedHashMap<>();
         data.put("negotiationId", info.negotiationId());
         data.put("bhaav", info.bhaav());

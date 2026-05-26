@@ -19,9 +19,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-import java.time.LocalDate;
 import java.time.LocalDateTime;
-import org.springframework.format.annotation.DateTimeFormat;
 import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
@@ -135,9 +133,8 @@ public class TallyController {
      */
     @GetMapping("/sales/voucher-up/preview")
     public GlobalResponse<Object> previewSalesVoucher(
-            @RequestParam("date") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) {
-        LocalDateTime dt = date != null ? date.atStartOfDay() : null;
-        return GlobalResponse.of(200, tallyService.getSalesVoucherPreview(dt),
+            @RequestParam("date") LocalDateTime date) {
+        return GlobalResponse.of(200, tallyService.getSalesVoucherPreview(date),
                 "Sales voucher preview fetched successfully");
     }
 }
