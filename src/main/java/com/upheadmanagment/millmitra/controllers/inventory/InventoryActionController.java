@@ -20,7 +20,9 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import org.springframework.format.annotation.DateTimeFormat;
 import java.util.Objects;
 
 @RestController
@@ -130,11 +132,11 @@ public class InventoryActionController {
      * @since 21-07-25
      */
     @GetMapping("/get-all")
-    public ResponseEntity<Object> getLogsGroupedByDate(@RequestParam(name = "requestDate", required = false) LocalDateTime requestDate) throws InvalidArgumentException {
+    public ResponseEntity<Object> getLogsGroupedByDate(@RequestParam(name = "requestDate", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate requestDate) throws InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess(successMessage, null));
-        response.setData(inventoryActionService.getAllInventoryRequestResponseByDate(requestDate));
+        response.setData(inventoryActionService.getAllInventoryRequestResponseByDate(requestDate != null ? requestDate.atStartOfDay() : null));
         return ResponseEntity.ok(response);
     }
 
@@ -150,13 +152,18 @@ public class InventoryActionController {
      * @since 21-07-25
      */
     @GetMapping("/get-all-from-end-date") // TODO : ADMIN USE
-    public ResponseEntity<Object> getLogsGroupedByDateEnd(@RequestParam(name = "requestDate", required = false) LocalDateTime requestDate,
-                                                          @RequestParam(name = "toDate", required = false) LocalDateTime toDate,
+    public ResponseEntity<Object> getLogsGroupedByDateEnd(@RequestParam(name = "requestDate", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate requestDate,
+                                                          @RequestParam(name = "toDate", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate toDate,
                                                           @RequestParam(name = "search", required = false) String search) {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess(successMessage, null));
-        response.setData(inventoryActionService.getAllInventoryReportByDateAccept(requestDate, toDate, null, search));
+        response.setData(inventoryActionService.getAllInventoryReportByDateAccept(
+                requestDate != null ? requestDate.atStartOfDay() : null,
+                toDate != null ? toDate.atTime(23,59,59) : null,
+                null,
+                search
+        ));
         return ResponseEntity.ok(response);
     }
 
@@ -191,11 +198,11 @@ public class InventoryActionController {
      * @since 21-07-25
      */
     @GetMapping("/get-all-delivered")
-    public ResponseEntity<Object> getLogsGroupedByDateAccept(@RequestParam(name = "requestDate", required = false) LocalDateTime requestDate) throws InvalidArgumentException {
+    public ResponseEntity<Object> getLogsGroupedByDateAccept(@RequestParam(name = "requestDate", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate requestDate) throws InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess(successMessage, null));
-        response.setData(inventoryActionService.getAllInventoryRequestResponseByDateAccept(requestDate));
+        response.setData(inventoryActionService.getAllInventoryRequestResponseByDateAccept(requestDate != null ? requestDate.atStartOfDay() : null));
         return ResponseEntity.ok(response);
     }
 
@@ -211,11 +218,11 @@ public class InventoryActionController {
      * @since 21-07-25
      */
     @GetMapping("/get-all-dept-head")
-    public ResponseEntity<Object> getLogsGroupedByDateSaleHead(@RequestParam(name = "requestDate", required = false) LocalDateTime requestDate) throws InvalidArgumentException {
+    public ResponseEntity<Object> getLogsGroupedByDateSaleHead(@RequestParam(name = "requestDate", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate requestDate) throws InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess(successMessage, null));
-        response.setData(inventoryActionService.getAllInventoryRequestResponseByDateSH_Approve(requestDate));
+        response.setData(inventoryActionService.getAllInventoryRequestResponseByDateSH_Approve(requestDate != null ? requestDate.atStartOfDay() : null));
         return ResponseEntity.ok(response);
     }
 
@@ -231,11 +238,11 @@ public class InventoryActionController {
      * @since 21-07-25
      */
     @GetMapping("/get-all-pending")
-    public ResponseEntity<Object> getLogsGroupedByDatePending(@RequestParam(name = "requestDate", required = false) LocalDateTime requestDate) throws InvalidArgumentException {
+    public ResponseEntity<Object> getLogsGroupedByDatePending(@RequestParam(name = "requestDate", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate requestDate) throws InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess(successMessage, null));
-        response.setData(inventoryActionService.getAllInventoryRequestResponseByDatePending(requestDate));
+        response.setData(inventoryActionService.getAllInventoryRequestResponseByDatePending(requestDate != null ? requestDate.atStartOfDay() : null));
         return ResponseEntity.ok(response);
     }
 

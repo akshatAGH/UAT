@@ -25,8 +25,10 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.io.IOException;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import org.springframework.format.annotation.DateTimeFormat;
 
 @Slf4j
 @RestController
@@ -65,7 +67,7 @@ public class DeliveryChallanController {
 
     @GetMapping("/all") // TODO : ADMIN USE
     public ResponseEntity<Object> getAllChallan(
-            @RequestParam(value = "requestDate", required = false) LocalDateTime localDateTime,
+            @RequestParam(value = "requestDate", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate localDate,
             @RequestParam(value = "search", required = false) String query,
             @RequestParam(value = "bagOnly", required = false, defaultValue = "false") boolean bagOnly,
             @RequestParam(value = "saudaId", required = false) String saudaId,
@@ -74,7 +76,7 @@ public class DeliveryChallanController {
         return ResponseEntity.ok(
                 GlobalResponse.of(
                         HttpStatus.OK.value(),
-                        deliveryChallanService.getAllChallans(localDateTime, query, bagOnly, saudaId, poId, excludePushed),
+                        deliveryChallanService.getAllChallans(localDate != null ? localDate.atStartOfDay() : null, query, bagOnly, saudaId, poId, excludePushed),
                         massagesUtil.languageProcess("global.success.message", null)
                 )
         );
@@ -151,11 +153,12 @@ public class DeliveryChallanController {
 
     @GetMapping("/export")
     public ResponseEntity<byte[]> exportChallans(
-            @RequestParam("requestDate") LocalDateTime requestDate) {
+            @RequestParam("requestDate") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate requestDate) {
         try {
-            byte[] excelBytes = deliveryChallanService.exportChallansToExcel(requestDate);
+            LocalDateTime dt = requestDate != null ? requestDate.atStartOfDay() : null;
+            byte[] excelBytes = deliveryChallanService.exportChallansToExcel(dt);
             String filename = "delivery-challans-"
-                    + requestDate.toLocalDate().format(DateTimeFormatter.ofPattern("dd-MM-yyyy"))
+                    + (requestDate != null ? requestDate.format(DateTimeFormatter.ofPattern("dd-MM-yyyy")) : "unknown")
                     + ".xlsx";
             HttpHeaders headers = new HttpHeaders();
             headers.setContentType(MediaType.parseMediaType(

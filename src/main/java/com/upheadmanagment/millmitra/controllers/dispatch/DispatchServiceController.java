@@ -23,7 +23,9 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import org.springframework.format.annotation.DateTimeFormat;
 import java.util.List;
 import java.util.Objects;
 
@@ -77,15 +79,17 @@ public class DispatchServiceController {
     @GetMapping("/get-dispatch-report")
     @TrackFeature("DISPATCH_DELIVERY_REPORT")
     public ResponseEntity<Object> getAllDispatchDelivery(
-            @RequestParam(value = "date", required = false) LocalDateTime date,
-            @RequestParam(value = "from-date", required = false) LocalDateTime fromDate,
-            @RequestParam(value = "to-date", required = false) LocalDateTime toDate
+            @RequestParam(value = "date", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
+            @RequestParam(value = "fromDate", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fromDate,
+            @RequestParam(value = "toDate", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate toDate
     ) {
         GlobalResponse<Object> response = new GlobalResponse<>();
         if (Objects.nonNull(fromDate) && Objects.nonNull(toDate)) {
-            response.setData(dispatchDeliveryService.getAllDispatchDeliveriesByDate(fromDate, toDate, false, null));
+            response.setData(dispatchDeliveryService.getAllDispatchDeliveriesByDate(fromDate.atStartOfDay(), toDate.atTime(23, 59, 59), false, null));
+        } else if (Objects.nonNull(date)) {
+            response.setData(dispatchDeliveryService.getAllDispatchDeliveriesByDate(date.atStartOfDay(), null));
         } else {
-            response.setData(dispatchDeliveryService.getAllDispatchDeliveriesByDate(date, null));
+            response.setData(dispatchDeliveryService.getAllDispatchDeliveriesByDate((LocalDateTime) null, null));
         }
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess(successMessage, null));
@@ -125,15 +129,17 @@ public class DispatchServiceController {
      */
     @GetMapping("/getByDate") // TODO: APP USE
     public ResponseEntity<Object> getAllDispatchDeliveryByDate(
-            @RequestParam(value = "date", required = false) LocalDateTime date,
-            @RequestParam(value = "from-date", required = false) LocalDateTime fromDate,
-            @RequestParam(value = "to-date", required = false) LocalDateTime toDate
+            @RequestParam(value = "date", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
+            @RequestParam(value = "fromDate", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fromDate,
+            @RequestParam(value = "toDate", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate toDate
     ) {
         GlobalResponse<Object> response = new GlobalResponse<>();
         if (Objects.nonNull(date)) {
-            response.setData(dispatchDeliveryService.getAllDispatchDeliveriesByDate(date, null));
+            response.setData(dispatchDeliveryService.getAllDispatchDeliveriesByDate(date.atStartOfDay(), null));
+        } else if (Objects.nonNull(fromDate) && Objects.nonNull(toDate)) {
+            response.setData(dispatchDeliveryService.getAllDispatchDeliveriesByDate(fromDate.atStartOfDay(), toDate.atTime(23, 59, 59), false, null));
         } else {
-            response.setData(dispatchDeliveryService.getAllDispatchDeliveriesByDate(fromDate, toDate, false, null));
+            response.setData(dispatchDeliveryService.getAllDispatchDeliveriesByDate((LocalDateTime) null, null));
         }
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess(successMessage, null));
