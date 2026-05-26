@@ -370,8 +370,20 @@ public class InventoryActionService extends BaseService {
      */
     @SneakyThrows
     public List<InventoryRequestResponseDTO> getAllInventoryReportByDateAccept(LocalDateTime requestDate, LocalDateTime toDate, List<Long> millIds, String search) {
+        // Normalize dates - ensure requestDate is start of day and toDate is end of day
         requestDate = Objects.requireNonNullElse(requestDate, LocalDateTime.now()).toLocalDate().atStartOfDay();
-        toDate = Objects.requireNonNullElse(toDate, requestDate.toLocalDate().atTime(23, 59, 59));
+        toDate = Objects.requireNonNullElse(toDate, requestDate.toLocalDate().atTime(23, 59, 59, 999_999_999));
+
+        // Ensure toDate is after requestDate
+        if (toDate.isBefore(requestDate)) {
+            toDate = requestDate.toLocalDate().atTime(23, 59, 59, 999_999_999);
+        }
+
+        // Treat empty string as null for search
+        if (search != null && search.trim().isEmpty()) {
+            search = null;
+        }
+
         List<InventoryEnums.ApprovalStatus> allStatuses = Arrays.asList(InventoryEnums.ApprovalStatus.values());
         List<InventoryRequest> inventoryRequests;
         if (Objects.nonNull(millIds)) {
