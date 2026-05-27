@@ -42,6 +42,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import org.springframework.format.annotation.DateTimeFormat;
 
 @Slf4j
 @RestController
@@ -399,17 +400,18 @@ public class ProductBhaavBookController {
      */
     @GetMapping("/get-pending-sauda") // TODO : ADMIN USE
     public ResponseEntity<Object> getAllPendingSauda(@RequestParam(name = "millId", required = false) Long millIds,
-                                                     @RequestParam(name = "requestDate") LocalDateTime requestDate,
+                                                     @RequestParam(name = "requestDate", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate requestDate,
                                                      @RequestParam(name = "location", required = false) String location,
                                                      @RequestParam(name = "page", defaultValue = "0") int page,
                                                      @RequestParam(name = "size", defaultValue = "20") int size,
                                                      @RequestParam(name = "search", required = false) String search) throws JsonProcessingException {
-        GlobalResponse<Object> response = new GlobalResponse<>();
-        response.setData(productSaudaService.getSalesPendingSauda(Objects.isNull(millIds) ? List.of() : List.of(millIds), requestDate, location, page, size, search));
-        response.setStatus(HttpStatus.OK.value());
-        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
-        return new ResponseEntity<>(response, HttpStatus.OK);
-    }
+         GlobalResponse<Object> response = new GlobalResponse<>();
+         LocalDateTime requestDateTime = requestDate != null ? requestDate.atStartOfDay() : LocalDateTime.now().with(LocalTime.MIN);
+         response.setData(productSaudaService.getSalesPendingSauda(Objects.isNull(millIds) ? List.of() : List.of(millIds), requestDateTime, location, page, size, search));
+         response.setStatus(HttpStatus.OK.value());
+         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+         return new ResponseEntity<>(response, HttpStatus.OK);
+     }
 
     /**
      * Retrieves negotiation information for WhatsApp based on the provided requirement ID and mobile number.
