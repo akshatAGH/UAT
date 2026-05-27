@@ -637,33 +637,6 @@ public class InboundService extends BaseService {
         return sortAndBuildInboundResponses(groupedBySaudaId);
     }
 
-    public List<InboundingDTO> getInboundDetailsFlatByDate(LocalDateTime fromDate, LocalDateTime toDate, boolean cron, List<Long> millIds) throws JsonProcessingException {
-        boolean isAdmin = userAuthProvider.getUserDetails().getRoles().contains(Roles.ADMIN.name());
-        String millsJson = objectMapper.writeValueAsString(Objects.requireNonNullElse(userAuthProvider.getUserDetails().getMills(), List.of()));
-        if (cron) {
-            millsJson = objectMapper.writeValueAsString(millIds);
-        }
-        fromDate = Objects.requireNonNullElse(fromDate, LocalDateTime.now()).toLocalDate().atStartOfDay();
-        toDate = Objects.requireNonNullElse(toDate, fromDate.toLocalDate().atTime(23, 59, 59));
-
-        List<InboundDetails> orderedEntities;
-        if (isAdmin) {
-            orderedEntities = inboundDetailsRepo.findByCreatedAtBetweenAndDeletedFalseOrderByCreatedAtDescIdDesc(fromDate, toDate);
-        } else {
-            orderedEntities = inboundDetailsRepo.findByCreatedAtBetweenAndDeletedFalseAndMillIdsWithinOrderByCreatedAtDescIdDesc(fromDate, toDate, millsJson);
-        }
-
-        Comparator<InboundingDTO> inboundCreatedAtDesc = Comparator
-                .comparing(InboundingDTO::getCreatedAt, Comparator.nullsLast(Comparator.reverseOrder()))
-                .thenComparing(InboundingDTO::getId, Comparator.nullsLast(Comparator.reverseOrder()));
-
-        return orderedEntities.stream()
-                .map(this::mapFromInboundDetailsEntity)
-                .filter(Objects::nonNull)
-                .sorted(inboundCreatedAtDesc)
-                .toList();
-    }
-
     private List<InboundResponseDTO> sortAndBuildInboundResponses(Map<Long, List<InboundingDTO>> groupedBySaudaId) {
         Comparator<InboundingDTO> inboundCreatedAtDesc = Comparator
                 .comparing(InboundingDTO::getCreatedAt, Comparator.nullsLast(Comparator.reverseOrder()))
@@ -682,12 +655,16 @@ public class InboundService extends BaseService {
                 .thenComparing(Map.Entry::getKey, Comparator.nullsLast(Comparator.reverseOrder())));
 
         return sortedGroups.stream()
-                .map(entry -> InboundResponseDTO.builder()
-                        .inboundingDetails(entry.getValue())
-                        .saudaBookDetails(saudaService.mapToSaudaBookEntity(
-                                saudaBookRepo.findById(entry.getKey()).orElse(SaudaBook.builder().build())
-                        ))
-                        .build())
+                .map(entry -> {
+                    InboundingDTO latestInbound = getLatestInboundForSort(entry.getValue());
+                    return InboundResponseDTO.builder()
+                            .inboundingDetails(entry.getValue())
+                            .saudaBookDetails(saudaService.mapToSaudaBookEntity(
+                                    saudaBookRepo.findById(entry.getKey()).orElse(SaudaBook.builder().build())
+                            ))
+                            .latestInboundCreatedAt(latestInbound != null ? latestInbound.getCreatedAt() : null)
+                            .build();
+                })
                 .toList();
     }
 
