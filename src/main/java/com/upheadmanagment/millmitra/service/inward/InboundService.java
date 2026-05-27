@@ -626,7 +626,46 @@ public class InboundService extends BaseService {
             groupedBySaudaId.computeIfAbsent(dto.getSaudaId(), k -> new ArrayList<>()).add(dto);
         }
 
-        return groupedBySaudaId.entrySet().stream()
+        // Final sort (stable + deterministic) based on the *latest activity* in each inbound row.
+        // This matches UI expectations better than relying only on createdAt.
+        Comparator<InboundingDTO> inboundActivityDesc = Comparator
+                .comparing((InboundingDTO d) -> {
+                    if (d == null) return null;
+                    LocalDateTime payment = null;
+                    try {
+                        // Some DTOs may carry paymentCompletionTime in different shapes; ignore if not resolvable.
+                        Object pct = d.getPaymentCompletionTime();
+                        if (pct instanceof LocalDateTime ldt) {
+                            payment = ldt;
+                        }
+                    } catch (Exception ignored) {
+                        payment = null;
+                    }
+                    LocalDateTime updated = d.getUpdatedAt();
+                    LocalDateTime created = d.getCreatedAt();
+                    if (payment != null) return payment;
+                    if (updated != null) return updated;
+                    return created;
+                }, Comparator.nullsLast(Comparator.naturalOrder()))
+                .reversed()
+                .thenComparing(InboundingDTO::getId, Comparator.nullsLast(Comparator.naturalOrder()))
+                .reversed();
+
+        List<Map.Entry<Long, List<InboundingDTO>>> sortedGroups = new ArrayList<>(groupedBySaudaId.entrySet());
+        for (Map.Entry<Long, List<InboundingDTO>> e : sortedGroups) {
+            if (e.getValue() != null) {
+                e.getValue().sort(inboundActivityDesc);
+            }
+        }
+        sortedGroups.sort(Comparator
+                .comparing((Map.Entry<Long, List<InboundingDTO>> e) -> {
+                    List<InboundingDTO> list = e.getValue();
+                    return (list == null || list.isEmpty()) ? null : list.get(0);
+                }, Comparator.nullsLast(inboundActivityDesc))
+                .thenComparing(Map.Entry::getKey, Comparator.nullsLast(Comparator.naturalOrder()))
+                .reversed());
+
+        return sortedGroups.stream()
                 .map(entry -> InboundResponseDTO.builder()
                         .inboundingDetails(entry.getValue())
                         .saudaBookDetails(saudaService.mapToSaudaBookEntity(
