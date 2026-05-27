@@ -26,6 +26,7 @@ import org.springframework.web.bind.annotation.*;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Objects;
+import org.springframework.format.annotation.DateTimeFormat;
 
 
 @Slf4j
@@ -77,9 +78,9 @@ public class DispatchServiceController {
     @GetMapping("/get-dispatch-report")
     @TrackFeature("DISPATCH_DELIVERY_REPORT")
     public ResponseEntity<Object> getAllDispatchDelivery(
-            @RequestParam(value = "date", required = false) LocalDateTime date,
-            @RequestParam(value = "from-date", required = false) LocalDateTime fromDate,
-            @RequestParam(value = "to-date", required = false) LocalDateTime toDate
+            @RequestParam(value = "date", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime date,
+            @RequestParam(value = "fromDate", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime fromDate,
+            @RequestParam(value = "toDate", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime toDate
     ) {
         GlobalResponse<Object> response = new GlobalResponse<>();
         if (Objects.nonNull(fromDate) && Objects.nonNull(toDate)) {

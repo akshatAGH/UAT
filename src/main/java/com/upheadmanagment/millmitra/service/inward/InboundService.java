@@ -312,6 +312,9 @@ public class InboundService extends BaseService {
      * @throws JsonProcessingException if there is an error in JSON processing
      */
     public List<InboundResponseDTO> getInboundDetailsByDate(LocalDateTime dateTime) throws JsonProcessingException {
+        if (dateTime == null) {
+            dateTime = LocalDateTime.now();
+        }
         // Convert to LocalDate to compare without time
         LocalDate dateOnly = dateTime.toLocalDate();
         boolean isAdmin = userAuthProvider.getUserDetails().getRoles().contains(Roles.ADMIN.name());
@@ -347,6 +350,10 @@ public class InboundService extends BaseService {
     public List<InboundResponseDTO> getInwardSummery(LocalDateTime fromDate, LocalDateTime toDate, List<Long> millIds) throws JsonProcessingException {
         List<String> saudaStatuses = List.of(SaudaStatus.PAYMENT_COMPLETED.name(), SaudaStatus.UNLOADING_COMPLETE.name());
         boolean isAdmin = userAuthProvider.getUserDetails().getRoles().contains(Roles.ADMIN.name());
+        LocalDateTime effectiveFromDate = Objects.requireNonNullElse(fromDate, Objects.requireNonNullElse(toDate, LocalDateTime.now()));
+        LocalDateTime effectiveToDate = Objects.requireNonNullElse(toDate, effectiveFromDate);
+        LocalDateTime startDate = effectiveFromDate.toLocalDate().atStartOfDay();
+        LocalDateTime endDate = effectiveToDate.toLocalDate().atTime(23, 59, 59);
         String millsJson;
         if (Objects.isNull(millIds)) {
             millsJson = objectMapper.writeValueAsString(Objects.requireNonNullElse(userAuthProvider.getUserDetails().getMills(), List.of()));
@@ -355,7 +362,7 @@ public class InboundService extends BaseService {
         }
         Map<Long, List<InboundingDTO>> groupedBySaudaId;
         if (isAdmin) {
-            groupedBySaudaId = inboundDetailsRepo.findAllBySaudaStatusesAndPaymentCompletionTimeBetween(saudaStatuses, fromDate.toLocalDate().atStartOfDay(), toDate.toLocalDate().plusDays(1).atStartOfDay().minusSeconds(1)).stream().map(e -> {
+            groupedBySaudaId = inboundDetailsRepo.findAllBySaudaStatusesAndPaymentCompletionTimeBetween(saudaStatuses, startDate, endDate).stream().map(e -> {
                 InboundingDTO inboundingDTO = mapFromInboundDetailsEntity(e);
                 inboundingDTO.setClaims(claimsInformationForTally(inboundingDTO));
                 if (inboundingDTO.getShipment().getSupplierResponse() == null)
@@ -365,7 +372,7 @@ public class InboundService extends BaseService {
                 return inboundingDTO;
             }).toList().stream().collect(Collectors.groupingBy(InboundingDTO::getSaudaId));
         } else {
-            groupedBySaudaId = inboundDetailsRepo.findAllBySaudaStatusesAndPaymentCompletionTimeBetweenAndMillIdsWithin(saudaStatuses, fromDate.toLocalDate().atStartOfDay(), toDate.toLocalDate().plusDays(1).atStartOfDay().minusSeconds(1), millsJson)
+            groupedBySaudaId = inboundDetailsRepo.findAllBySaudaStatusesAndPaymentCompletionTimeBetweenAndMillIdsWithin(saudaStatuses, startDate, endDate, millsJson)
                     .stream().map(e -> {
                         InboundingDTO inboundingDTO = mapFromInboundDetailsEntity(e);
                         inboundingDTO.setClaims(claimsInformationForTally(inboundingDTO));
