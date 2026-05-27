@@ -438,7 +438,7 @@ public class TransportSaudaService extends BaseService {
     @SneakyThrows
     public List<TransporterRegisterDTO> getTransporterRegister(LocalDateTime fromDate, LocalDateTime toDate, boolean cron, List<Long> mills) {
         fromDate = Objects.requireNonNullElse(fromDate, LocalDateTime.now()).toLocalDate().atStartOfDay();
-        toDate = Objects.requireNonNullElse(toDate.toLocalDate(), fromDate.toLocalDate()).atTime(23, 59, 59);
+        toDate = Objects.requireNonNullElse(toDate, fromDate).toLocalDate().atTime(23, 59, 59);
         String millsJson = objectMapper.writeValueAsString(Objects.requireNonNullElse(userAuthProvider.getUserDetails().getMills(), List.of()));
         if (cron) {
             millsJson = objectMapper.writeValueAsString(Objects.requireNonNullElse(mills, List.of()));

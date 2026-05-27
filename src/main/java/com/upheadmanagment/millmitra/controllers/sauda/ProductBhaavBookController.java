@@ -398,20 +398,29 @@ public class ProductBhaavBookController {
      * @author SUNIT MAL
      * @since 21-07-25
      */
-    @GetMapping("/get-pending-sauda") // TODO : ADMIN USE
-    public ResponseEntity<Object> getAllPendingSauda(@RequestParam(name = "millId", required = false) Long millIds,
-                                                     @RequestParam(name = "requestDate", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate requestDate,
-                                                     @RequestParam(name = "location", required = false) String location,
-                                                     @RequestParam(name = "page", defaultValue = "0") int page,
-                                                     @RequestParam(name = "size", defaultValue = "20") int size,
-                                                     @RequestParam(name = "search", required = false) String search) throws JsonProcessingException {
-         GlobalResponse<Object> response = new GlobalResponse<>();
-         LocalDateTime requestDateTime = requestDate != null ? requestDate.atStartOfDay() : LocalDateTime.now().with(LocalTime.MIN);
-         response.setData(productSaudaService.getSalesPendingSauda(Objects.isNull(millIds) ? List.of() : List.of(millIds), requestDateTime, location, page, size, search));
-         response.setStatus(HttpStatus.OK.value());
-         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
-         return new ResponseEntity<>(response, HttpStatus.OK);
-     }
+     @GetMapping("/get-pending-sauda") // TODO : ADMIN USE
+     public ResponseEntity<Object> getAllPendingSauda(@RequestParam(name = "millId", required = false) Long millIds,
+                                                      @RequestParam(name = "requestDate", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate requestDate,
+                                                      @RequestParam(name = "fromDate", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime fromDate,
+                                                      @RequestParam(name = "toDate", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime toDate,
+                                                      @RequestParam(name = "location", required = false) String location,
+                                                      @RequestParam(name = "page", defaultValue = "0") int page,
+                                                      @RequestParam(name = "size", defaultValue = "20") int size,
+                                                      @RequestParam(name = "search", required = false) String search) throws JsonProcessingException {
+          GlobalResponse<Object> response = new GlobalResponse<>();
+          LocalDateTime requestDateTime;
+          if (Objects.nonNull(fromDate) && Objects.nonNull(toDate)) {
+              requestDateTime = fromDate;
+          } else if (Objects.nonNull(requestDate)) {
+              requestDateTime = requestDate.atStartOfDay();
+          } else {
+              requestDateTime = LocalDateTime.now().with(LocalTime.MIN);
+          }
+          response.setData(productSaudaService.getSalesPendingSauda(Objects.isNull(millIds) ? List.of() : List.of(millIds), requestDateTime, location, page, size, search));
+          response.setStatus(HttpStatus.OK.value());
+          response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+          return new ResponseEntity<>(response, HttpStatus.OK);
+      }
 
     /**
      * Retrieves negotiation information for WhatsApp based on the provided requirement ID and mobile number.
