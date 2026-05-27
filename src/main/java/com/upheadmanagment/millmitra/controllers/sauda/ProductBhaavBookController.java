@@ -416,7 +416,16 @@ public class ProductBhaavBookController {
           } else {
               requestDateTime = LocalDateTime.now().with(LocalTime.MIN);
           }
-          response.setData(productSaudaService.getSalesPendingSauda(Objects.isNull(millIds) ? List.of() : List.of(millIds), requestDateTime, location, page, size, search));
+          response.setData(productSaudaService.getSalesPendingSauda(
+                  Objects.isNull(millIds) ? List.of() : List.of(millIds),
+                  requestDateTime,
+                  fromDate,
+                  toDate,
+                  location,
+                  page,
+                  size,
+                  search
+          ));
           response.setStatus(HttpStatus.OK.value());
           response.setMessage(massagesUtil.languageProcess("global.success.message", null));
           return new ResponseEntity<>(response, HttpStatus.OK);

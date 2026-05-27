@@ -71,6 +71,7 @@ public interface ProductSaudaResponseRepo extends JpaRepository<ProductSaudaResp
                    OR psr.product_sauda_id LIKE CONCAT('%', :search, '%')
                    OR b.name LIKE CONCAT('%', :search, '%')
                    OR c.name LIKE CONCAT('%', :search, '%'))
+            ORDER BY psr.created_at DESC, psr.id DESC
             """,
             countQuery = """
             SELECT COUNT(psr.id) FROM product_sauda_response psr
@@ -105,6 +106,7 @@ public interface ProductSaudaResponseRepo extends JpaRepository<ProductSaudaResp
                    OR psr.product_sauda_id LIKE CONCAT('%', :search, '%')
                    OR b.name LIKE CONCAT('%', :search, '%')
                    OR c.name LIKE CONCAT('%', :search, '%'))
+            ORDER BY psr.created_at DESC, psr.id DESC
             """,
             countQuery = """
             SELECT COUNT(psr.id) FROM product_sauda_response psr
@@ -126,6 +128,77 @@ public interface ProductSaudaResponseRepo extends JpaRepository<ProductSaudaResp
             Pageable pageable
     );
 
+    @Query(value = """
+            SELECT psr.* FROM product_sauda_response psr
+            LEFT JOIN broker b ON b.id = psr.broker_id
+            LEFT JOIN customer c ON c.id = psr.customer_id
+            WHERE psr.officer_status = :officerStatus
+              AND psr.deleted = 'false'
+              AND psr.created_at BETWEEN :fromDate AND :toDate
+              AND JSON_OVERLAPS(psr.mill_ids, cast(:millIds as JSON))
+              AND (:search IS NULL
+                   OR psr.product_sauda_id LIKE CONCAT('%', :search, '%')
+                   OR b.name LIKE CONCAT('%', :search, '%')
+                   OR c.name LIKE CONCAT('%', :search, '%'))
+            ORDER BY psr.created_at DESC, psr.id DESC
+            """,
+            countQuery = """
+            SELECT COUNT(psr.id) FROM product_sauda_response psr
+            LEFT JOIN broker b ON b.id = psr.broker_id
+            LEFT JOIN customer c ON c.id = psr.customer_id
+            WHERE psr.officer_status = :officerStatus
+              AND psr.deleted = 'false'
+              AND psr.created_at BETWEEN :fromDate AND :toDate
+              AND JSON_OVERLAPS(psr.mill_ids, cast(:millIds as JSON))
+              AND (:search IS NULL
+                   OR psr.product_sauda_id LIKE CONCAT('%', :search, '%')
+                   OR b.name LIKE CONCAT('%', :search, '%')
+                   OR c.name LIKE CONCAT('%', :search, '%'))
+            """,
+            nativeQuery = true)
+    Page<ProductSaudaResponse> findPendingSaudaWithMillAndSearchBetween(
+            @Param("officerStatus") String officerStatus,
+            @Param("fromDate") LocalDateTime fromDate,
+            @Param("toDate") LocalDateTime toDate,
+            @Param("millIds") String millIds,
+            @Param("search") String search,
+            Pageable pageable
+    );
+
+    @Query(value = """
+            SELECT psr.* FROM product_sauda_response psr
+            LEFT JOIN broker b ON b.id = psr.broker_id
+            LEFT JOIN customer c ON c.id = psr.customer_id
+            WHERE psr.officer_status = :officerStatus
+              AND psr.deleted = 'false'
+              AND psr.created_at BETWEEN :fromDate AND :toDate
+              AND (:search IS NULL
+                   OR psr.product_sauda_id LIKE CONCAT('%', :search, '%')
+                   OR b.name LIKE CONCAT('%', :search, '%')
+                   OR c.name LIKE CONCAT('%', :search, '%'))
+            ORDER BY psr.created_at DESC, psr.id DESC
+            """,
+            countQuery = """
+            SELECT COUNT(psr.id) FROM product_sauda_response psr
+            LEFT JOIN broker b ON b.id = psr.broker_id
+            LEFT JOIN customer c ON c.id = psr.customer_id
+            WHERE psr.officer_status = :officerStatus
+              AND psr.deleted = 'false'
+              AND psr.created_at BETWEEN :fromDate AND :toDate
+              AND (:search IS NULL
+                   OR psr.product_sauda_id LIKE CONCAT('%', :search, '%')
+                   OR b.name LIKE CONCAT('%', :search, '%')
+                   OR c.name LIKE CONCAT('%', :search, '%'))
+            """,
+            nativeQuery = true)
+    Page<ProductSaudaResponse> findPendingSaudaWithSearchBetween(
+            @Param("officerStatus") String officerStatus,
+            @Param("fromDate") LocalDateTime fromDate,
+            @Param("toDate") LocalDateTime toDate,
+            @Param("search") String search,
+            Pageable pageable
+    );
+
     @Query("SELECT b.productSaudaId FROM ProductSaudaResponse b " +
             "WHERE b.productSaudaId IS NOT NULL")
     List<String> findAllSaudaIdsWhichAreNotNull();
@@ -135,7 +208,7 @@ public interface ProductSaudaResponseRepo extends JpaRepository<ProductSaudaResp
             WHERE b.officer_status = :officerStatus
               AND b.deleted = 'false'
               AND b.created_at BETWEEN :startDate AND :endDate
-              AND JSON_OVERLAPS(b.mill_ids, cast(:millIds as JSON)) 
+              AND JSON_OVERLAPS(b.mill_ids, cast(:millIds as JSON))
             """, nativeQuery = true)
     List<ProductSaudaResponse> findAllPendingSaudaWithMillBetweenFinancialYear(
             @Param("officerStatus") String officerStatus,

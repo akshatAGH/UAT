@@ -22,6 +22,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.web.bind.annotation.*;
 
 import java.io.IOException;
@@ -65,7 +66,9 @@ public class DeliveryChallanController {
 
     @GetMapping("/all") // TODO : ADMIN USE
     public ResponseEntity<Object> getAllChallan(
-            @RequestParam(value = "requestDate", required = false) LocalDateTime localDateTime,
+            @RequestParam(value = "requestDate", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime requestDate,
+            @RequestParam(value = "fromDate", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime fromDate,
+            @RequestParam(value = "toDate", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime toDate,
             @RequestParam(value = "search", required = false) String query,
             @RequestParam(value = "bagOnly", required = false, defaultValue = "false") boolean bagOnly,
             @RequestParam(value = "saudaId", required = false) String saudaId,
@@ -74,7 +77,7 @@ public class DeliveryChallanController {
         return ResponseEntity.ok(
                 GlobalResponse.of(
                         HttpStatus.OK.value(),
-                        deliveryChallanService.getAllChallans(localDateTime, query, bagOnly, saudaId, poId, excludePushed),
+                        deliveryChallanService.getAllChallans(requestDate, fromDate, toDate, query, bagOnly, saudaId, poId, excludePushed),
                         massagesUtil.languageProcess("global.success.message", null)
                 )
         );

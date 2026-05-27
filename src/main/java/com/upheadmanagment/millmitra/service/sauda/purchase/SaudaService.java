@@ -940,11 +940,14 @@ public class SaudaService extends BaseService {
             allowBhaavIds = millIds.stream().flatMap(millId -> bhaavBookRepo.findAllByMillId(millId).stream().map(BhaavBook::getId)).collect(Collectors.toSet());
         }
 
-        fromDate = Objects.requireNonNullElse(fromDate, LocalDateTime.now()).toLocalDate().atStartOfDay();
-        toDate = Objects.requireNonNullElse(toDate, fromDate.toLocalDate().atTime(23, 59, 59));
+        LocalDateTime effectiveFrom = Objects.requireNonNullElse(fromDate, Objects.requireNonNullElse(toDate, LocalDateTime.now()));
+        LocalDateTime effectiveTo = Objects.requireNonNullElse(toDate, effectiveFrom);
+
+        fromDate = effectiveFrom.toLocalDate().atStartOfDay();
+        toDate = effectiveTo.toLocalDate().atTime(23, 59, 59);
         DeliveryDate deliveryDate = DeliveryDate.builder().deliveryDate(7L).maximumDeliveryDate(11L).build();
 
-        return saudaBookRepo.findAllByCreatedAtBetweenAndStatusNotAndDeletedFalse(fromDate, toDate, SaudaStatus.CLOSED).stream().filter(
+        return saudaBookRepo.findAllByCreatedAtBetweenAndStatusNotAndDeletedFalseOrderByCreatedAtDescIdDesc(fromDate, toDate, SaudaStatus.CLOSED).stream().filter(
                 saudaBook -> allowBhaavIds.contains(saudaBook.getBhaavId())
         ).map(s -> {
             try {

@@ -30,6 +30,9 @@ public interface SaudaBookRepo extends JpaRepository<SaudaBook, Long> {
 
     List<SaudaBook> findAllByCreatedAtBetweenAndStatusNotAndDeletedFalse(LocalDateTime startDate, LocalDateTime endDate, SaudaStatus status);
 
+    List<SaudaBook> findAllByCreatedAtBetweenAndStatusNotAndDeletedFalseOrderByCreatedAtDescIdDesc(
+            LocalDateTime startDate, LocalDateTime endDate, SaudaStatus status);
+
     List<SaudaBook> findAllByPartyIdAndStatusNotAndDeletedFalse(Long partyId, SaudaStatus status);
 
     List<SaudaBook> findAllByBrokerIdAndStatusNotAndDeletedFalse(Long brokerId, SaudaStatus status);

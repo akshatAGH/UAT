@@ -1696,28 +1696,75 @@ public class ProductSaudaService extends BaseService {
      */
     public ContainWithPageInformation getSalesPendingSauda(List<Long> millIds, LocalDateTime requestDate, String location,
                                                            int page, int size, String search) throws JsonProcessingException {
+        return getSalesPendingSauda(millIds, requestDate, null, null, location, page, size, search);
+    }
+
+    public ContainWithPageInformation getSalesPendingSauda(List<Long> millIds, LocalDateTime requestDate,
+                                                           LocalDateTime fromDate, LocalDateTime toDate,
+                                                           String location, int page, int size, String search) throws JsonProcessingException {
         // Normalise search: treat blank as null so SQL `:search IS NULL` branch fires
         final String searchParam = (search != null && !search.isBlank()) ? search.trim() : null;
 
         Pageable pageable = PageRequest.of(page, size);
         Page<ProductSaudaResponse> responsePage;
+        LocalDateTime effectiveRequestDate = Objects.requireNonNullElse(requestDate, LocalDateTime.now());
 
-        if (!millIds.isEmpty()) {
-            String millIdsJson = objectMapper.writeValueAsString(millIds);
-            responsePage = productSaudaResponseRepo.findPendingSaudaWithMillAndSearch(
-                    ProductResponse.SCHEDULED.name(),
-                    requestDate,
-                    millIdsJson,
-                    searchParam,
-                    pageable
-            );
+        // If caller passes no millIds (e.g. millId= empty), default to current user's mills.
+        // This prevents "unfiltered" cross-mill results.
+        if (millIds == null || millIds.isEmpty()) {
+            List<Long> userMills = userAuthProvider.getUserDetails() != null ? userAuthProvider.getUserDetails().getMills() : null;
+            millIds = Objects.requireNonNullElse(userMills, List.of());
+        }
+
+        if (fromDate != null || toDate != null) {
+            LocalDateTime effectiveFromDate = fromDate != null ? fromDate : effectiveRequestDate.toLocalDate().atStartOfDay();
+            LocalDateTime effectiveToDate = toDate != null ? toDate : effectiveFromDate.toLocalDate().atTime(LocalTime.MAX);
+
+            if (effectiveToDate.isBefore(effectiveFromDate)) {
+                LocalDateTime temp = effectiveFromDate;
+                effectiveFromDate = effectiveToDate;
+                effectiveToDate = temp;
+            }
+
+            if (!millIds.isEmpty()) {
+                String millIdsJson = objectMapper.writeValueAsString(millIds);
+                responsePage = productSaudaResponseRepo.findPendingSaudaWithMillAndSearchBetween(
+                        ProductResponse.SCHEDULED.name(),
+                        effectiveFromDate,
+                        effectiveToDate,
+                        millIdsJson,
+                        searchParam,
+                        pageable
+                );
+            } else {
+                responsePage = productSaudaResponseRepo.findPendingSaudaWithSearchBetween(
+                        ProductResponse.SCHEDULED.name(),
+                        effectiveFromDate,
+                        effectiveToDate,
+                        searchParam,
+                        pageable
+                );
+            }
         } else {
-            responsePage = productSaudaResponseRepo.findPendingSaudaWithSearch(
-                    ProductResponse.SCHEDULED.name(),
-                    requestDate,
-                    searchParam,
-                    pageable
-            );
+            LocalDateTime cutoffDate = effectiveRequestDate;
+
+            if (!millIds.isEmpty()) {
+                String millIdsJson = objectMapper.writeValueAsString(millIds);
+                responsePage = productSaudaResponseRepo.findPendingSaudaWithMillAndSearch(
+                        ProductResponse.SCHEDULED.name(),
+                        cutoffDate,
+                        millIdsJson,
+                        searchParam,
+                        pageable
+                );
+            } else {
+                responsePage = productSaudaResponseRepo.findPendingSaudaWithSearch(
+                        ProductResponse.SCHEDULED.name(),
+                        cutoffDate,
+                        searchParam,
+                        pageable
+                );
+            }
         }
 
         // Pre-fetch all available products once when location=DELIVERY_CHALLAN,
