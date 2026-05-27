@@ -224,37 +224,29 @@ public class InboundController {
     }
 
     /**
-     * Get all inbound details without mill.
-     * Supports a single-date query via {@code requestDate}, or a date-range query via {@code from-date} + {@code to-date}.
-     * When {@code from-date} and {@code to-date} are both supplied they take precedence.
+     * Get all inbound details without mill as a globally sorted flat list.
+     * Supports date-range query via {@code fromDate} + {@code toDate}.
      *
-     * @param requestDate single date filter (optional)
-     * @param fromDate    start of date range (optional; requires to-date)
-     * @param toDate      end of date range (optional; requires from-date)
-     * @return ResponseEntity containing the status, message, and list of inbound details
+     * @param fromDate start of date range (optional)
+     * @param toDate   end of date range (optional)
+     * @return ResponseEntity containing the status, message, and flat globally sorted inbound details
      * @throws JsonProcessingException if there is an error processing JSON data
-     * @implNote This endpoint retrieves all inbound details without mill based on the provided date.
-     * @apiNote {@code GET /api/v1/mill-mitra/inbounding/getInboundDetailsWithoutMill?requestDate={date}}
+     * @implNote This endpoint retrieves inbound details without grouping and sorts by createdAt desc.
+     * @apiNote {@code GET /api/v1/mill-mitra/inbounding/getInboundDetailsWithoutMill?fromDate={fromDate}&toDate={toDate}}
      * @author SUNIT MAL
      * @since 24-07-25
      */
     @GetMapping("/getInboundDetailsWithoutMill")
     /// TODO : ADMIN USE
     public ResponseEntity<Object> getAllInboundDetailsWithoutMill(
-            @RequestParam(name = "requestDate", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime requestDate,
             @RequestParam(name = "fromDate", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime fromDate,
             @RequestParam(name = "toDate", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime toDate
     ) throws JsonProcessingException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
-        List<InboundResponseDTO> inboundResponseDTOs;
-        if (fromDate != null || toDate != null) {
-            inboundResponseDTOs = inboundService.getInboundDetailsByDate(fromDate, toDate, false, null);
-        } else {
-            inboundResponseDTOs = inboundService.getInboundDetailsByDate(requestDate);
-        }
-        response.setData(inboundResponseDTOs);
+        List<InboundingDTO> inboundingDTOs = inboundService.getInboundDetailsFlatByDate(fromDate, toDate, false, null);
+        response.setData(inboundingDTOs);
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
