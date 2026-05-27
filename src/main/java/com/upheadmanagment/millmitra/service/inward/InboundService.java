@@ -616,7 +616,32 @@ public class InboundService extends BaseService {
         } else {
             groupedBySaudaId = inboundDetailsRepo.findByCreatedAtBetweenAndDeletedFalseAndMillIdsWithin(fromDate, toDate, millsJson).stream().map(this::mapFromInboundDetailsEntity).toList().stream().collect(Collectors.groupingBy(InboundingDTO::getSaudaId));
         }
-        return groupedBySaudaId.entrySet().stream().map(entry -> InboundResponseDTO.builder().inboundingDetails(entry.getValue()).saudaBookDetails(saudaService.mapToSaudaBookEntity(saudaBookRepo.findById(entry.getKey()).orElse(SaudaBook.builder().build()))).build()).toList();
+        // Sort deterministically: newest inbound first (per sauda), then newest sauda group first.
+        List<Map.Entry<Long, List<InboundingDTO>>> entries = new ArrayList<>(groupedBySaudaId.entrySet());
+        for (Map.Entry<Long, List<InboundingDTO>> e : entries) {
+            if (e.getValue() != null) {
+                e.getValue().sort(Comparator
+                        .comparing(InboundingDTO::getCreatedAt, Comparator.nullsLast(Comparator.naturalOrder()))
+                        .reversed());
+            }
+        }
+        entries.sort(Comparator
+                .comparing((Map.Entry<Long, List<InboundingDTO>> e) -> {
+                    List<InboundingDTO> list = e.getValue();
+                    return (list == null || list.isEmpty()) ? null : list.get(0).getCreatedAt();
+                }, Comparator.nullsLast(Comparator.naturalOrder()))
+                .reversed()
+                .thenComparing(Map.Entry::getKey, Comparator.nullsLast(Comparator.naturalOrder()))
+                .reversed());
+
+        return entries.stream()
+                .map(entry -> InboundResponseDTO.builder()
+                        .inboundingDetails(entry.getValue())
+                        .saudaBookDetails(saudaService.mapToSaudaBookEntity(
+                                saudaBookRepo.findById(entry.getKey()).orElse(SaudaBook.builder().build())
+                        ))
+                        .build())
+                .toList();
     }
 
     /**
