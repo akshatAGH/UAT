@@ -610,31 +610,23 @@ public class InboundService extends BaseService {
         }
         fromDate = Objects.requireNonNullElse(fromDate, LocalDateTime.now()).toLocalDate().atStartOfDay();
         toDate = Objects.requireNonNullElse(toDate, fromDate.toLocalDate().atTime(23, 59, 59));
-        Map<Long, List<InboundingDTO>> groupedBySaudaId;
-        if (isAdmin) {
-            groupedBySaudaId = inboundDetailsRepo.findByCreatedAtBetweenAndDeletedFalse(fromDate, toDate).stream().map(this::mapFromInboundDetailsEntity).toList().stream().collect(Collectors.groupingBy(InboundingDTO::getSaudaId));
-        } else {
-            groupedBySaudaId = inboundDetailsRepo.findByCreatedAtBetweenAndDeletedFalseAndMillIdsWithin(fromDate, toDate, millsJson).stream().map(this::mapFromInboundDetailsEntity).toList().stream().collect(Collectors.groupingBy(InboundingDTO::getSaudaId));
-        }
-        // Sort deterministically: newest inbound first (per sauda), then newest sauda group first.
-        List<Map.Entry<Long, List<InboundingDTO>>> entries = new ArrayList<>(groupedBySaudaId.entrySet());
-        for (Map.Entry<Long, List<InboundingDTO>> e : entries) {
-            if (e.getValue() != null) {
-                e.getValue().sort(Comparator
-                        .comparing(InboundingDTO::getCreatedAt, Comparator.nullsLast(Comparator.naturalOrder()))
-                        .reversed());
-            }
-        }
-        entries.sort(Comparator
-                .comparing((Map.Entry<Long, List<InboundingDTO>> e) -> {
-                    List<InboundingDTO> list = e.getValue();
-                    return (list == null || list.isEmpty()) ? null : list.get(0).getCreatedAt();
-                }, Comparator.nullsLast(Comparator.naturalOrder()))
-                .reversed()
-                .thenComparing(Map.Entry::getKey, Comparator.nullsLast(Comparator.naturalOrder()))
-                .reversed());
 
-        return entries.stream()
+        // Always fetch in deterministic DB order (newest first), then group while preserving that order.
+        List<InboundDetails> orderedEntities;
+        if (isAdmin) {
+            orderedEntities = inboundDetailsRepo.findByCreatedAtBetweenAndDeletedFalseOrderByCreatedAtDescIdDesc(fromDate, toDate);
+        } else {
+            orderedEntities = inboundDetailsRepo.findByCreatedAtBetweenAndDeletedFalseAndMillIdsWithinOrderByCreatedAtDescIdDesc(fromDate, toDate, millsJson);
+        }
+
+        Map<Long, List<InboundingDTO>> groupedBySaudaId = new LinkedHashMap<>();
+        for (InboundDetails entity : orderedEntities) {
+            InboundingDTO dto = mapFromInboundDetailsEntity(entity);
+            if (dto == null) continue;
+            groupedBySaudaId.computeIfAbsent(dto.getSaudaId(), k -> new ArrayList<>()).add(dto);
+        }
+
+        return groupedBySaudaId.entrySet().stream()
                 .map(entry -> InboundResponseDTO.builder()
                         .inboundingDetails(entry.getValue())
                         .saudaBookDetails(saudaService.mapToSaudaBookEntity(
