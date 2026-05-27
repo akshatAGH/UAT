@@ -650,11 +650,8 @@ public class InboundService extends BaseService {
         }
 
         sortedGroups.sort(Comparator
-                .comparing((Map.Entry<Long, List<InboundingDTO>> entry) -> {
-                    List<InboundingDTO> list = entry.getValue();
-                    if (list == null || list.isEmpty()) return null;
-                    return list.stream().max(inboundCreatedAtDesc).orElse(null);
-                }, Comparator.nullsLast(inboundCreatedAtDesc))
+                .comparing((Map.Entry<Long, List<InboundingDTO>> entry) -> getLatestInboundForSort(entry.getValue()),
+                        Comparator.nullsLast(inboundCreatedAtDesc))
                 .thenComparing(Map.Entry::getKey, Comparator.nullsLast(Comparator.reverseOrder())));
 
         return sortedGroups.stream()
@@ -665,6 +662,17 @@ public class InboundService extends BaseService {
                         ))
                         .build())
                 .toList();
+    }
+
+    private InboundingDTO getLatestInboundForSort(List<InboundingDTO> inboundingDetails) {
+        if (inboundingDetails == null || inboundingDetails.isEmpty()) {
+            return null;
+        }
+        return inboundingDetails.stream()
+                .filter(Objects::nonNull)
+                .max(Comparator.comparing(InboundingDTO::getCreatedAt, Comparator.nullsLast(Comparator.naturalOrder()))
+                        .thenComparing(InboundingDTO::getId, Comparator.nullsLast(Comparator.naturalOrder())))
+                .orElse(null);
     }
 
     /**
