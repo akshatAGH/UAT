@@ -320,16 +320,25 @@ public class InboundService extends BaseService {
         boolean isAdmin = userAuthProvider.getUserDetails().getRoles().contains(Roles.ADMIN.name());
         String millsJson = objectMapper.writeValueAsString(Objects.requireNonNullElse(userAuthProvider.getUserDetails().getMills(), List.of()));
 
-        // Fetching all inbound details based on the provided date range
-        Map<Long, List<InboundingDTO>> groupedBySaudaId;
+        LocalDateTime startDate = dateOnly.atStartOfDay();
+        LocalDateTime endDate = dateOnly.plusDays(1).atStartOfDay();
+
+        // Fetch in deterministic DB order first (newest -> oldest), then group.
+        List<InboundDetails> orderedEntities;
         if (isAdmin) {
-            groupedBySaudaId = inboundDetailsRepo.findByCreatedAtBetweenAndDeletedFalse(dateOnly.atStartOfDay(), dateOnly.plusDays(1).atStartOfDay()).stream().map(this::mapFromInboundDetailsEntity).filter(Objects::nonNull).collect(Collectors.groupingBy(InboundingDTO::getSaudaId));
+            orderedEntities = inboundDetailsRepo.findByCreatedAtBetweenAndDeletedFalseOrderByCreatedAtDescIdDesc(startDate, endDate);
         } else {
-            groupedBySaudaId = inboundDetailsRepo.findByCreatedAtBetweenAndDeletedFalseAndMillIdsWithin(dateOnly.atStartOfDay(), dateOnly.plusDays(1).atStartOfDay(), millsJson).stream().map(this::mapFromInboundDetailsEntity).filter(Objects::nonNull).collect(Collectors.groupingBy(InboundingDTO::getSaudaId));
+            orderedEntities = inboundDetailsRepo.findByCreatedAtBetweenAndDeletedFalseAndMillIdsWithinOrderByCreatedAtDescIdDesc(startDate, endDate, millsJson);
         }
 
-        // Preparing the response list of InboundResponseDTO based on Sauda ID grouping
-        return groupedBySaudaId.entrySet().stream().map(entry -> InboundResponseDTO.builder().inboundingDetails(entry.getValue()).saudaBookDetails(saudaService.mapToSaudaBookEntity(saudaBookRepo.findById(entry.getKey()).orElse(SaudaBook.builder().build()))).build()).toList();
+        Map<Long, List<InboundingDTO>> groupedBySaudaId = new LinkedHashMap<>();
+        for (InboundDetails entity : orderedEntities) {
+            InboundingDTO dto = mapFromInboundDetailsEntity(entity);
+            if (dto == null) continue;
+            groupedBySaudaId.computeIfAbsent(dto.getSaudaId(), k -> new ArrayList<>()).add(dto);
+        }
+
+        return sortAndBuildInboundResponses(groupedBySaudaId);
     }
 
     /**
@@ -625,23 +634,26 @@ public class InboundService extends BaseService {
             if (dto == null) continue;
             groupedBySaudaId.computeIfAbsent(dto.getSaudaId(), k -> new ArrayList<>()).add(dto);
         }
+        return sortAndBuildInboundResponses(groupedBySaudaId);
+    }
 
-        // Final sort (stable + deterministic) strictly by inbound createdAt (DESC),
-        // then id (DESC), as requested by the UI.
+    private List<InboundResponseDTO> sortAndBuildInboundResponses(Map<Long, List<InboundingDTO>> groupedBySaudaId) {
         Comparator<InboundingDTO> inboundCreatedAtDesc = Comparator
                 .comparing(InboundingDTO::getCreatedAt, Comparator.nullsLast(Comparator.reverseOrder()))
                 .thenComparing(InboundingDTO::getId, Comparator.nullsLast(Comparator.reverseOrder()));
 
         List<Map.Entry<Long, List<InboundingDTO>>> sortedGroups = new ArrayList<>(groupedBySaudaId.entrySet());
-        for (Map.Entry<Long, List<InboundingDTO>> e : sortedGroups) {
-            if (e.getValue() != null) {
-                e.getValue().sort(inboundCreatedAtDesc);
+        for (Map.Entry<Long, List<InboundingDTO>> entry : sortedGroups) {
+            if (entry.getValue() != null) {
+                entry.getValue().sort(inboundCreatedAtDesc);
             }
         }
+
         sortedGroups.sort(Comparator
-                .comparing((Map.Entry<Long, List<InboundingDTO>> e) -> {
-                    List<InboundingDTO> list = e.getValue();
-                    return (list == null || list.isEmpty()) ? null : list.get(0);
+                .comparing((Map.Entry<Long, List<InboundingDTO>> entry) -> {
+                    List<InboundingDTO> list = entry.getValue();
+                    if (list == null || list.isEmpty()) return null;
+                    return list.stream().max(inboundCreatedAtDesc).orElse(null);
                 }, Comparator.nullsLast(inboundCreatedAtDesc))
                 .thenComparing(Map.Entry::getKey, Comparator.nullsLast(Comparator.reverseOrder())));
 
