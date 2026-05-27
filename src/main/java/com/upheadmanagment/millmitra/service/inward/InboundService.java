@@ -627,12 +627,10 @@ public class InboundService extends BaseService {
         }
 
         // Final sort (stable + deterministic) strictly by inbound createdAt (DESC),
-        // as requested by the UI.
+        // then id (DESC), as requested by the UI.
         Comparator<InboundingDTO> inboundCreatedAtDesc = Comparator
-                .comparing(InboundingDTO::getCreatedAt, Comparator.nullsLast(Comparator.naturalOrder()))
-                .reversed()
-                .thenComparing(InboundingDTO::getId, Comparator.nullsLast(Comparator.naturalOrder()))
-                .reversed();
+                .comparing(InboundingDTO::getCreatedAt, Comparator.nullsLast(Comparator.reverseOrder()))
+                .thenComparing(InboundingDTO::getId, Comparator.nullsLast(Comparator.reverseOrder()));
 
         List<Map.Entry<Long, List<InboundingDTO>>> sortedGroups = new ArrayList<>(groupedBySaudaId.entrySet());
         for (Map.Entry<Long, List<InboundingDTO>> e : sortedGroups) {
@@ -645,8 +643,7 @@ public class InboundService extends BaseService {
                     List<InboundingDTO> list = e.getValue();
                     return (list == null || list.isEmpty()) ? null : list.get(0);
                 }, Comparator.nullsLast(inboundCreatedAtDesc))
-                .thenComparing(Map.Entry::getKey, Comparator.nullsLast(Comparator.naturalOrder()))
-                .reversed());
+                .thenComparing(Map.Entry::getKey, Comparator.nullsLast(Comparator.reverseOrder())));
 
         return sortedGroups.stream()
                 .map(entry -> InboundResponseDTO.builder()
