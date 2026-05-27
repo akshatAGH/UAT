@@ -12,6 +12,7 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.time.LocalDateTime;
 import java.util.List;
 @Builder
 @Data
@@ -20,4 +21,5 @@ import java.util.List;
 public class InboundResponseDTO {
     private SaudaBookDTO saudaBookDetails;
     private List<InboundingDTO> inboundingDetails;
+    private LocalDateTime latestInboundCreatedAt;
 }

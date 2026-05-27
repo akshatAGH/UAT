@@ -224,14 +224,14 @@ public class InboundController {
     }
 
     /**
-     * Get all inbound details without mill as a globally sorted flat list.
+     * Get all inbound details without mill.
      * Supports date-range query via {@code fromDate} + {@code toDate}.
      *
      * @param fromDate start of date range (optional)
      * @param toDate   end of date range (optional)
-     * @return ResponseEntity containing the status, message, and flat globally sorted inbound details
+     * @return ResponseEntity containing the status, message, and list of inbound details
      * @throws JsonProcessingException if there is an error processing JSON data
-     * @implNote This endpoint retrieves inbound details without grouping and sorts by createdAt desc.
+     * @implNote This endpoint retrieves all inbound details without mill based on the provided date range.
      * @apiNote {@code GET /api/v1/mill-mitra/inbounding/getInboundDetailsWithoutMill?fromDate={fromDate}&toDate={toDate}}
      * @author SUNIT MAL
      * @since 24-07-25
@@ -245,8 +245,8 @@ public class InboundController {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
-        List<InboundingDTO> inboundingDTOs = inboundService.getInboundDetailsFlatByDate(fromDate, toDate, false, null);
-        response.setData(inboundingDTOs);
+        List<InboundResponseDTO> inboundResponseDTOs = inboundService.getInboundDetailsByDate(fromDate, toDate, false, null);
+        response.setData(inboundResponseDTOs);
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
