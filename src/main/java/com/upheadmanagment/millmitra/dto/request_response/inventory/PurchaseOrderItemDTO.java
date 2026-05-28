@@ -47,7 +47,13 @@ public class PurchaseOrderItemDTO extends BaseDTO {
     @RequireField(message = "Price per unit is required")
     private BigDecimal pricePerUnit;
 
-    /** Computed: quantity × pricePerUnit */
+    /** Optional line discount percentage (0-100). */
+    private BigDecimal discountPercentage;
+
+    /** Optional line discount amount. If both percent and amount are sent, request is rejected. */
+    private BigDecimal discountAmount;
+
+    /** Computed: (quantity × pricePerUnit) - discountAmount */
     private BigDecimal totalPrice;
 
     private String remarks;

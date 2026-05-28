@@ -38,7 +38,10 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Objects;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 @Slf4j
@@ -62,7 +65,6 @@ public class PurchaseOrderService extends BaseService {
 
     @Autowired
     private ModelMapper modelMapper;
-
 
     // ────────────────────────────────────────────────────────────────────────
     // Create
@@ -94,11 +96,13 @@ public class PurchaseOrderService extends BaseService {
                 .orElseThrow(() -> new EntityNotFoundException(
                         "Supplier not found with id: " + dto.getSupplierId()));
 
+        List<String> effectiveRequisitionIds = resolveAndValidateRequisitionIds(dto);
+
         PurchaseOrder order = PurchaseOrder.builder()
                 .invoiceNumber(dto.getInvoiceNumber())
                 .poNumber(dto.getPoNumber())
                 .poDate(dto.getPoDate())
-                .requisitionId(dto.getRequisitionId())
+                .requisitionId(effectiveRequisitionIds.isEmpty() ? null : effectiveRequisitionIds.get(0))
                 .supplier(supplier)
                 .orderDate(dto.getOrderDate())
                 .status(dto.getStatus() != null
@@ -201,6 +205,8 @@ public class PurchaseOrderService extends BaseService {
 
         log.info("Updating purchase order id: {}", dto.getId());
 
+        List<String> effectiveRequisitionIds = resolveAndValidateRequisitionIds(dto);
+
         PurchaseOrder order = purchaseOrderRepo.findByIdAndDeletedFalse(dto.getId())
                 .orElseThrow(() -> new EntityNotFoundException(
                         "Purchase order not found with id: " + dto.getId()));
@@ -215,7 +221,10 @@ public class PurchaseOrderService extends BaseService {
         PartialUpdateUtil.updateIfNotNull(dto.getInvoiceNumber(), order::setInvoiceNumber);
         PartialUpdateUtil.updateIfNotNull(dto.getPoNumber(), order::setPoNumber);
         PartialUpdateUtil.updateIfNotNull(dto.getPoDate(), order::setPoDate);
-        PartialUpdateUtil.updateIfNotNull(dto.getRequisitionId(), order::setRequisitionId);
+        PartialUpdateUtil.updateIfNotNull(
+                effectiveRequisitionIds.isEmpty() ? null : effectiveRequisitionIds.get(0),
+                order::setRequisitionId
+        );
         PartialUpdateUtil.updateIfNotNull(dto.getOrderDate(), order::setOrderDate);
         PartialUpdateUtil.updateIfNotNull(dto.getStatus(), order::setStatus);
         PartialUpdateUtil.updateIfNotNull(dto.getNotes(), order::setNotes);
@@ -347,7 +356,7 @@ public class PurchaseOrderService extends BaseService {
     // ────────────────────────────────────────────────────────────────────────
 
     private PurchaseOrderItem buildItem(PurchaseOrderItemDTO itemDTO, PurchaseOrder order)
-            throws EntityNotFoundException {
+            throws EntityNotFoundException, AppException {
 
         Inventory inventory = inventoryRepo.findByIdAndDeletedFalse(itemDTO.getInventoryId())
                 .orElseThrow(() -> new EntityNotFoundException(
@@ -362,7 +371,30 @@ public class PurchaseOrderService extends BaseService {
 
         BigDecimal qty = itemDTO.getQuantity().setScale(3, RoundingMode.HALF_UP);
         BigDecimal ppu = itemDTO.getPricePerUnit().setScale(2, RoundingMode.HALF_UP);
-        BigDecimal total = qty.multiply(ppu).setScale(2, RoundingMode.HALF_UP);
+        BigDecimal gross = qty.multiply(ppu).setScale(2, RoundingMode.HALF_UP);
+
+        BigDecimal discountPercentage = nullSafe(itemDTO.getDiscountPercentage());
+        BigDecimal discountAmount = nullSafe(itemDTO.getDiscountAmount());
+
+        if (discountPercentage.compareTo(BigDecimal.ZERO) < 0
+                || discountPercentage.compareTo(BigDecimal.valueOf(100)) > 0) {
+            throw new AppException("Discount percentage must be between 0 and 100.");
+        }
+        if (discountAmount.compareTo(BigDecimal.ZERO) < 0) {
+            throw new AppException("Discount amount cannot be negative.");
+        }
+        if (discountPercentage.compareTo(BigDecimal.ZERO) > 0 && discountAmount.compareTo(BigDecimal.ZERO) > 0) {
+            throw new AppException("Provide either discount percentage or discount amount for an item, not both.");
+        }
+        if (discountPercentage.compareTo(BigDecimal.ZERO) > 0) {
+            discountAmount = gross.multiply(discountPercentage)
+                    .divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP);
+        }
+        if (discountAmount.compareTo(gross) > 0) {
+            throw new AppException("Discount amount cannot exceed line gross amount.");
+        }
+        discountAmount = discountAmount.setScale(2, RoundingMode.HALF_UP);
+        BigDecimal total = gross.subtract(discountAmount).setScale(2, RoundingMode.HALF_UP);
 
         return PurchaseOrderItem.builder()
                 .purchaseOrder(order)
@@ -370,6 +402,8 @@ public class PurchaseOrderService extends BaseService {
                 .inventoryRequest(inventoryRequest)
                 .quantity(qty)
                 .pricePerUnit(ppu)
+                .discountPercentage(discountPercentage.setScale(2, RoundingMode.HALF_UP))
+                .discountAmount(discountAmount)
                 .totalPrice(total)
                 .quantityUnit(itemDTO.getQuantityUnit())
                 .remarks(itemDTO.getRemarks())
@@ -418,6 +452,7 @@ public class PurchaseOrderService extends BaseService {
         dto.setPoNumber(order.getPoNumber());
         dto.setPoDate(order.getPoDate());
         dto.setRequisitionId(order.getRequisitionId());
+        dto.setRequisitionIds(resolveRequisitionIdsForResponse(order));
         dto.setOrderDate(order.getOrderDate());
         dto.setStatus(order.getStatus());
         dto.setNotes(order.getNotes());
@@ -451,6 +486,8 @@ public class PurchaseOrderService extends BaseService {
         dto.setId(item.getId());
         dto.setQuantity(item.getQuantity());
         dto.setPricePerUnit(item.getPricePerUnit());
+        dto.setDiscountPercentage(item.getDiscountPercentage());
+        dto.setDiscountAmount(item.getDiscountAmount());
         dto.setTotalPrice(item.getTotalPrice());
         dto.setQuantityUnit(item.getQuantityUnit());
         dto.setRemarks(item.getRemarks());
@@ -467,6 +504,55 @@ public class PurchaseOrderService extends BaseService {
         }
 
         return dto;
+    }
+
+    private List<String> resolveAndValidateRequisitionIds(PurchaseOrderDTO dto) {
+        LinkedHashSet<String> requisitionIds = new LinkedHashSet<>();
+
+        if (StringUtils.hasText(dto.getRequisitionId())) {
+            requisitionIds.add(dto.getRequisitionId().trim());
+        }
+
+        if (!CollectionUtils.isEmpty(dto.getRequisitionIds())) {
+            dto.getRequisitionIds().stream()
+                    .filter(StringUtils::hasText)
+                    .map(String::trim)
+                    .forEach(requisitionIds::add);
+        }
+
+        if (!CollectionUtils.isEmpty(dto.getItems())) {
+            dto.getItems().stream()
+                    .map(PurchaseOrderItemDTO::getInventoryRequestId)
+                    .filter(Objects::nonNull)
+                    .map(this::findRequisitionIdByInventoryRequestId)
+                    .filter(StringUtils::hasText)
+                    .forEach(requisitionIds::add);
+        }
+
+        return new ArrayList<>(requisitionIds);
+    }
+
+    private String findRequisitionIdByInventoryRequestId(Long inventoryRequestId) {
+        return inventoryRequestRepo.findById(inventoryRequestId)
+                .map(InventoryRequest::getRequisitionID)
+                .orElse(null);
+    }
+
+    private List<String> resolveRequisitionIdsForResponse(PurchaseOrder order) {
+        Set<String> requisitionIds = new LinkedHashSet<>();
+        if (StringUtils.hasText(order.getRequisitionId())) {
+            requisitionIds.add(order.getRequisitionId().trim());
+        }
+        if (!CollectionUtils.isEmpty(order.getItems())) {
+            order.getItems().stream()
+                    .map(PurchaseOrderItem::getInventoryRequest)
+                    .filter(Objects::nonNull)
+                    .map(InventoryRequest::getRequisitionID)
+                    .filter(StringUtils::hasText)
+                    .map(String::trim)
+                    .forEach(requisitionIds::add);
+        }
+        return new ArrayList<>(requisitionIds);
     }
 }
 
