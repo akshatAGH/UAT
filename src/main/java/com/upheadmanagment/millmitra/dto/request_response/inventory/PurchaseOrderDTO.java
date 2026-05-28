@@ -41,6 +41,8 @@ public class PurchaseOrderDTO extends BaseDTO {
 
     /** Requisition ID this PO was raised from (optional — prefill helper) */
     private String requisitionId;
+    /** Multiple requisition IDs allowed for a single PO */
+    private List<String> requisitionIds;
 
     /** Supplier ID (write) */
     @RequireField(message = "Supplier ID is required")
