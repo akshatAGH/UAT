@@ -150,7 +150,7 @@ public class InboundService extends BaseService {
 
             UnloadingReport unloadingReport = unloadingReportRepo.save(UnloadingReport.builder().juteQuality1(null).juteQuality2(null).juteQuality3(null).dankiDamage(null).reza(null).mixedBags(null).totalBags(null).plasticBags(null).build());
 
-            InboundDetails inboundDetails = InboundDetails.builder().brokerId(requestDTO.getBrokerId()).partyId(requestDTO.getPartyId()).shipmentId(requestDTO.getShipmentId()).saudaId(requestDTO.getSaudaId()).inwardWeightId(inwardWeight.getId()).initialQualityCheckReportId(requestDTO.getInitialQualityCheckReportId()).intermediateQualityCheckReportId(requestDTO.getIntermediateQualityCheckReportId()).unloadingReportId(unloadingReport.getId()).millIds(userAuthProvider.getUserDetails().getMills()).saudaStatus(requestDTO.getSaudaStatus()).build();
+            InboundDetails inboundDetails = InboundDetails.builder().brokerId(requestDTO.getBrokerId()).partyId(requestDTO.getPartyId()).shipmentId(requestDTO.getShipmentId()).saudaId(requestDTO.getSaudaId()).inwardWeightId(inwardWeight.getId()).initialQualityCheckReportId(requestDTO.getInitialQualityCheckReportId()).intermediateQualityCheckReportId(requestDTO.getIntermediateQualityCheckReportId()).unloadingReportId(unloadingReport.getId()).millIds(userAuthProvider.getUserDetails().getMills()).saudaStatus(requestDTO.getSaudaStatus()).inwardDocuments(requestDTO.getInwardDocuments()).build();
 
             inboundDetails = inboundDetailsRepo.save(inboundDetails);
             return modelMapper.map(inboundDetails, InboundingDTO.class);
@@ -209,6 +209,7 @@ public class InboundService extends BaseService {
         PartialUpdateUtil.updateIfNotNull(requestDTO.form5R(), inboundDetails::setForm5R);
         PartialUpdateUtil.updateIfNotNull(requestDTO.form9RDate(), inboundDetails::setForm9RDate);
         PartialUpdateUtil.updateIfNotNull(requestDTO.form5RDate(), inboundDetails::setForm5RDate);
+        PartialUpdateUtil.updateIfNotNull(requestDTO.inwardDocuments(), inboundDetails::setInwardDocuments);
 
         inboundDetails = inboundDetailsRepo.save(inboundDetails);
 
