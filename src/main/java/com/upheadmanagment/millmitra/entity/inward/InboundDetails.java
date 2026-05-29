@@ -10,6 +10,7 @@ import com.upheadmanagment.millmitra.entity.BaseEntity;
 import com.upheadmanagment.millmitra.enums.TallyStatus;
 import com.upheadmanagment.millmitra.enums.purchase.SaudaStatus;
 import com.upheadmanagment.millmitra.serializer.ListSerializerLong;
+import com.upheadmanagment.millmitra.serializer.ListSerializerString;
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.DynamicInsert;
@@ -90,6 +91,10 @@ public class InboundDetails extends BaseEntity {
     private String form5R;
     private LocalDateTime form9RDate;
     private LocalDateTime form5RDate;
+
+    @Column(columnDefinition = "json")
+    @Convert(converter = ListSerializerString.class)
+    private List<String> inwardDocuments;
 
     // Bank / payment account information captured during inbound/payment
     private String accountName;
