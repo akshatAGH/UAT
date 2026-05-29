@@ -114,7 +114,6 @@ public class InboundingDTO extends BaseDTO {
     public LocalDateTime form9RDate;
     @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ss.SSS", timezone = "Asia/Kolkata")
     public LocalDateTime form5RDate;
-    public List<String> inwardDocuments;
     public List<Long> millIds;
 
     /**

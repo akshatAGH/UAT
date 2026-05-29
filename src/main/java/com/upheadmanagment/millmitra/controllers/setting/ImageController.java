@@ -55,21 +55,7 @@ public class ImageController {
      * @since 24-10-23
      */
     @PostMapping("img/upload") // TODO : ADMIN USE
-    public ResponseEntity<Object> uploadImage(@RequestParam("file") MultipartFile file) throws IOException {
-        return uploadImageResponse(file);
-    }
-
-    /**
-     * Uploads an image file (app-facing path under /api/v1/mill-mitra).
-     *
-     * @apiNote {@code POST /api/v1/mill-mitra/img/upload}
-     */
-    @PostMapping(BaseController.BASE_URL_EXCEPT_TRAIL + "/img/upload")
-    public ResponseEntity<Object> uploadImageV1(@RequestParam("file") MultipartFile file) throws IOException {
-        return uploadImageResponse(file);
-    }
-
-    private ResponseEntity<Object> uploadImageResponse(MultipartFile file) throws IOException {
+    public ResponseEntity<Object> uploadImage(@RequestBody MultipartFile file) throws IOException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage("Image uploaded successfully");
