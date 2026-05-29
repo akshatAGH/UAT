@@ -491,11 +491,6 @@ public class DeliveryChallanService extends BaseService {
         if (!bagOnly || dto == null || dto.getItems() == null) {
             return dto;
         }
-        // When bagOnly is true, expose challan totals in bags for the UI.
-        // challan.totalQuantity is stored in quintals; challan.globalQuantity stores the bag total.
-        if (dto.getGlobalQuantity() != null) {
-            dto.setTotalQuantity(dto.getGlobalQuantity());
-        }
         // When bagOnly is true, set quantityToDispatch to null (only show bags)
         dto.getItems().forEach(item -> item.setQuantityToDispatch(null));
         return dto;
@@ -1069,21 +1064,15 @@ public class DeliveryChallanService extends BaseService {
     private ChallanTotals recalculateChallanTotals(DeliveryChallan challan) {
         List<ChallanItem> items = challanItemRepo.findByDeliveryChallanIdAndDeletedFalse(challan.getId());
         BigDecimal totalBags = BigDecimal.ZERO;
-        BigDecimal totalQuintals = BigDecimal.ZERO;
         BigDecimal totalAmount = BigDecimal.ZERO;
         for (ChallanItem item : items) {
             totalBags = totalBags.add(resolveChallanItemQuantityInBags(item));
-            totalQuintals = totalQuintals.add(Objects.requireNonNullElse(item.getQuantityToDispatch(), BigDecimal.ZERO));
             totalAmount = totalAmount.add(calculateChallanItemLineAmount(item));
         }
-        // Persist both views:
-        // - totalQuantity: Quintals (canonical, used for open-sauda balance computations)
-        // - globalQuantity: Bags (UI-friendly, used when bagOnly=true)
-        challan.setTotalQuantity(totalQuintals);
-        challan.setGlobalQuantity(totalBags);
+        challan.setTotalQuantity(totalBags);
         challan.setTotalAmount(totalAmount);
         deliveryChallanRepo.save(challan);
-        return new ChallanTotals(totalQuintals, totalAmount);
+        return new ChallanTotals(totalBags, totalAmount);
     }
 
     private Map<Long, BigDecimal> resolveActualDeliveredByChallanItemId(Long challanId, List<ChallanItem> items) {
