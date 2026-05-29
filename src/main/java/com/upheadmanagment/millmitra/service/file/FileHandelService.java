@@ -12,7 +12,6 @@ import jakarta.transaction.Transactional;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.io.FilenameUtils;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
 import org.springframework.stereotype.Component;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -24,7 +23,6 @@ import java.util.*;
  */
 @Slf4j
 @Component
-@ConditionalOnBean(FileUploadService.class)
 public class FileHandelService {
     public static Set<String> ALLOWED_FILE_UPLOAD_EXTENSIONS = new HashSet<>(Arrays.asList("jpg", "jpeg", "png"));
 
