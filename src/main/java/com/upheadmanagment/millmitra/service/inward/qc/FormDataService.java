@@ -142,7 +142,8 @@ public class FormDataService {
                         .active(true)
                         .action(questionDTO.isAction())
                         .questionIDs(questionDTO.getQuestionIDs())
-                        .accessKey(Objects.requireNonNullElse(questionDTO.getAccessKey(), UUID.randomUUID().toString()))
+                        // Reject "timestamp-like" or missing keys; derive a stable key from the question label.
+                        .accessKey(deriveAccessKeyFromFields(questionDTO.getAccessKey(), questionDTO.getQuestion(), questionDTO.getPlaceHolder(), null))
                         .edit(questionDTO.isEdit())
                         .dynamicContentKey(questionDTO.getDynamicContentKey())
 //                        .operation(ArithmeticOperation.valueOf(Objects.requireNonNullElse(questionDTO.getOperation(), ArithmeticOperation.NONE.name())))
@@ -168,6 +169,7 @@ public class FormDataService {
             }).toList();
 
             QuestionsTemplateDTO questionsTemplateResponseDTO = modelMapper.map(questionsTemplate, QuestionsTemplateDTO.class);
+            normalizeAccessKeys(questionDTOS);
             questionsTemplateResponseDTO.setQuestions(questionDTOS);
             return questionsTemplateResponseDTO;
         }).toList();
@@ -226,6 +228,7 @@ public class FormDataService {
                 return questionDTOResponse;
             }).toList();
             QuestionsTemplateDTO questionsTemplateResponseDTO = modelMapper.map(questionTemplate, QuestionsTemplateDTO.class);
+            normalizeAccessKeys(questionDTOS);
             questionsTemplateResponseDTO.setQuestions(questionDTOS);
             questionsTemplateResponseDTO.setTemplateDescription(LanguageDetect.getFieldValue(questionTemplate, "templateDescription"));
             questionsTemplateResponseDTO.setTemplateName(LanguageDetect.getFieldValue(questionTemplate, "templateName"));
@@ -292,6 +295,7 @@ public class FormDataService {
                 return questionDTOResponse;
             }).toList();
             QuestionsTemplateDTO questionsTemplateResponseDTO = modelMapper.map(questionTemplate, QuestionsTemplateDTO.class);
+            normalizeAccessKeys(questionDTOS);
             questionsTemplateResponseDTO.setQuestions(questionDTOS);
             questionsTemplateResponseDTO.setTemplateDescription(LanguageDetect.getFieldValue(questionTemplate, "templateDescription"));
             questionsTemplateResponseDTO.setTemplateName(LanguageDetect.getFieldValue(questionTemplate, "templateName"));
@@ -362,6 +366,7 @@ public class FormDataService {
             return questionDTOResponse;
         }).toList();
         QuestionsTemplateDTO questionsTemplateResponseDTO = modelMapper.map(questionsTemplate, QuestionsTemplateDTO.class);
+        normalizeAccessKeys(questionDTOS);
         questionsTemplateResponseDTO.setQuestions(questionDTOS);
         return questionsTemplateResponseDTO;
     }
@@ -438,7 +443,7 @@ public class FormDataService {
                 questions.setAction(questionDTO.isAction());
                 questions.setQuestionIDs(questionDTO.getQuestionIDs());
                 questions.setSingleRow(questionDTO.isSingleRow());
-                questions.setAccessKey(questionDTO.getAccessKey());
+                questions.setAccessKey(deriveAccessKeyFromFields(questionDTO.getAccessKey(), questionDTO.getQuestion(), questionDTO.getPlaceHolder(), questions.getId()));
                 questions.setEdit(questionDTO.isEdit());
                 PartialUpdateUtil.updateIfNotNull(questionDTO.getDynamicContentKey(), questions::setDynamicContentKey);
 
@@ -464,6 +469,7 @@ public class FormDataService {
             }).toList();
 
             QuestionsTemplateDTO questionsTemplateResponseDTO = modelMapper.map(questionsTemplate, QuestionsTemplateDTO.class);
+            normalizeAccessKeys(questionDTOS);
             questionsTemplateResponseDTO.setQuestions(questionDTOS);
             return questionsTemplateResponseDTO;
         }).toList();
@@ -588,6 +594,7 @@ public class FormDataService {
             QuestionsTemplateDTO questionsTemplateResponseDTO = modelMapper.map(questionTemplate, QuestionsTemplateDTO.class);
             questionsTemplateResponseDTO.setTemplateDescriptionHindi(LanguageDetect.getFieldValue(questionTemplate, "templateDescription"));
             questionsTemplateResponseDTO.setTemplateNameHindi(LanguageDetect.getFieldValue(questionTemplate, "templateName"));
+            normalizeAccessKeys(questionDTOS);
             questionsTemplateResponseDTO.setQuestions(questionDTOS);
             return questionsTemplateResponseDTO;
         }).toList();
@@ -803,10 +810,15 @@ public class FormDataService {
     }
 
     private void ensureAccessKey(Questions questions, QuestionDTO questionDTO) {
-        if (questionDTO == null || StringUtils.hasText(questionDTO.getAccessKey())) {
+        if (questionDTO == null) {
             return;
         }
-        questionDTO.setAccessKey(deriveAccessKey(questions));
+        questionDTO.setAccessKey(deriveAccessKeyFromFields(
+                questionDTO.getAccessKey(),
+                questions != null ? questions.getQuestion() : questionDTO.getQuestion(),
+                questions != null ? questions.getPlaceHolder() : questionDTO.getPlaceHolder(),
+                questions != null ? questions.getId() : questionDTO.getId()
+        ));
     }
 
     private String deriveAccessKey(Questions questions) {
@@ -832,6 +844,56 @@ public class FormDataService {
         }
 
         return questions.getId() != null ? ("q" + questions.getId()) : UUID.randomUUID().toString();
+    }
+
+    private String deriveAccessKeyFromFields(String rawAccessKey, String question, String placeHolder, Long id) {
+        String candidate = toCamelCaseKey(rawAccessKey);
+        if (StringUtils.hasText(candidate) && !isBadAccessKey(candidate)) {
+            return candidate;
+        }
+
+        candidate = toCamelCaseKey(question);
+        if (StringUtils.hasText(candidate)) {
+            return candidate;
+        }
+
+        candidate = toCamelCaseKey(placeHolder);
+        if (StringUtils.hasText(candidate)) {
+            return candidate;
+        }
+
+        return id != null ? ("q" + id) : UUID.randomUUID().toString();
+    }
+
+    private boolean isBadAccessKey(String candidate) {
+        if (!StringUtils.hasText(candidate)) {
+            return true;
+        }
+        // Reject timestamp-like numeric keys (common in some clients) because they collide frequently.
+        return candidate.matches("\\d{6,}");
+    }
+
+    private void normalizeAccessKeys(List<QuestionDTO> questions) {
+        if (questions == null || questions.isEmpty()) {
+            return;
+        }
+
+        Set<String> used = new HashSet<>();
+        int fallbackIndex = 0;
+        for (QuestionDTO q : questions) {
+            if (q == null) {
+                continue;
+            }
+
+            String key = deriveAccessKeyFromFields(q.getAccessKey(), q.getQuestion(), q.getPlaceHolder(), q.getId());
+            while (used.contains(key)) {
+                fallbackIndex++;
+                String suffix = q.getId() != null ? String.valueOf(q.getId()) : String.valueOf(fallbackIndex);
+                key = key + "_" + suffix;
+            }
+            q.setAccessKey(key);
+            used.add(key);
+        }
     }
 
     private String toCamelCaseKey(String raw) {
