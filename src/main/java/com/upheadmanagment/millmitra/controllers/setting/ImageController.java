@@ -54,7 +54,7 @@ public class ImageController {
      * @author SUNIT MAL
      * @since 24-10-23
      */
-    @PostMapping("img/upload") // TODO : ADMIN USE
+    @PostMapping("/api/v1/mill-mitra/img/upload") // TODO : ADMIN USE
     public ResponseEntity<Object> uploadImage(@RequestBody MultipartFile file) throws IOException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
