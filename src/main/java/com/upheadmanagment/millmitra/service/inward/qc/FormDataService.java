@@ -33,10 +33,13 @@ import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 import java.math.BigDecimal;
 import java.util.*;
+import java.util.regex.Pattern;
 
 @Slf4j
 @Service
 public class FormDataService {
+
+    private static final Pattern ACCESS_KEY_TOKEN = Pattern.compile("[A-Za-z0-9]+");
 
     @Autowired
     private ElementTemplateRepo elementTemplateRepo;
@@ -159,6 +162,7 @@ public class FormDataService {
                                 .build()), QuestionsAnswersDTO.class)).toList();
 
                 QuestionDTO questionDTOResponse = modelMapper.map(questions, QuestionDTO.class);
+                ensureAccessKey(questions, questionDTOResponse);
                 questionDTOResponse.setQuestionsAnswersDTOS(questionAnswers);
                 return questionDTOResponse;
             }).toList();
@@ -200,6 +204,7 @@ public class FormDataService {
                 // Get All Default Answers
                 List<QuestionsAnswersDTO> questionAnswers = questionsAnswersRepo.findAllByQuestionId(questions.getId()).stream().map(questionsAnswers -> modelMapper.map(questionsAnswers, QuestionsAnswersDTO.class)).toList();
                 QuestionDTO questionDTOResponse = modelMapper.map(questions, QuestionDTO.class);
+                ensureAccessKey(questions, questionDTOResponse);
                 questionDTOResponse.setFormSuffix(questions.getFormSuffix().getValue());
                 questionDTOResponse.setOptionType(questions.getValueType().name());
                 questionDTOResponse.setQuestionsAnswersDTOS(
@@ -267,6 +272,7 @@ public class FormDataService {
                 // Get All Default Answers
                 List<QuestionsAnswersDTO> questionAnswers = questionsAnswersRepo.findAllByQuestionId(questions.getId()).stream().map(questionsAnswers -> modelMapper.map(questionsAnswers, QuestionsAnswersDTO.class)).toList();
                 QuestionDTO questionDTOResponse = modelMapper.map(questions, QuestionDTO.class);
+                ensureAccessKey(questions, questionDTOResponse);
                 questionDTOResponse.setFormSuffix(questions.getFormSuffix().getValue());
                 questionDTOResponse.setOptionType(questions.getValueType().name());
                 questionDTOResponse.setQuestionsAnswersDTOS(
@@ -343,6 +349,7 @@ public class FormDataService {
             // Get All Default Answers
             List<QuestionsAnswersDTO> questionAnswers = questionsAnswersRepo.findAllByQuestionId(questions.getId()).stream().map(questionsAnswers -> modelMapper.map(questionsAnswers, QuestionsAnswersDTO.class)).toList();
             QuestionDTO questionDTOResponse = modelMapper.map(questions, QuestionDTO.class);
+            ensureAccessKey(questions, questionDTOResponse);
             questionDTOResponse.setFormSuffix(questions.getFormSuffix().getValue());
             questionDTOResponse.setOptionType(questions.getValueType().name());
             questionDTOResponse.setQuestionsAnswersDTOS(questionAnswers);
@@ -451,6 +458,7 @@ public class FormDataService {
                 }).toList();
 
                 QuestionDTO questionDTOResponse = modelMapper.map(questions, QuestionDTO.class);
+                ensureAccessKey(questions, questionDTOResponse);
                 questionDTOResponse.setQuestionsAnswersDTOS(questionAnswers);
                 return questionDTOResponse;
             }).toList();
@@ -506,6 +514,7 @@ public class FormDataService {
                     return questionsAnswersDTO;
                 }).toList();
                 QuestionDTO questionDTOResponse = modelMapper.map(questions, QuestionDTO.class);
+                ensureAccessKey(questions, questionDTOResponse);
                 userAnswersMap.getOrDefault(questions.getId(), List.of()).forEach(userAnswer -> {
                     questionDTOResponse.setUserAnswer(userAnswer.getAnswer());
                 });
@@ -566,6 +575,7 @@ public class FormDataService {
                     return response;
                 }).toList();
                 QuestionDTO questionDTOResponse = modelMapper.map(questions, QuestionDTO.class);
+                ensureAccessKey(questions, questionDTOResponse);
                 questionDTOResponse.setFormSuffix(questions.getFormSuffix().getValue());
                 questionDTOResponse.setOptionType(questions.getValueType().name());
                 questionDTOResponse.setQuestionsAnswersDTOS(questionAnswers);
@@ -790,5 +800,66 @@ public class FormDataService {
             return List.of();
         }
         return List.of();
+    }
+
+    private void ensureAccessKey(Questions questions, QuestionDTO questionDTO) {
+        if (questionDTO == null || StringUtils.hasText(questionDTO.getAccessKey())) {
+            return;
+        }
+        questionDTO.setAccessKey(deriveAccessKey(questions));
+    }
+
+    private String deriveAccessKey(Questions questions) {
+        if (questions == null) {
+            return UUID.randomUUID().toString();
+        }
+
+        // Prefer the persisted accessKey (if it exists), but normalize it in case it contains spaces/symbols.
+        String candidate = toCamelCaseKey(questions.getAccessKey());
+        if (StringUtils.hasText(candidate)) {
+            return candidate;
+        }
+
+        // Fall back to a stable key derived from the question label.
+        candidate = toCamelCaseKey(questions.getQuestion());
+        if (StringUtils.hasText(candidate)) {
+            return candidate;
+        }
+
+        candidate = toCamelCaseKey(questions.getPlaceHolder());
+        if (StringUtils.hasText(candidate)) {
+            return candidate;
+        }
+
+        return questions.getId() != null ? ("q" + questions.getId()) : UUID.randomUUID().toString();
+    }
+
+    private String toCamelCaseKey(String raw) {
+        if (!StringUtils.hasText(raw)) {
+            return null;
+        }
+
+        List<String> tokens = new ArrayList<>();
+        var matcher = ACCESS_KEY_TOKEN.matcher(raw.trim());
+        while (matcher.find()) {
+            tokens.add(matcher.group());
+        }
+        if (tokens.isEmpty()) {
+            return null;
+        }
+
+        StringBuilder out = new StringBuilder();
+        for (int i = 0; i < tokens.size(); i++) {
+            String token = tokens.get(i);
+            if (token.isEmpty()) continue;
+            String lower = token.toLowerCase(Locale.ROOT);
+            if (i == 0) {
+                out.append(lower);
+            } else {
+                out.append(Character.toUpperCase(lower.charAt(0)));
+                if (lower.length() > 1) out.append(lower.substring(1));
+            }
+        }
+        return out.length() == 0 ? null : out.toString();
     }
 }
