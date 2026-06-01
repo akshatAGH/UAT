@@ -40,6 +40,9 @@ import java.util.regex.Pattern;
 public class FormDataService {
 
     private static final Pattern ACCESS_KEY_TOKEN = Pattern.compile("[A-Za-z0-9]+");
+    private static final Pattern UUID_PATTERN = Pattern.compile(
+            "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$");
+    private static final Pattern ONLY_DIGITS_PATTERN = Pattern.compile("^\\d+$");
 
     @Autowired
     private ElementTemplateRepo elementTemplateRepo;
@@ -803,10 +806,33 @@ public class FormDataService {
     }
 
     private void ensureAccessKey(Questions questions, QuestionDTO questionDTO) {
-        if (questionDTO == null || StringUtils.hasText(questionDTO.getAccessKey())) {
+        if (questionDTO == null) {
             return;
         }
+
+        String current = questionDTO.getAccessKey();
+        String normalized = toCamelCaseKey(current);
+
+        // Keep a valid human-readable key; otherwise derive a stable fallback.
+        if (isUsableAccessKey(normalized, current)) {
+            questionDTO.setAccessKey(normalized);
+            return;
+        }
+
         questionDTO.setAccessKey(deriveAccessKey(questions));
+    }
+
+    private boolean isUsableAccessKey(String normalized, String raw) {
+        if (!StringUtils.hasText(normalized)) {
+            return false;
+        }
+        if (ONLY_DIGITS_PATTERN.matcher(normalized).matches()) {
+            return false;
+        }
+        if (StringUtils.hasText(raw) && UUID_PATTERN.matcher(raw.trim()).matches()) {
+            return false;
+        }
+        return true;
     }
 
     private String deriveAccessKey(Questions questions) {
