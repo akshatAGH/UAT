@@ -1187,10 +1187,12 @@ public class BaseService {
         // - challanQuantityInQuintals: sum of ChallanItem.quantityToDispatch (quintals) for this sauda
         // - dispatchedFromChallans: sum of ChallanItem.actualDeliveredQuantity (bags) converted to quintals
         BigDecimal challanQuantityInQuintals = BigDecimal.ZERO;
+        boolean hasChallanItems = false;
         if (challanItemRepo != null) {
             try {
                 List<ChallanItem> challanItems = challanItemRepo.findAllByChallanSaudaId(purchaseOrderInformation.getId());
                 if (challanItems != null && !challanItems.isEmpty()) {
+                    hasChallanItems = true;
                     challanQuantityInQuintals = challanItems.stream()
                             .map(ci -> Objects.requireNonNullElse(ci.getQuantityToDispatch(), BigDecimal.ZERO))
                             .reduce(BigDecimal.ZERO, BigDecimal::add);
@@ -1232,7 +1234,7 @@ public class BaseService {
         BigDecimal dispatchedFromLegacy = BigDecimal.ZERO;
         // When challan-items exist, their actualDeliveredQuantity is already sourced from dispatch logs
         // (via challan-linking), so legacy calculation would double-count. Use legacy only when no challan data.
-        boolean shouldUseLegacyDispatch = dispatchedFromChallans.compareTo(BigDecimal.ZERO) == 0;
+        boolean shouldUseLegacyDispatch = !hasChallanItems && dispatchedFromChallans.compareTo(BigDecimal.ZERO) == 0;
         if (shouldUseLegacyDispatch && dispatchDeliveryRepo != null && purchaseOrderInformation.getProductSaudaResponseId() != null) {
             try {
                 List<DispatchDelivery> dispatchDeliveries = dispatchDeliveryRepo.findAllByProductSaudaResponseIdAndDeletedFalse(
@@ -1244,19 +1246,24 @@ public class BaseService {
                         if (deliveryLogs != null) {
                             List<Long> deliveryLogIds = deliveryLogs.stream().map(DeliveryLog::getId).toList();
                             if (!deliveryLogIds.isEmpty()) {
-                                List<DispatchProductsRecord> productsRecords = dispatchProductsRecordRepo.findAllByDeliveryLogIdIn(deliveryLogIds);
+                                List<DispatchProductsRecord> productsRecords = dispatchProductsRecordRepo.findAllByDeliveryLogIdInAndDeletedFalse(deliveryLogIds);
                                 if (productsRecords != null) {
                                     for (DispatchProductsRecord record : productsRecords) {
-                                        if (record.getQuantity() != null) {
-                                            BigDecimal bagWeight = BigDecimal.valueOf(100.0);
-                                            ProductBagMapping pbm = productBagMappingRepo.findById(record.getProductId()).orElse(null);
-                                            if (pbm != null && pbm.getBagWeight() != null) {
-                                                bagWeight = BigDecimal.valueOf(pbm.getBagWeight());
-                                            }
-                                            BigDecimal npu = (pbm != null && pbm.getNoPerUnit() != null) ? pbm.getNoPerUnit() : BigDecimal.ONE;
-                                            BigDecimal quintals = salesSaudaHelper.getQuintalValueFromBag(record.getQuantity(), bagWeight, npu);
-                                            dispatchedFromLegacy = dispatchedFromLegacy.add(quintals);
+                                        // Prefer persisted quintal value; fall back to conversion from bags if missing.
+                                        if (record.getQuantityInQuintal() != null) {
+                                            dispatchedFromLegacy = dispatchedFromLegacy.add(record.getQuantityInQuintal());
+                                            continue;
                                         }
+                                        if (record.getQuantity() == null) {
+                                            continue;
+                                        }
+                                        ProductBagMapping pbm = productBagMappingRepo.findById(record.getProductId()).orElse(null);
+                                        BigDecimal bw = (pbm != null && pbm.getBagWeight() != null)
+                                                ? BigDecimal.valueOf(pbm.getBagWeight())
+                                                : BigDecimal.ONE;
+                                        BigDecimal npu = (pbm != null && pbm.getNoPerUnit() != null) ? pbm.getNoPerUnit() : BigDecimal.ONE;
+                                        BigDecimal quintals = salesSaudaHelper.getQuintalValueFromBag(record.getQuantity(), bw, npu);
+                                        dispatchedFromLegacy = dispatchedFromLegacy.add(quintals);
                                     }
                                 }
                             }
