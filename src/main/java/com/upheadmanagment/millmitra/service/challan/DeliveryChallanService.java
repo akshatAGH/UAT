@@ -546,6 +546,11 @@ public class DeliveryChallanService extends BaseService {
         if (!bagOnly || dto == null || dto.getItems() == null) {
             return dto;
         }
+        // When bagOnly is true, expose challan totals in bags for the UI.
+        // challan.totalQuantity is stored in quintals; challan.globalQuantity stores the bag total.
+        if (dto.getGlobalQuantity() != null) {
+            dto.setTotalQuantity(dto.getGlobalQuantity());
+        }
         // When bagOnly is true, set quantityToDispatch to null (only show bags)
         dto.getItems().forEach(item -> item.setQuantityToDispatch(null));
         return dto;
@@ -1107,100 +1112,16 @@ public class DeliveryChallanService extends BaseService {
 
     private ChallanTotals recalculateChallanTotals(DeliveryChallan challan) {
         List<ChallanItem> items = challanItemRepo.findByDeliveryChallanIdAndDeletedFalse(challan.getId());
-        BigDecimal totalBags = BigDecimal.ZERO;
+        BigDecimal totalQuintal = BigDecimal.ZERO;
         BigDecimal totalAmount = BigDecimal.ZERO;
         for (ChallanItem item : items) {
-            totalBags = totalBags.add(resolveChallanItemQuantityInBags(item));
+            totalQuintal = totalQuintal.add(Objects.requireNonNullElse(item.getQuantityToDispatch(), BigDecimal.ZERO));
             totalAmount = totalAmount.add(calculateChallanItemLineAmount(item));
         }
-        challan.setTotalQuantity(totalBags);
+        challan.setTotalQuantity(totalQuintal);
         challan.setTotalAmount(totalAmount);
         deliveryChallanRepo.save(challan);
-        return new ChallanTotals(totalBags, totalAmount);
-    }
-
-    private Map<Long, BigDecimal> resolveActualDeliveredByChallanItemId(Long challanId, List<ChallanItem> items) {
-        if (items == null || items.isEmpty()) {
-            return Map.of();
-        }
-        Map<Long, BigDecimal> deliveredByProductId = loadDeliveredQuantityByProductIdForChallan(challanId);
-        if (!deliveredByProductId.isEmpty()) {
-            List<ChallanLine> lines = buildChallanLinesForAllocation(items);
-            return ChallanDeliveredQuantityAllocator.allocate(lines, deliveredByProductId);
-        }
-        return ChallanDeliveredQuantityAllocator.reallocateFromStoredValues(
-                items,
-                item -> directSaudaProductRepo.findById(item.getSaudaItemId())
-                        .map(DirectSaudaProduct::getProductId)
-                        .orElse(null),
-                this::resolveChallanItemQuantityInBags);
-    }
-
-    private List<ChallanLine> buildChallanLinesForAllocation(List<ChallanItem> items) {
-        List<ChallanLine> lines = new ArrayList<>();
-        for (ChallanItem item : items) {
-            if (item.getId() == null || item.getSaudaItemId() == null) {
-                continue;
-            }
-            directSaudaProductRepo.findById(item.getSaudaItemId()).ifPresent(dsp -> lines.add(
-                    new ChallanLine(item.getId(), dsp.getProductId(), resolveChallanItemQuantityInBags(item))));
-        }
-        return lines;
-    }
-
-    private Map<Long, BigDecimal> loadDeliveredQuantityByProductIdForChallan(Long challanId) {
-        if (challanId == null || dispatchDeliveryRepo == null) {
-            return Map.of();
-        }
-        List<Long> dispatchIds = dispatchDeliveryRepo.findAllByChallanIdAndDeletedFalse(challanId).stream()
-                .map(DispatchDelivery::getId)
-                .filter(Objects::nonNull)
-                .distinct()
-                .toList();
-        if (dispatchIds.isEmpty() || deliveryLogRepo == null || dispatchProductsRecordRepo == null) {
-            return Map.of();
-        }
-        List<DeliveryLog> logs = deliveryLogRepo.findAllByDispatchDeliveryIdIn(dispatchIds);
-        if (logs.isEmpty()) {
-            return Map.of();
-        }
-        List<Long> logIds = logs.stream().map(DeliveryLog::getId).filter(Objects::nonNull).toList();
-        if (logIds.isEmpty()) {
-            return Map.of();
-        }
-        return dispatchProductsRecordRepo.findAllByDeliveryLogIdIn(logIds).stream()
-                .collect(Collectors.groupingBy(
-                        DispatchProductsRecord::getProductId,
-                        Collectors.reducing(
-                                BigDecimal.ZERO,
-                                r -> ChallanDeliveredQuantityAllocator.nullSafe(r.getQuantity()),
-                                BigDecimal::add)));
-    }
-
-    /**
-     * Resolves dispatch quantity in bags for challan totals and sauda balance checks.
-     * Uses {@code quantityToDispatchInBags} when present; otherwise derives bags from quintal.
-     */
-    private BigDecimal resolveChallanItemQuantityInBags(ChallanItem item) {
-        if (item.getQuantityToDispatchInBags() != null) {
-            return item.getQuantityToDispatchInBags();
-        }
-        BigDecimal inQuintal = item.getQuantityToDispatch();
-        if (inQuintal == null || item.getSaudaItemId() == null) {
-            return BigDecimal.ZERO;
-        }
-        return directSaudaProductRepo.findById(item.getSaudaItemId())
-                .flatMap(dsp -> productBagMappingRepo.findById(dsp.getProductId()))
-                .map(mapping -> {
-                    Double bagWeight = mapping.getBagWeight();
-                    if (bagWeight == null || bagWeight <= 0) {
-                        return inQuintal;
-                    }
-                    BigDecimal bw = BigDecimal.valueOf(bagWeight);
-                    BigDecimal npu = mapping.getNoPerUnit() != null ? mapping.getNoPerUnit() : BigDecimal.ONE;
-                    return salesSaudaHelper.getBagValueFromQuintal(inQuintal, bw, npu);
-                })
-                .orElse(inQuintal);
+        return new ChallanTotals(totalQuintal, totalAmount);
     }
 
     private record ChallanTotals(BigDecimal totalQuantity, BigDecimal totalAmount) {}
