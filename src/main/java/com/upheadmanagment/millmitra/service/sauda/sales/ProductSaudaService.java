@@ -2451,6 +2451,9 @@ public class ProductSaudaService extends BaseService {
             if (productSaudaResponseDTO.isOpenSauda()) {
                 currentDispatchedQtl = actualDispatchedQtl;
                 currentBalanceQtl = currentBookedQtl.subtract(currentDispatchedQtl).max(BigDecimal.ZERO);
+                // For open sauda, totalQuantity mirrors the outstanding (un-dispatched) balance in quintals.
+                productSaudaResponseDTO.setTotalQuantity(currentBalanceQtl);
+                productSaudaResponseDTO.getPurchaseOrderInformation().setTotalQuantity(currentBalanceQtl);
             } else {
                 // Non-open sauda: per-product deductions already applied, but still honour the
                 // actual dispatched total when it is larger (e.g. quantities not tracked per product).
