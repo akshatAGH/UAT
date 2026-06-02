@@ -1293,7 +1293,10 @@ public class BaseService {
                                     .saudaNumber(challan.getSaudaNumber())
                                     .millId(challan.getMillId())
                                     .challanDate(challan.getChallanDate())
-                                    .totalQuantity(challan.getTotalQuantity())
+                                    // Response convention: totalQuantity = BAG count (globalQuantity),
+                                    // totalQuantityInQuintal = canonical QUINTAL figure (stored totalQuantity).
+                                    .totalQuantity(challan.getGlobalQuantity())
+                                    .totalQuantityInQuintal(challan.getTotalQuantity())
                                     .totalAmount(challan.getTotalAmount())
                                     .globalQuantity(challan.getGlobalQuantity())
                                     .status(challan.getStatus())
