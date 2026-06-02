@@ -1718,6 +1718,24 @@ public class ProductSaudaService extends BaseService {
             millIds = Objects.requireNonNullElse(userMills, List.of());
         }
 
+        // If search is provided, ignore date filters (created_at) and search across pending sauda.
+        if (searchParam != null) {
+            if (!millIds.isEmpty()) {
+                String millIdsJson = objectMapper.writeValueAsString(millIds);
+                responsePage = productSaudaResponseRepo.findPendingSaudaWithMillAndSearchNoDate(
+                        ProductResponse.SCHEDULED.name(),
+                        millIdsJson,
+                        searchParam,
+                        pageable
+                );
+            } else {
+                responsePage = productSaudaResponseRepo.findPendingSaudaWithSearchNoDate(
+                        ProductResponse.SCHEDULED.name(),
+                        searchParam,
+                        pageable
+                );
+            }
+        } else
         if (fromDate != null || toDate != null) {
             LocalDateTime effectiveFromDate = fromDate != null ? fromDate : effectiveRequestDate.toLocalDate().atStartOfDay();
             LocalDateTime effectiveToDate = toDate != null ? toDate : effectiveFromDate.toLocalDate().atTime(LocalTime.MAX);
@@ -1814,7 +1832,11 @@ public class ProductSaudaService extends BaseService {
                                     dto.getPurchaseOrderInformation().setOpenSauda(true);
                                     dto.setOpenSauda(true);
                                     dto.getPurchaseOrderInformation().setTotalQuantity(openSalesSauda.getTotalQuantity());
+                                    // For open-sauda, align quintal summary field with the open-sauda totalQuantity
+                                    // (some clients treat openSauda.totalQuantity as the canonical "quintal" number).
+                                    dto.getPurchaseOrderInformation().setTotalQuantityInQuintals(openSalesSauda.getTotalQuantity());
                                     dto.setTotalQuantity(openSalesSauda.getTotalQuantity());
+                                    dto.setTotalQuantityInQuintals(openSalesSauda.getTotalQuantity());
                                 }
                         );
                     }
