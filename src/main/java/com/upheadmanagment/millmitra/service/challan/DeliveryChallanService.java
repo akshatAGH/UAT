@@ -83,28 +83,38 @@ public class DeliveryChallanService extends BaseService {
         challan.setNotifiedToDispatcher(false);
         challan.setRemarks(dto.getRemarks());
 
-        // --- Cumulative Quantity Validation ---
-        BigDecimal saudaTotalQty = BigDecimal.ZERO;
+        // --- Cumulative Quantity Validation (all values normalised to Quintal) ---
+        // Stored challan.totalQuantity is in BAGS, while the sauda's totalQuantity is the
+        // canonical Quintal figure, so we must compare in Quintal to avoid unit mismatch.
+        BigDecimal saudaTotalQtyQuintal = BigDecimal.ZERO;
         Optional<OpenSalesSauda> openSaudaOpt = openSalesSaudaRepo.findByPurchaseOrderInformationIdAndDeletedFalse(dto.getSaudaId());
         if (openSaudaOpt.isPresent()) {
-            saudaTotalQty = openSaudaOpt.get().getTotalQuantity();
+            saudaTotalQtyQuintal = Objects.requireNonNullElse(openSaudaOpt.get().getTotalQuantity(), BigDecimal.ZERO);
         } else {
-            // For Direct Sauda, sum the quantity of all associated products
-            saudaTotalQty = directSaudaProductRepo.findAllByPurchaseOrderInformationIdIdAndDeletedFalse(dto.getSaudaId())
+            // For Direct Sauda, sum the per-product Quintal quantities.
+            saudaTotalQtyQuintal = directSaudaProductRepo.findAllByPurchaseOrderInformationIdIdAndDeletedFalse(dto.getSaudaId())
                     .stream()
-                    .map(p -> "BAG".equalsIgnoreCase(p.getType())
-                            ? p.getProductQuantityPerBag()
-                            : p.getProductQuantityPerQuintal())
+                    .map(DirectSaudaProduct::getProductQuantityPerQuintal)
                     .filter(Objects::nonNull)
                     .reduce(BigDecimal.ZERO, BigDecimal::add);
         }
 
-        BigDecimal alreadyChallaned = deliveryChallanRepo.sumTotalQuantityBySaudaId(dto.getSaudaId());
-        BigDecimal totalPlanned = alreadyChallaned.add(dto.getTotalQuantity() != null ? dto.getTotalQuantity() : BigDecimal.ZERO);
-        
-        if (saudaTotalQty != null && saudaTotalQty.compareTo(BigDecimal.ZERO) > 0 && totalPlanned.compareTo(saudaTotalQty) > 0) {
-             log.warn("Challan creation failed: Cumulative quantity {} exceeds Sauda quantity {}", totalPlanned, saudaTotalQty);
-             throw new InvalidArgumentException(massagesUtil.languageProcess("DispatchService.quantity.exceeds.message", null));
+        // Quantity already dispatched on this sauda (Quintal), excluding cancelled/deleted challans.
+        BigDecimal alreadyChallanedQuintal = challanItemRepo.findAllByChallanSaudaId(dto.getSaudaId()).stream()
+                .map(ci -> Objects.requireNonNullElse(ci.getQuantityToDispatch(), BigDecimal.ZERO))
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+        // Quantity requested in this challan (Quintal).
+        BigDecimal newChallanQuintal = dto.getItems() == null ? BigDecimal.ZERO
+                : dto.getItems().stream()
+                .map(this::resolveDtoItemQuantityInQuintal)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+        BigDecimal totalPlanned = alreadyChallanedQuintal.add(newChallanQuintal);
+
+        if (saudaTotalQtyQuintal.compareTo(BigDecimal.ZERO) > 0 && totalPlanned.compareTo(saudaTotalQtyQuintal) > 0) {
+            log.warn("Challan creation failed: Cumulative quantity {} (quintal) exceeds Sauda quantity {} (quintal)", totalPlanned, saudaTotalQtyQuintal);
+            throw new InvalidArgumentException(massagesUtil.languageProcess("DispatchService.quantity.exceeds.message", null));
         }
 
         // Generate Challan Number
@@ -943,6 +953,35 @@ public class DeliveryChallanService extends BaseService {
     private void applyUnitPricesWithoutMapping(ChallanItem item, ResolvedUnitPrices prices) {
         item.setUnitPrice(prices.quintalPrice());
         item.setUnitPriceInBags(prices.bagPrice());
+    }
+
+    /**
+     * Resolves a request item's dispatch quantity in Quintal for the cumulative
+     * sauda-balance check. Prefers {@code quantityToDispatch} (Quintal); when only
+     * bags are supplied, converts via the product bag mapping.
+     */
+    private BigDecimal resolveDtoItemQuantityInQuintal(ChallanItemDTO itemDto) {
+        if (itemDto == null) {
+            return BigDecimal.ZERO;
+        }
+        if (itemDto.getQuantityToDispatch() != null) {
+            return itemDto.getQuantityToDispatch();
+        }
+        BigDecimal inBags = itemDto.getQuantityToDispatchInBags();
+        if (inBags == null) {
+            return BigDecimal.ZERO;
+        }
+        return findProductBagMapping(itemDto.getProductId())
+                .map(mapping -> {
+                    Double bagWeight = mapping.getBagWeight();
+                    if (bagWeight == null || bagWeight <= 0) {
+                        return inBags;
+                    }
+                    BigDecimal bw = BigDecimal.valueOf(bagWeight);
+                    BigDecimal npu = mapping.getNoPerUnit() != null ? mapping.getNoPerUnit() : BigDecimal.ONE;
+                    return salesSaudaHelper.getQuintalValueFromBag(inBags, bw, npu);
+                })
+                .orElse(inBags);
     }
 
     private Optional<ProductBagMapping> findProductBagMapping(Long productId) {
