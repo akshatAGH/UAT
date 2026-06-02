@@ -2251,6 +2251,19 @@ public class ProductSaudaService extends BaseService {
      */
     private ProductSaudaResponseDTO subTrackDeliveredQuantity(ProductSaudaResponseDTO productSaudaResponseDTO) {
 
+        // Capture "booked" quantity in quintals BEFORE we deduct any dispatched quantity from the product list.
+        // If header-level totalQuantityInQuintals is missing/null, we use this snapshot so dispatched mapping
+        // (booked - balance) remains correct even after deductions.
+        BigDecimal bookedQtlBeforeDeductions = BigDecimal.ZERO;
+        if (productSaudaResponseDTO.getPurchaseOrderInformation() != null
+                && productSaudaResponseDTO.getPurchaseOrderInformation().getProduct() != null) {
+            bookedQtlBeforeDeductions = productSaudaResponseDTO.getPurchaseOrderInformation().getProduct().stream()
+                    .map(p -> p.getProduct() == null
+                            ? BigDecimal.ZERO
+                            : Objects.requireNonNullElse(p.getProduct().getQuantityPerUnit(), BigDecimal.ZERO))
+                    .reduce(BigDecimal.ZERO, BigDecimal::add);
+        }
+
         // ── Path 1: Legacy DispatchDelivery → DeliveryLog → DispatchProductsRecord ──────────
         // Quantities in bags, keyed by ProductBagMapping.id
         Map<Long, BigDecimal> deliveredBagsByProductMappingId = new HashMap<>();
@@ -2261,7 +2274,7 @@ public class ProductSaudaService extends BaseService {
         for (DispatchDelivery delivery : dispatchDeliveries) {
             List<DeliveryLog> deliveryLogs = deliveryLogRepo.findAllByDispatchDeliveryId(delivery.getId());
             List<Long> deliveryLogIds = deliveryLogs.stream().map(DeliveryLog::getId).toList();
-            List<DispatchProductsRecord> productsRecords = dispatchProductsRecordRepo.findAllByDeliveryLogIdIn(deliveryLogIds);
+            List<DispatchProductsRecord> productsRecords = dispatchProductsRecordRepo.findAllByDeliveryLogIdInAndDeletedFalse(deliveryLogIds);
 
             for (DispatchProductsRecord record : productsRecords) {
                 deliveredBagsByProductMappingId.merge(
@@ -2310,6 +2323,22 @@ public class ProductSaudaService extends BaseService {
                         && legacyDeliveredBags.compareTo(BigDecimal.ZERO) > 0) {
                     product.getProduct().setQuantityPerBag(
                             product.getProduct().getQuantityPerBag().subtract(legacyDeliveredBags).max(BigDecimal.ZERO)
+                    );
+                }
+                // Also reduce quintal quantity using BAG→QUINTAL conversion so
+                // dispatchedQuantityInQuintals reflects legacy dispatch records (stored in bags).
+                if (product.getProduct() != null
+                        && product.getProduct().getQuantityPerUnit() != null
+                        && legacyDeliveredBags.compareTo(BigDecimal.ZERO) > 0) {
+                    BigDecimal bw = (product.getBagWeight() != null && product.getBagWeight().compareTo(BigDecimal.ZERO) > 0)
+                            ? product.getBagWeight()
+                            : BigDecimal.ONE;
+                    BigDecimal npu = product.getNoPerUnit() != null ? product.getNoPerUnit() : BigDecimal.ONE;
+                    BigDecimal legacyDeliveredQuintal = salesSaudaHelper.getWeightInQuintal(legacyDeliveredBags, bw, npu);
+                    product.getProduct().setQuantityPerUnit(
+                            product.getProduct().getQuantityPerUnit()
+                                    .subtract(legacyDeliveredQuintal)
+                                    .max(BigDecimal.ZERO)
                     );
                 }
 
@@ -2381,7 +2410,10 @@ public class ProductSaudaService extends BaseService {
             currentBalanceQtl = productSaudaResponseDTO.getPurchaseOrderInformation().getProduct().stream()
                     .map(p -> p.getProduct() == null ? BigDecimal.ZERO : Objects.requireNonNullElse(p.getProduct().getQuantityPerUnit(), BigDecimal.ZERO))
                     .reduce(BigDecimal.ZERO, BigDecimal::add);
-            currentBookedQtl = Objects.requireNonNullElse(productSaudaResponseDTO.getPurchaseOrderInformation().getTotalQuantityInQuintals(), currentBalanceQtl);
+            currentBookedQtl = Objects.requireNonNullElse(
+                    productSaudaResponseDTO.getPurchaseOrderInformation().getTotalQuantityInQuintals(),
+                    bookedQtlBeforeDeductions
+            );
             currentDispatchedQtl = currentBookedQtl.subtract(currentBalanceQtl).max(BigDecimal.ZERO);
 
             productSaudaResponseDTO.getPurchaseOrderInformation().setDispatchedQuantityInQuintals(currentDispatchedQtl);
