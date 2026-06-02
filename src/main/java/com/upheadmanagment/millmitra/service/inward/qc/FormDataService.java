@@ -39,6 +39,8 @@ import java.util.regex.Pattern;
 @Service
 public class FormDataService {
 
+    private static final Pattern ACCESS_KEY_TOKEN = Pattern.compile("[A-Za-z0-9]+");
+
     @Autowired
     private ElementTemplateRepo elementTemplateRepo;
     @Autowired
@@ -805,5 +807,100 @@ public class FormDataService {
             return List.of();
         }
         return List.of();
+    }
+
+    // -------------------------------------------------------------------------
+    // Access-key helpers (restored after bad merge conflict resolution)
+    // -------------------------------------------------------------------------
+
+    private void ensureAccessKey(Questions questions, QuestionDTO questionDTO) {
+        if (questionDTO == null) {
+            return;
+        }
+        questionDTO.setAccessKey(deriveAccessKeyFromFields(
+                questionDTO.getAccessKey(),
+                questions != null ? questions.getQuestion() : questionDTO.getQuestion(),
+                questions != null ? questions.getPlaceHolder() : questionDTO.getPlaceHolder(),
+                questions != null ? questions.getId() : questionDTO.getId()
+        ));
+    }
+
+    private String deriveAccessKeyFromFields(String rawAccessKey, String question, String placeHolder, Long id) {
+        String candidate = toCamelCaseKey(rawAccessKey);
+        if (StringUtils.hasText(candidate) && !isBadAccessKey(candidate)) {
+            return candidate;
+        }
+
+        candidate = toCamelCaseKey(question);
+        if (StringUtils.hasText(candidate)) {
+            return candidate;
+        }
+
+        candidate = toCamelCaseKey(placeHolder);
+        if (StringUtils.hasText(candidate)) {
+            return candidate;
+        }
+
+        return id != null ? ("q" + id) : UUID.randomUUID().toString();
+    }
+
+    private boolean isBadAccessKey(String candidate) {
+        if (!StringUtils.hasText(candidate)) {
+            return true;
+        }
+        // Reject timestamp-like numeric keys (common in some clients) because they collide frequently.
+        return candidate.matches("\\d{6,}");
+    }
+
+    private void normalizeAccessKeys(List<QuestionDTO> questions) {
+        if (questions == null || questions.isEmpty()) {
+            return;
+        }
+
+        Set<String> used = new HashSet<>();
+        int fallbackIndex = 0;
+        for (QuestionDTO q : questions) {
+            if (q == null) {
+                continue;
+            }
+
+            String key = deriveAccessKeyFromFields(q.getAccessKey(), q.getQuestion(), q.getPlaceHolder(), q.getId());
+            while (used.contains(key)) {
+                fallbackIndex++;
+                String suffix = q.getId() != null ? String.valueOf(q.getId()) : String.valueOf(fallbackIndex);
+                key = key + "_" + suffix;
+            }
+            q.setAccessKey(key);
+            used.add(key);
+        }
+    }
+
+    private String toCamelCaseKey(String raw) {
+        if (!StringUtils.hasText(raw)) {
+            return null;
+        }
+
+        List<String> tokens = new ArrayList<>();
+        var matcher = ACCESS_KEY_TOKEN.matcher(raw.trim());
+        while (matcher.find()) {
+            tokens.add(matcher.group());
+        }
+        if (tokens.isEmpty()) {
+            return null;
+        }
+
+        StringBuilder out = new StringBuilder();
+        for (int i = 0; i < tokens.size(); i++) {
+            String token = tokens.get(i);
+            if (token.isEmpty()) continue;
+            String lower = token.toLowerCase(java.util.Locale.ROOT);
+            if (i == 0) {
+                out.append(lower);
+            } else {
+                out.append(Character.toUpperCase(lower.charAt(0)));
+                if (lower.length() > 1) out.append(lower.substring(1));
+            }
+        }
+        return out.length() == 0 ? null : out.toString();
     }
 }
