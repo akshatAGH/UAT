@@ -439,8 +439,8 @@ public class ProductSaudaService extends BaseService {
         productSaudaResponse.setOfficerStatus(
                 productSaudaResponseDTO.getOfficerStatus().equals(ProductResponse.REJECT) ? ProductResponse.REJECT :
                         productSaudaResponseDTO.getOfficerStatus().equals(ProductResponse.COMMIT) ? ProductResponse.SCHEDULED :
-                                productSaudaResponseDTO.getOfficerStatus().equals(ProductResponse.REQUEST) ? ProductResponse.REQUEST :
-                                        productSaudaResponseDTO.getOfficerStatus().equals(ProductResponse.NEGOTIATE) ? ProductResponse.NEGOTIATE : ProductResponse.PENDING);
+                        productSaudaResponseDTO.getOfficerStatus().equals(ProductResponse.REQUEST) ? ProductResponse.REQUEST :
+                        productSaudaResponseDTO.getOfficerStatus().equals(ProductResponse.NEGOTIATE) ? ProductResponse.NEGOTIATE : ProductResponse.PENDING);
 
         productSaudaResponse.setResponseTimeStamps(LocalDateTime.now());
 //        productSaudaResponse.setResponseByUserId(userAuthProvider.getUser().getId());
@@ -837,6 +837,7 @@ public class ProductSaudaService extends BaseService {
                         if (openSaudaMap.containsKey(entity.getId())) {
                             dto.setOpenSauda(true);
                             dto.setTotalQuantity(openSaudaMap.get(entity.getId()).getTotalQuantity());
+                            dto.setTotalQuantityInQuintals(openSaudaMap.get(entity.getId()).getTotalQuantity()); // Assuming same value for both fields
                         }
                         // Map officer from the createdBy audit field
                         if (entity.getCreatedBy() != null) {
@@ -1145,7 +1146,7 @@ public class ProductSaudaService extends BaseService {
         productSaudaResponse.setOfficerStatus(
                 productSaudaResponseDTO.getOfficerStatus().equals(ProductResponse.REJECT) ? ProductResponse.REJECT :
                         productSaudaResponseDTO.getOfficerStatus().equals(ProductResponse.COMMIT) ? ProductResponse.SCHEDULED :
-                                productSaudaResponseDTO.getOfficerStatus().equals(ProductResponse.NEGOTIATE) ? ProductResponse.NEGOTIATE : ProductResponse.PENDING);
+                        productSaudaResponseDTO.getOfficerStatus().equals(ProductResponse.NEGOTIATE) ? ProductResponse.NEGOTIATE : ProductResponse.PENDING);
 
         productSaudaResponse.setResponseTimeStamps(LocalDateTime.now());
 //        productSaudaResponse.setResponseByUserId(userAuthProvider.getUser().getId());
@@ -1735,8 +1736,7 @@ public class ProductSaudaService extends BaseService {
                         pageable
                 );
             }
-        } else
-        if (fromDate != null || toDate != null) {
+        } else if (fromDate != null || toDate != null) {
             LocalDateTime effectiveFromDate = fromDate != null ? fromDate : effectiveRequestDate.toLocalDate().atStartOfDay();
             LocalDateTime effectiveToDate = toDate != null ? toDate : effectiveFromDate.toLocalDate().atTime(LocalTime.MAX);
 
