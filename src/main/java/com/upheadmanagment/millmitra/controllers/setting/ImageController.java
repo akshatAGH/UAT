@@ -64,6 +64,26 @@ public class ImageController {
         ));
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
+    /**
+     * Uploads an image file.
+     *
+     * @param file the image file to be uploaded
+     * @return ResponseEntity containing the status and message of the upload operation
+     * @implNote This endpoint allows the upload of an image file.
+     * @apiNote {@code POST /img/upload}
+     * @author SUNIT MAL
+     * @since 24-10-23
+     */
+    @PostMapping("/img/upload") // TODO : BROKER APP USE
+    public ResponseEntity<Object> uploadBrokerImage(@RequestBody MultipartFile file) throws IOException {
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        response.setStatus(HttpStatus.OK.value());
+        response.setMessage("Image uploaded successfully");
+        response.setData(Map.of(
+                "fileName", fileUploadService.uploadImageUsingClint(file).getPublicUrl()
+        ));
+        return new ResponseEntity<>(response, HttpStatus.OK);
+    }
 
     /**
      * Uploads multiple document files.
