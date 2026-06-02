@@ -598,7 +598,10 @@ public class DeliveryChallanService extends BaseService {
             openSalesSaudaRepo.findByPurchaseOrderInformationIdAndDeletedFalse(purchaseOrderInformation.getId())
                     .ifPresent(openSalesSauda -> {
                         poForm.setOpenSauda(true);
-                        poForm.setTotalQuantity(openSalesSauda.getTotalQuantity());
+                        BigDecimal totalQuantity = openSalesSauda.getTotalQuantity();
+                        poForm.setTotalQuantity(totalQuantity);
+                        // Opposite rule: for open-sauda, totalQuantityInQuintals should mirror totalQuantity.
+                        poForm.setTotalQuantityInQuintals(totalQuantity);
                     });
 
             BigDecimal dispatchedInQuintals = items.stream()

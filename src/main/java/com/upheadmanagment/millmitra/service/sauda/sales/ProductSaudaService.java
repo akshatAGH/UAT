@@ -417,6 +417,8 @@ public class ProductSaudaService extends BaseService {
                         BigDecimal totalQuantity = openSaudaExistingIds.get(dto.getId());
                         dto.setOpenSauda(true);
                         dto.setTotalQuantity(totalQuantity);
+                        // Opposite rule: for open-sauda, totalQuantityInQuintals should mirror totalQuantity.
+                        dto.setTotalQuantityInQuintals(totalQuantity);
                     }
                 }
         ).toList();
