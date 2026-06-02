@@ -54,7 +54,15 @@ public class PurchaseOrderItem extends BaseEntity {
     @Column(nullable = false, precision = 15, scale = 2)
     private BigDecimal pricePerUnit;
 
-    /** Computed: quantity × pricePerUnit */
+    /** Optional discount percentage applied on gross line amount (0-100). */
+    @Column(precision = 5, scale = 2)
+    private BigDecimal discountPercentage;
+
+    /** Discount amount applied on gross line amount. */
+    @Column(precision = 15, scale = 2)
+    private BigDecimal discountAmount;
+
+    /** Computed: (quantity × pricePerUnit) - discountAmount */
     @Column(nullable = false, precision = 15, scale = 2)
     private BigDecimal totalPrice;
 

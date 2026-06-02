@@ -25,7 +25,9 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import org.springframework.format.annotation.DateTimeFormat;
 import java.time.LocalTime;
 import java.util.List;
 
@@ -147,15 +149,16 @@ public class InboundController {
      * @return ResponseEntity containing the status, message, and inward summary data
      * @throws JsonProcessingException if there is an error processing JSON data
      * @implNote This endpoint retrieves inward summary data based on the provided date or date range.
-     * @apiNote {@code GET /api/v1/mill-mitra/inbounding/get-inward-summary?date={date}&from-date={fromDate}&to-date={toDate}}
+     * @apiNote {@code GET /api/v1/mill-mitra/inbounding/get-inward-summary?date={date}&fromDate={fromDate}&toDate={toDate}}
      * @author SUNIT MAL
      * @since 24-07-25
      */
     @TrackFeature("INWARD_SUMMARY_COLLECT")
     @GetMapping("/get-inward-summary") // TODO : ADMIN USE
-    public ResponseEntity<Object> getInwardSummery(@RequestParam(name = "date", required = false) LocalDateTime date,
-                                                   @RequestParam(name = "from-date", required = false) LocalDateTime fromDate,
-                                                   @RequestParam(name = "to-date", required = false) LocalDateTime toDate) throws JsonProcessingException {
+    public ResponseEntity<Object> getInwardSummery(
+            @RequestParam(name = "date", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime date,
+            @RequestParam(name = "fromDate", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime fromDate,
+            @RequestParam(name = "toDate", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime toDate) throws JsonProcessingException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         if (date != null) {
             fromDate = date.withHour(0).withMinute(0).withSecond(0);
@@ -222,35 +225,27 @@ public class InboundController {
 
     /**
      * Get all inbound details without mill.
-     * Supports a single-date query via {@code requestDate}, or a date-range query via {@code from-date} + {@code to-date}.
-     * When {@code from-date} and {@code to-date} are both supplied they take precedence.
+     * Supports date-range query via {@code fromDate} + {@code toDate}.
      *
-     * @param requestDate single date filter (optional)
-     * @param fromDate    start of date range (optional; requires to-date)
-     * @param toDate      end of date range (optional; requires from-date)
+     * @param fromDate start of date range (optional)
+     * @param toDate   end of date range (optional)
      * @return ResponseEntity containing the status, message, and list of inbound details
      * @throws JsonProcessingException if there is an error processing JSON data
-     * @implNote This endpoint retrieves all inbound details without mill based on the provided date.
-     * @apiNote {@code GET /api/v1/mill-mitra/inbounding/getInboundDetailsWithoutMill?requestDate={date}}
+     * @implNote This endpoint retrieves all inbound details without mill based on the provided date range.
+     * @apiNote {@code GET /api/v1/mill-mitra/inbounding/getInboundDetailsWithoutMill?fromDate={fromDate}&toDate={toDate}}
      * @author SUNIT MAL
      * @since 24-07-25
      */
     @GetMapping("/getInboundDetailsWithoutMill")
     /// TODO : ADMIN USE
     public ResponseEntity<Object> getAllInboundDetailsWithoutMill(
-            @RequestParam(name = "requestDate", required = false) LocalDateTime requestDate,
-            @RequestParam(name = "from-date", required = false) LocalDateTime fromDate,
-            @RequestParam(name = "to-date", required = false) LocalDateTime toDate
+            @RequestParam(name = "fromDate", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime fromDate,
+            @RequestParam(name = "toDate", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime toDate
     ) throws JsonProcessingException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
-        List<InboundResponseDTO> inboundResponseDTOs;
-        if (fromDate != null && toDate != null) {
-            inboundResponseDTOs = inboundService.getInboundDetailsByDate(fromDate, toDate, false, null);
-        } else {
-            inboundResponseDTOs = inboundService.getInboundDetailsByDate(requestDate);
-        }
+        List<InboundResponseDTO> inboundResponseDTOs = inboundService.getInboundDetailsByDate(fromDate, toDate, false, null);
         response.setData(inboundResponseDTOs);
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
@@ -331,22 +326,22 @@ public class InboundController {
      * @author SUNIT MAL
      * @since 24-07-25
      */
-    @GetMapping("/get-all-claim-reports")
-    public ResponseEntity<Object> getAllClaimReports(
-            @RequestParam(name = "fromDate", required = false) LocalDateTime fromDate,
-            @RequestParam(name = "toDate", required = false) LocalDateTime toDate,
-            @RequestParam(name = "count", required = false, defaultValue = "0") int count
-    ) {
-        GlobalResponse<Object> response = new GlobalResponse<>();
-        response.setStatus(HttpStatus.OK.value());
-        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
-        response.setData(inboundService.getClaimReport(
-                fromDate != null ? fromDate.withHour(0).withMinute(0).withSecond(0) : LocalDateTime.now().with(LocalTime.MIN),
-                toDate != null ? toDate.withHour(23).withMinute(59).withSecond(59) : LocalDateTime.now().with(LocalTime.MAX),
-                count
-        ));
-        return new ResponseEntity<>(response, HttpStatus.OK);
-    }
+     @GetMapping("/get-all-claim-reports")
+     public ResponseEntity<Object> getAllClaimReports(
+             @RequestParam(name = "fromDate", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime fromDate,
+             @RequestParam(name = "toDate", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime toDate,
+             @RequestParam(name = "count", required = false, defaultValue = "0") int count
+     ) {
+         GlobalResponse<Object> response = new GlobalResponse<>();
+         response.setStatus(HttpStatus.OK.value());
+         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+         response.setData(inboundService.getClaimReport(
+                 fromDate != null ? fromDate : LocalDateTime.now().with(LocalTime.MIN),
+                 toDate != null ? toDate : LocalDateTime.now().with(LocalTime.MAX),
+                 count
+         ));
+         return new ResponseEntity<>(response, HttpStatus.OK);
+     }
 
     @RequestMapping(
             value = "/assign-godown",

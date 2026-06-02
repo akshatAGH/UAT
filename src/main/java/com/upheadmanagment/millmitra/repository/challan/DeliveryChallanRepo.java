@@ -49,33 +49,32 @@ public interface DeliveryChallanRepo extends JpaRepository<DeliveryChallan, Long
      * Unified search query supporting optional date range, optional saudaId filter, and optional text search.
      * Passing {@code null} for any parameter disables that filter.
      */
-    @Query("""
-        SELECT c FROM DeliveryChallan c
+    @Query(value = """
+        SELECT c.* FROM delivery_challan c
         WHERE c.deleted = false
           AND (:excludePushed = false OR c.status != 'DISPATCHED')
-          AND (:from IS NULL OR :to IS NULL OR c.createdAt BETWEEN :from AND :to)
-
-          AND (:poId IS NULL OR c.saudaId = :poId)
-
+          AND (:from IS NULL OR c.created_at >= :from)
+          AND (:to IS NULL OR c.created_at <= :to)
+          AND (:poId IS NULL OR c.sauda_id = :poId)
           AND (
                 :saudaNumber IS NULL
-                OR LOWER(c.saudaNumber) LIKE LOWER(CONCAT('%', :saudaNumber, '%'))
+                OR LOWER(c.sauda_number) LIKE LOWER(CONCAT('%', :saudaNumber, '%'))
               )
-
           AND (
                 :query IS NULL
-                OR LOWER(c.challanNumber) LIKE LOWER(CONCAT('%', :query, '%'))
-                OR LOWER(c.saudaNumber) LIKE LOWER(CONCAT('%', :query, '%'))
+                OR LOWER(c.challan_number) LIKE LOWER(CONCAT('%', :query, '%'))
+                OR LOWER(c.sauda_number) LIKE LOWER(CONCAT('%', :query, '%'))
               )
-
-        ORDER BY c.createdAt DESC
-        """)
+          AND (:millIds IS NULL OR JSON_OVERLAPS(c.associated_mill_ids, cast(:millIds as JSON)))
+        ORDER BY c.created_at DESC, c.id DESC
+        """, nativeQuery = true)
     List<DeliveryChallan> searchWithFilters(
             @Param("query") String query,
             @Param("from") LocalDateTime from,
             @Param("to") LocalDateTime to,
             @Param("saudaNumber") String saudaNumber,
             @Param("poId") Long poId,
-            @Param("excludePushed") boolean excludePushed
+            @Param("excludePushed") boolean excludePushed,
+            @Param("millIds") String millIds
     );
 }

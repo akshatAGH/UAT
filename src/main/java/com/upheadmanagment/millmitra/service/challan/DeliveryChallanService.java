@@ -21,6 +21,7 @@ import com.upheadmanagment.millmitra.entity.sauda.sales.DirectSaudaProduct;
 import com.upheadmanagment.millmitra.entity.sauda.sales.OpenSalesSauda;
 import com.upheadmanagment.millmitra.entity.sauda.sales.PurchaseOrderInformation;
 import com.upheadmanagment.millmitra.entity.settings.ProductBagMapping;
+import com.upheadmanagment.millmitra.enums.auth.Roles;
 import com.upheadmanagment.millmitra.enums.sales.DispatchStatus;
 import com.upheadmanagment.millmitra.enums.sales.ProductResponse;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
@@ -462,11 +463,55 @@ public class DeliveryChallanService extends BaseService {
      * </ul>
      */
     public List<DeliveryChallanDTO> getAllChallans(LocalDateTime requestDate, String query, String saudaId, Long poId, boolean excludePushed) {
-        final LocalDateTime start = requestDate != null ? requestDate.toLocalDate().atStartOfDay() : null;
-        final LocalDateTime end = requestDate != null ? requestDate.toLocalDate().atTime(LocalTime.MAX) : null;
-        final String searchParam = (query != null && !query.isBlank()) ? query.trim() : null;
+        return getAllChallans(requestDate, null, null, query, saudaId, poId, excludePushed);
+    }
 
-        List<DeliveryChallan> challans = deliveryChallanRepo.searchWithFilters(searchParam, start, end, saudaId, poId, excludePushed);
+    public List<DeliveryChallanDTO> getAllChallans(LocalDateTime requestDate, LocalDateTime fromDate, LocalDateTime toDate, String query, String saudaId, Long poId, boolean excludePushed) {
+        final String searchParam = (query != null && !query.isBlank()) ? query.trim() : null;
+        LocalDateTime resolvedFromDate = fromDate;
+        LocalDateTime resolvedToDate = toDate;
+
+        if (resolvedFromDate == null && resolvedToDate == null && requestDate != null) {
+            resolvedFromDate = requestDate.toLocalDate().atStartOfDay();
+            resolvedToDate = requestDate.toLocalDate().atTime(LocalTime.MAX);
+        } else {
+            if (resolvedFromDate == null && resolvedToDate != null) {
+                resolvedFromDate = resolvedToDate.toLocalDate().atStartOfDay();
+            }
+            if (resolvedToDate == null && resolvedFromDate != null) {
+                resolvedToDate = resolvedFromDate.toLocalDate().atTime(LocalTime.MAX);
+            }
+        }
+
+        if (resolvedFromDate != null && resolvedToDate != null && resolvedToDate.isBefore(resolvedFromDate)) {
+            LocalDateTime temp = resolvedFromDate;
+            resolvedFromDate = resolvedToDate;
+            resolvedToDate = temp;
+        }
+
+        // Mill scoping: restrict to current user's mills unless ADMIN has no mills set.
+        String millsJson = null;
+        try {
+            boolean isAdmin = userAuthProvider.getUserDetails() != null
+                    && userAuthProvider.getUserDetails().getRoles() != null
+                    && userAuthProvider.getUserDetails().getRoles().contains(Roles.ADMIN.name());
+            List<Long> mills = userAuthProvider.getUserDetails() != null ? userAuthProvider.getUserDetails().getMills() : null;
+            if (!isAdmin || (mills != null && !mills.isEmpty())) {
+                millsJson = objectMapper.writeValueAsString(Objects.requireNonNullElse(mills, List.of()));
+            }
+        } catch (Exception ignored) {
+            millsJson = null;
+        }
+
+        List<DeliveryChallan> challans = deliveryChallanRepo.searchWithFilters(
+                searchParam,
+                resolvedFromDate,
+                resolvedToDate,
+                saudaId,
+                poId,
+                excludePushed,
+                millsJson
+        );
 
         return challans.stream().map(challan -> {
             PurchaseOrderInformation poi = purchaseOrderInformationRepo
@@ -475,11 +520,21 @@ public class DeliveryChallanService extends BaseService {
         }).collect(Collectors.toList());
     }
 
+    public List<DeliveryChallanDTO> getAllChallans(LocalDateTime requestDate, LocalDateTime fromDate, LocalDateTime toDate, String query, boolean bagOnly, String saudaId, Long poId, boolean excludePushed) {
+        return getAllChallans(requestDate, fromDate, toDate, query, saudaId, poId, excludePushed).stream()
+                .map(dto -> applyQuantityView(dto, bagOnly))
+                .toList();
+    }
+
+    public List<DeliveryChallanDTO> getAllChallans(LocalDateTime requestDate, String query, boolean bagOnly, String saudaId, Long poId, boolean excludePushed) {
+        return getAllChallans(requestDate, null, null, query, bagOnly, saudaId, poId, excludePushed);
+    }
+
     /**
      * Backward-compatible overload used by {@link #exportChallansToExcel}.
      */
     public List<DeliveryChallanDTO> getAllChallans(LocalDateTime requestDate, String query) {
-        return getAllChallans(requestDate, query, null, null, false);
+        return getAllChallans(requestDate, null, null, query, null, null, false);
     }
 
     /**
@@ -491,29 +546,13 @@ public class DeliveryChallanService extends BaseService {
         if (!bagOnly || dto == null || dto.getItems() == null) {
             return dto;
         }
-        // When bagOnly is true, expose challan totals in bags for the UI.
-        // challan.totalQuantity is stored in quintals; challan.globalQuantity stores the bag total.
-        if (dto.getGlobalQuantity() != null) {
-            dto.setTotalQuantity(dto.getGlobalQuantity());
-        }
         // When bagOnly is true, set quantityToDispatch to null (only show bags)
         dto.getItems().forEach(item -> item.setQuantityToDispatch(null));
         return dto;
     }
 
     public List<DeliveryChallanDTO> getAllChallans(LocalDateTime requestDate, String query, boolean bagOnly) {
-        return getAllChallans(requestDate, query, null, null, false).stream()
-                .map(dto -> applyQuantityView(dto, bagOnly))
-                .toList();
-    }
-
-    /**
-     * Full overload used by the {@code /all} endpoint: optional date, search, bagOnly, saudaId and excludePushed.
-     */
-    public List<DeliveryChallanDTO> getAllChallans(LocalDateTime requestDate, String query, boolean bagOnly, String saudaId, Long poId, boolean excludePushed) {
-        return getAllChallans(requestDate, query, saudaId, poId, excludePushed).stream()
-                .map(dto -> applyQuantityView(dto, bagOnly))
-                .toList();
+        return getAllChallans(requestDate, null, null, query, bagOnly, null, null, false);
     }
 
     @Transactional
@@ -1072,21 +1111,15 @@ public class DeliveryChallanService extends BaseService {
     private ChallanTotals recalculateChallanTotals(DeliveryChallan challan) {
         List<ChallanItem> items = challanItemRepo.findByDeliveryChallanIdAndDeletedFalse(challan.getId());
         BigDecimal totalBags = BigDecimal.ZERO;
-        BigDecimal totalQuintals = BigDecimal.ZERO;
         BigDecimal totalAmount = BigDecimal.ZERO;
         for (ChallanItem item : items) {
             totalBags = totalBags.add(resolveChallanItemQuantityInBags(item));
-            totalQuintals = totalQuintals.add(Objects.requireNonNullElse(item.getQuantityToDispatch(), BigDecimal.ZERO));
             totalAmount = totalAmount.add(calculateChallanItemLineAmount(item));
         }
-        // Persist both views:
-        // - totalQuantity: Quintals (canonical, used for open-sauda balance computations)
-        // - globalQuantity: Bags (UI-friendly, used when bagOnly=true)
-        challan.setTotalQuantity(totalQuintals);
-        challan.setGlobalQuantity(totalBags);
+        challan.setTotalQuantity(totalBags);
         challan.setTotalAmount(totalAmount);
         deliveryChallanRepo.save(challan);
-        return new ChallanTotals(totalQuintals, totalAmount);
+        return new ChallanTotals(totalBags, totalAmount);
     }
 
     private Map<Long, BigDecimal> resolveActualDeliveredByChallanItemId(Long challanId, List<ChallanItem> items) {

@@ -678,7 +678,7 @@ public class DispatchDeliveryService extends BaseService {
     @SneakyThrows
     public List<DispatchDeliveryDTO> getAllDispatchDeliveriesByDate(LocalDateTime fromDate, LocalDateTime toDate, boolean cron, List<Long> millIds) {
         fromDate = Objects.requireNonNullElse(fromDate, LocalDateTime.now()).toLocalDate().atStartOfDay();
-        toDate = Objects.requireNonNullElse(toDate, fromDate.toLocalDate().atTime(23, 59, 59));
+        toDate = Objects.requireNonNullElse(toDate, fromDate).toLocalDate().atTime(23, 59, 59);
         boolean isAdmin = userAuthProvider.getUserDetails().getRoles().contains(Roles.ADMIN.name());
         List<Long> millId;
         if (isAdmin) {

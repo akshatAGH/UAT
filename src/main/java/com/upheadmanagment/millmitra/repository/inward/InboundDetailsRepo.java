@@ -181,6 +181,23 @@ public interface InboundDetailsRepo extends JpaRepository<InboundDetails, Long> 
 
     List<InboundDetails> findByCreatedAtBetweenAndDeletedFalse(LocalDateTime localDateTime, LocalDateTime localDateTime1);
 
+    List<InboundDetails> findByCreatedAtBetweenAndDeletedFalseOrderByCreatedAtDescIdDesc(
+            LocalDateTime localDateTime, LocalDateTime localDateTime1);
+
+    @Query(
+            value = "SELECT * FROM inbound_details b " +
+                    "WHERE b.created_at BETWEEN :createdAt AND :createdAt2 " +
+                    "AND JSON_OVERLAPS( b.mill_ids, cast(:millIds as JSON) ) " +
+                    "AND b.deleted = false " +
+                    "AND (b.hidden = false OR b.hidden IS NULL) " +
+                    "ORDER BY b.created_at DESC, b.id DESC",
+            nativeQuery = true
+    )
+    List<InboundDetails> findByCreatedAtBetweenAndDeletedFalseAndMillIdsWithinOrderByCreatedAtDescIdDesc(
+            @Param("createdAt") LocalDateTime createdAt,
+            @Param("createdAt2") LocalDateTime createdAt2,
+            @Param("millIds") String millIds);
+
     @Query(
             value = "SELECT * FROM inbound_details b " +
                     "WHERE b.sauda_status IN :saudaStatuses " +

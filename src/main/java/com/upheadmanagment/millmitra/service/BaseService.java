@@ -432,6 +432,7 @@ public class BaseService {
         response.setTotalPrice(saudaReport.totalSaudaAmount());
         response.setTotalSauda((long) saudaReport.saudaCount());
         response.setTallyPartyLedger(Objects.requireNonNullElse(party.getTallyPartyLedger(), party.getName().toUpperCase()));
+        response.setTdsPercentage(party.getTdsPercentage() != null ? party.getTdsPercentage() : 0.0);
         return response;
     }
 

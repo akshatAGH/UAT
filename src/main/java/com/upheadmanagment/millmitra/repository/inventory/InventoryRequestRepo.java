@@ -53,8 +53,8 @@ public interface InventoryRequestRepo extends JpaRepository<InventoryRequest, Lo
     @Query(value = "SELECT * FROM inventory_request ir " +
             "WHERE ir.request_status IN (:requestStatus) " +
             "AND ir.deleted = false " +
-            "AND ((:search IS NOT NULL AND LOWER(ir.requisition_id) LIKE LOWER(CONCAT('%', :search, '%'))) " +
-            "     OR (:search IS NULL AND ir.created_at BETWEEN :startDate AND :endDate)) " +
+            "AND ir.created_at BETWEEN :startDate AND :endDate " +
+            "AND ((:search IS NULL OR :search = '' OR LOWER(ir.requisition_id) LIKE LOWER(CONCAT('%', :search, '%')))) " +
             "AND JSON_OVERLAPS(ir.associated_mill_ids, CAST(:millIds AS JSON))", nativeQuery = true)
     List<InventoryRequest> findAllByCreatedAtBetweenAndRequestStatusInWithMillIds(
             @Param("startDate") LocalDateTime startDate,

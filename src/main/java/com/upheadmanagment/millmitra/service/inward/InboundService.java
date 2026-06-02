@@ -312,21 +312,33 @@ public class InboundService extends BaseService {
      * @throws JsonProcessingException if there is an error in JSON processing
      */
     public List<InboundResponseDTO> getInboundDetailsByDate(LocalDateTime dateTime) throws JsonProcessingException {
+        if (dateTime == null) {
+            dateTime = LocalDateTime.now();
+        }
         // Convert to LocalDate to compare without time
         LocalDate dateOnly = dateTime.toLocalDate();
         boolean isAdmin = userAuthProvider.getUserDetails().getRoles().contains(Roles.ADMIN.name());
         String millsJson = objectMapper.writeValueAsString(Objects.requireNonNullElse(userAuthProvider.getUserDetails().getMills(), List.of()));
 
-        // Fetching all inbound details based on the provided date range
-        Map<Long, List<InboundingDTO>> groupedBySaudaId;
+        LocalDateTime startDate = dateOnly.atStartOfDay();
+        LocalDateTime endDate = dateOnly.plusDays(1).atStartOfDay();
+
+        // Fetch in deterministic DB order first (newest -> oldest), then group.
+        List<InboundDetails> orderedEntities;
         if (isAdmin) {
-            groupedBySaudaId = inboundDetailsRepo.findByCreatedAtBetweenAndDeletedFalse(dateOnly.atStartOfDay(), dateOnly.plusDays(1).atStartOfDay()).stream().map(this::mapFromInboundDetailsEntity).filter(Objects::nonNull).collect(Collectors.groupingBy(InboundingDTO::getSaudaId));
+            orderedEntities = inboundDetailsRepo.findByCreatedAtBetweenAndDeletedFalseOrderByCreatedAtDescIdDesc(startDate, endDate);
         } else {
-            groupedBySaudaId = inboundDetailsRepo.findByCreatedAtBetweenAndDeletedFalseAndMillIdsWithin(dateOnly.atStartOfDay(), dateOnly.plusDays(1).atStartOfDay(), millsJson).stream().map(this::mapFromInboundDetailsEntity).filter(Objects::nonNull).collect(Collectors.groupingBy(InboundingDTO::getSaudaId));
+            orderedEntities = inboundDetailsRepo.findByCreatedAtBetweenAndDeletedFalseAndMillIdsWithinOrderByCreatedAtDescIdDesc(startDate, endDate, millsJson);
         }
 
-        // Preparing the response list of InboundResponseDTO based on Sauda ID grouping
-        return groupedBySaudaId.entrySet().stream().map(entry -> InboundResponseDTO.builder().inboundingDetails(entry.getValue()).saudaBookDetails(saudaService.mapToSaudaBookEntity(saudaBookRepo.findById(entry.getKey()).orElse(SaudaBook.builder().build()))).build()).toList();
+        Map<Long, List<InboundingDTO>> groupedBySaudaId = new LinkedHashMap<>();
+        for (InboundDetails entity : orderedEntities) {
+            InboundingDTO dto = mapFromInboundDetailsEntity(entity);
+            if (dto == null) continue;
+            groupedBySaudaId.computeIfAbsent(dto.getSaudaId(), k -> new ArrayList<>()).add(dto);
+        }
+
+        return sortAndBuildInboundResponses(groupedBySaudaId);
     }
 
     /**
@@ -347,6 +359,10 @@ public class InboundService extends BaseService {
     public List<InboundResponseDTO> getInwardSummery(LocalDateTime fromDate, LocalDateTime toDate, List<Long> millIds) throws JsonProcessingException {
         List<String> saudaStatuses = List.of(SaudaStatus.PAYMENT_COMPLETED.name(), SaudaStatus.UNLOADING_COMPLETE.name());
         boolean isAdmin = userAuthProvider.getUserDetails().getRoles().contains(Roles.ADMIN.name());
+        LocalDateTime effectiveFromDate = Objects.requireNonNullElse(fromDate, Objects.requireNonNullElse(toDate, LocalDateTime.now()));
+        LocalDateTime effectiveToDate = Objects.requireNonNullElse(toDate, effectiveFromDate);
+        LocalDateTime startDate = effectiveFromDate.toLocalDate().atStartOfDay();
+        LocalDateTime endDate = effectiveToDate.toLocalDate().atTime(23, 59, 59);
         String millsJson;
         if (Objects.isNull(millIds)) {
             millsJson = objectMapper.writeValueAsString(Objects.requireNonNullElse(userAuthProvider.getUserDetails().getMills(), List.of()));
@@ -355,7 +371,7 @@ public class InboundService extends BaseService {
         }
         Map<Long, List<InboundingDTO>> groupedBySaudaId;
         if (isAdmin) {
-            groupedBySaudaId = inboundDetailsRepo.findAllBySaudaStatusesAndPaymentCompletionTimeBetween(saudaStatuses, fromDate.toLocalDate().atStartOfDay(), toDate.toLocalDate().plusDays(1).atStartOfDay().minusSeconds(1)).stream().map(e -> {
+            groupedBySaudaId = inboundDetailsRepo.findAllBySaudaStatusesAndPaymentCompletionTimeBetween(saudaStatuses, startDate, endDate).stream().map(e -> {
                 InboundingDTO inboundingDTO = mapFromInboundDetailsEntity(e);
                 inboundingDTO.setClaims(claimsInformationForTally(inboundingDTO));
                 if (inboundingDTO.getShipment().getSupplierResponse() == null)
@@ -365,7 +381,7 @@ public class InboundService extends BaseService {
                 return inboundingDTO;
             }).toList().stream().collect(Collectors.groupingBy(InboundingDTO::getSaudaId));
         } else {
-            groupedBySaudaId = inboundDetailsRepo.findAllBySaudaStatusesAndPaymentCompletionTimeBetweenAndMillIdsWithin(saudaStatuses, fromDate.toLocalDate().atStartOfDay(), toDate.toLocalDate().plusDays(1).atStartOfDay().minusSeconds(1), millsJson)
+            groupedBySaudaId = inboundDetailsRepo.findAllBySaudaStatusesAndPaymentCompletionTimeBetweenAndMillIdsWithin(saudaStatuses, startDate, endDate, millsJson)
                     .stream().map(e -> {
                         InboundingDTO inboundingDTO = mapFromInboundDetailsEntity(e);
                         inboundingDTO.setClaims(claimsInformationForTally(inboundingDTO));
@@ -603,13 +619,64 @@ public class InboundService extends BaseService {
         }
         fromDate = Objects.requireNonNullElse(fromDate, LocalDateTime.now()).toLocalDate().atStartOfDay();
         toDate = Objects.requireNonNullElse(toDate, fromDate.toLocalDate().atTime(23, 59, 59));
-        Map<Long, List<InboundingDTO>> groupedBySaudaId;
+
+        // Always fetch in deterministic DB order (newest first), then group while preserving that order.
+        List<InboundDetails> orderedEntities;
         if (isAdmin) {
-            groupedBySaudaId = inboundDetailsRepo.findByCreatedAtBetweenAndDeletedFalse(fromDate, toDate).stream().map(this::mapFromInboundDetailsEntity).toList().stream().collect(Collectors.groupingBy(InboundingDTO::getSaudaId));
+            orderedEntities = inboundDetailsRepo.findByCreatedAtBetweenAndDeletedFalseOrderByCreatedAtDescIdDesc(fromDate, toDate);
         } else {
-            groupedBySaudaId = inboundDetailsRepo.findByCreatedAtBetweenAndDeletedFalseAndMillIdsWithin(fromDate, toDate, millsJson).stream().map(this::mapFromInboundDetailsEntity).toList().stream().collect(Collectors.groupingBy(InboundingDTO::getSaudaId));
+            orderedEntities = inboundDetailsRepo.findByCreatedAtBetweenAndDeletedFalseAndMillIdsWithinOrderByCreatedAtDescIdDesc(fromDate, toDate, millsJson);
         }
-        return groupedBySaudaId.entrySet().stream().map(entry -> InboundResponseDTO.builder().inboundingDetails(entry.getValue()).saudaBookDetails(saudaService.mapToSaudaBookEntity(saudaBookRepo.findById(entry.getKey()).orElse(SaudaBook.builder().build()))).build()).toList();
+
+        Map<Long, List<InboundingDTO>> groupedBySaudaId = new LinkedHashMap<>();
+        for (InboundDetails entity : orderedEntities) {
+            InboundingDTO dto = mapFromInboundDetailsEntity(entity);
+            if (dto == null) continue;
+            groupedBySaudaId.computeIfAbsent(dto.getSaudaId(), k -> new ArrayList<>()).add(dto);
+        }
+        return sortAndBuildInboundResponses(groupedBySaudaId);
+    }
+
+    private List<InboundResponseDTO> sortAndBuildInboundResponses(Map<Long, List<InboundingDTO>> groupedBySaudaId) {
+        Comparator<InboundingDTO> inboundCreatedAtDesc = Comparator
+                .comparing(InboundingDTO::getCreatedAt, Comparator.nullsLast(Comparator.reverseOrder()))
+                .thenComparing(InboundingDTO::getId, Comparator.nullsLast(Comparator.reverseOrder()));
+
+        List<Map.Entry<Long, List<InboundingDTO>>> sortedGroups = new ArrayList<>(groupedBySaudaId.entrySet());
+        for (Map.Entry<Long, List<InboundingDTO>> entry : sortedGroups) {
+            if (entry.getValue() != null) {
+                entry.getValue().sort(inboundCreatedAtDesc);
+            }
+        }
+
+        sortedGroups.sort(Comparator
+                .comparing((Map.Entry<Long, List<InboundingDTO>> entry) -> getLatestInboundForSort(entry.getValue()),
+                        Comparator.nullsLast(inboundCreatedAtDesc))
+                .thenComparing(Map.Entry::getKey, Comparator.nullsLast(Comparator.reverseOrder())));
+
+        return sortedGroups.stream()
+                .map(entry -> {
+                    InboundingDTO latestInbound = getLatestInboundForSort(entry.getValue());
+                    return InboundResponseDTO.builder()
+                            .inboundingDetails(entry.getValue())
+                            .saudaBookDetails(saudaService.mapToSaudaBookEntity(
+                                    saudaBookRepo.findById(entry.getKey()).orElse(SaudaBook.builder().build())
+                            ))
+                            .latestInboundCreatedAt(latestInbound != null ? latestInbound.getCreatedAt() : null)
+                            .build();
+                })
+                .toList();
+    }
+
+    private InboundingDTO getLatestInboundForSort(List<InboundingDTO> inboundingDetails) {
+        if (inboundingDetails == null || inboundingDetails.isEmpty()) {
+            return null;
+        }
+        return inboundingDetails.stream()
+                .filter(Objects::nonNull)
+                .max(Comparator.comparing(InboundingDTO::getCreatedAt, Comparator.nullsLast(Comparator.naturalOrder()))
+                        .thenComparing(InboundingDTO::getId, Comparator.nullsLast(Comparator.naturalOrder())))
+                .orElse(null);
     }
 
     /**

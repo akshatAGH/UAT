@@ -36,7 +36,9 @@ public class StateInformationFromCache {
      * @param id The ID of the state to retrieve.
      * @return The state information.
      */
-    @Cacheable(value = "state", key = "#id")
+    // Use positional argument reference to avoid reliance on compiled parameter names
+    // (avoids IllegalArgumentException when code was not compiled with -parameters)
+    @Cacheable(value = "state", key = "#root.args[0]")
     public State getStateFromCache(Long id) {
         return stateRepo.findById(id)
                 .orElse(State.builder().build());
