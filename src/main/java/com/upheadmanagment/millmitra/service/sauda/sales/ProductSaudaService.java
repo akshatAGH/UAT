@@ -2267,6 +2267,7 @@ public class ProductSaudaService extends BaseService {
         // ── Path 1: Legacy DispatchDelivery → DeliveryLog → DispatchProductsRecord ──────────
         // Quantities in bags, keyed by ProductBagMapping.id
         Map<Long, BigDecimal> deliveredBagsByProductMappingId = new HashMap<>();
+        Map<Long, BigDecimal> deliveredQuintalByProductMappingId = new HashMap<>();
 
         List<DispatchDelivery> dispatchDeliveries =
                 dispatchDeliveryRepo.findAllByProductSaudaResponseIdAndDeletedFalse(productSaudaResponseDTO.getId());
@@ -2282,6 +2283,14 @@ public class ProductSaudaService extends BaseService {
                         record.getQuantity() != null ? record.getQuantity() : BigDecimal.ZERO,
                         BigDecimal::add
                 );
+                // Prefer persisted quintal value (already calculated at dispatch-time)
+                if (record.getQuantityInQuintal() != null && record.getQuantityInQuintal().compareTo(BigDecimal.ZERO) > 0) {
+                    deliveredQuintalByProductMappingId.merge(
+                            record.getProductId(),
+                            record.getQuantityInQuintal(),
+                            BigDecimal::add
+                    );
+                }
             }
         }
 
@@ -2330,11 +2339,14 @@ public class ProductSaudaService extends BaseService {
                 if (product.getProduct() != null
                         && product.getProduct().getQuantityPerUnit() != null
                         && legacyDeliveredBags.compareTo(BigDecimal.ZERO) > 0) {
-                    BigDecimal bw = (product.getBagWeight() != null && product.getBagWeight().compareTo(BigDecimal.ZERO) > 0)
-                            ? product.getBagWeight()
-                            : BigDecimal.ONE;
-                    BigDecimal npu = product.getNoPerUnit() != null ? product.getNoPerUnit() : BigDecimal.ONE;
-                    BigDecimal legacyDeliveredQuintal = salesSaudaHelper.getWeightInQuintal(legacyDeliveredBags, bw, npu);
+                    BigDecimal legacyDeliveredQuintal = deliveredQuintalByProductMappingId.get(product.getId());
+                    if (legacyDeliveredQuintal == null) {
+                        BigDecimal bw = (product.getBagWeight() != null && product.getBagWeight().compareTo(BigDecimal.ZERO) > 0)
+                                ? product.getBagWeight()
+                                : BigDecimal.ONE;
+                        BigDecimal npu = product.getNoPerUnit() != null ? product.getNoPerUnit() : BigDecimal.ONE;
+                        legacyDeliveredQuintal = salesSaudaHelper.getWeightInQuintal(legacyDeliveredBags, bw, npu);
+                    }
                     product.getProduct().setQuantityPerUnit(
                             product.getProduct().getQuantityPerUnit()
                                     .subtract(legacyDeliveredQuintal)
