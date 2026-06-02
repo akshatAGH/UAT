@@ -117,21 +117,41 @@ public class GodownService extends BaseService {
 
         List<Godown> godowns;
 
-        if (StringUtils.hasText(search)) {
-            if (count > 0) {
-                Pageable pageable = PageRequest.of(0, count);
-                Page<Godown> godownPage = godownRepo.collectAllBySearchingPageable(search, pageable);
-                godowns = godownPage.getContent();
+        // Check if user is ADMIN
+        if (isUserAdmin()) {
+            // ADMIN: Return all godowns
+            if (StringUtils.hasText(search)) {
+                if (count > 0) {
+                    Pageable pageable = PageRequest.of(0, count);
+                    Page<Godown> godownPage = godownRepo.collectAllBySearchingPageable(search, pageable);
+                    godowns = godownPage.getContent();
+                } else {
+                    godowns = godownRepo.collectAllBySearching(search);
+                }
             } else {
-                godowns = godownRepo.collectAllBySearching(search);
+                if (count > 0) {
+                    Pageable pageable = PageRequest.of(0, count);
+                    Page<Godown> godownPage = godownRepo.findAllByDeletedFalse(pageable);
+                    godowns = godownPage.getContent();
+                } else {
+                    godowns = godownRepo.findAllByDeletedFalse();
+                }
             }
         } else {
-            if (count > 0) {
-                Pageable pageable = PageRequest.of(0, count);
-                Page<Godown> godownPage = godownRepo.findAllByDeletedFalse(pageable);
-                godowns = godownPage.getContent();
+            // NON-ADMIN: Filter by user's mills
+            List<Long> userMills = getUserMills();
+            String millJson = convertMillsToJson(userMills);
+
+            if (StringUtils.hasText(search)) {
+                godowns = godownRepo.findAllByDeletedFalseAndMillIds(millJson, search);
             } else {
-                godowns = godownRepo.findAllByDeletedFalse();
+                if (count > 0) {
+                    Pageable pageable = PageRequest.of(0, count);
+                    Page<Godown> godownPage = godownRepo.findAllByDeletedFalseAndMillIdsPageable(millJson, pageable);
+                    godowns = godownPage.getContent();
+                } else {
+                    godowns = godownRepo.findAllByDeletedFalseAndMillIds(millJson, null);
+                }
             }
         }
 
@@ -151,7 +171,17 @@ public class GodownService extends BaseService {
     public List<GodownDTO> getAllActiveGodown() {
         log.info("Fetching all active godowns");
 
-        List<Godown> godowns = godownRepo.findAllByDeletedFalseAndIsActiveTrue();
+        List<Godown> godowns;
+
+        if (isUserAdmin()) {
+            // ADMIN: Return all active godowns
+            godowns = godownRepo.findAllByDeletedFalseAndIsActiveTrue();
+        } else {
+            // NON-ADMIN: Filter by user's mills
+            List<Long> userMills = getUserMills();
+            String millJson = convertMillsToJson(userMills);
+            godowns = godownRepo.findAllByDeletedFalseIsActiveTrueAndMillIds(millJson);
+        }
 
         return godowns.stream()
                 .map(godown -> modelMapper.map(godown, GodownDTO.class))
