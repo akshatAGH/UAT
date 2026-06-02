@@ -41,8 +41,8 @@ public interface InventoryRequestRepo extends JpaRepository<InventoryRequest, Lo
     @Query("SELECT ir FROM InventoryRequest ir " +
             "WHERE ir.deleted = false " +
             "AND ir.requestStatus IN :requestStatus " +
-            "AND ir.createdAt BETWEEN :startDate AND :endDate " +
-            "AND ((:search IS NULL OR :search = '' OR LOWER(ir.requisitionID) LIKE LOWER(CONCAT('%', :search, '%'))))")
+            "AND ((:search IS NOT NULL AND LOWER(ir.requisitionID) LIKE LOWER(CONCAT('%', :search, '%'))) " +
+            "     OR (:search IS NULL AND ir.createdAt BETWEEN :startDate AND :endDate))")
     List<InventoryRequest> findAllByCreatedAtBetweenAndRequestStatusIn(
             @Param("startDate") LocalDateTime startDate,
             @Param("endDate") LocalDateTime endDate,

@@ -116,6 +116,7 @@ public class GodownService extends BaseService {
         log.info("Fetching all godowns with count: {} and search: {}", count, search);
 
         List<Godown> godowns;
+
         // Check if user is ADMIN
         if (isUserAdmin()) {
             // ADMIN: Return all godowns
@@ -140,6 +141,7 @@ public class GodownService extends BaseService {
             // NON-ADMIN: Filter by user's mills
             List<Long> userMills = getUserMills();
             String millJson = convertMillsToJson(userMills);
+
             if (StringUtils.hasText(search)) {
                 godowns = godownRepo.findAllByDeletedFalseAndMillIds(millJson, search);
             } else {
@@ -170,6 +172,7 @@ public class GodownService extends BaseService {
         log.info("Fetching all active godowns");
 
         List<Godown> godowns;
+
         if (isUserAdmin()) {
             // ADMIN: Return all active godowns
             godowns = godownRepo.findAllByDeletedFalseAndIsActiveTrue();
