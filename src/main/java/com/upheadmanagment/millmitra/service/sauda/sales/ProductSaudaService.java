@@ -1804,7 +1804,7 @@ public class ProductSaudaService extends BaseService {
 
         // Process the current page entities
         List<ProductSaudaResponseDTO> dtos = responsePage.getContent()
-                .parallelStream()
+                .stream()
                 .map(entity -> {
                     ProductSaudaResponseDTO dto = mapFromProductSaudaResponseEntity(entity);
                     if (dto == null || dto.getPurchaseOrderInformation() == null) return null;
