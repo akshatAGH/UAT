@@ -12,6 +12,8 @@ import com.upheadmanagment.millmitra.dto.request_response.inventory.InventorySup
 import com.upheadmanagment.millmitra.dto.request_response.inventory.PurchaseOrderDTO;
 import com.upheadmanagment.millmitra.dto.request_response.inventory.PurchaseOrderInventoryReportDTO;
 import com.upheadmanagment.millmitra.dto.request_response.inventory.PurchaseOrderItemDTO;
+import com.upheadmanagment.millmitra.dto.request_response.tally.InventoryTallyProduct;
+import com.upheadmanagment.millmitra.dto.request_response.tally.TallyInventoryPurchaseRequest;
 import com.upheadmanagment.millmitra.entity.inventory.*;
 import com.upheadmanagment.millmitra.enums.inventory.InventoryEnums;
 import com.upheadmanagment.millmitra.exception.AppException;
@@ -305,10 +307,50 @@ public class PurchaseOrderService extends BaseService {
         LocalDate to     = StringUtils.hasText(toDate)   ? LocalDate.parse(toDate)   : null;
         String    keyword = StringUtils.hasText(search)  ? search                    : null;
 
-        List<PurchaseOrderItem> latestItems =
-                purchaseOrderItemRepo.findLatestItemPerInventoryFiltered(from, to, keyword);
+        List<PurchaseOrderInventoryReportDTO> mapped = mapInventoryReportRows(
+                fetchLatestItemsForReport(from, to, keyword));
 
-        List<PurchaseOrderInventoryReportDTO> mapped = latestItems.stream()
+        if (size > 0) {
+            long total       = mapped.size();
+            int  totalPages  = (int) Math.ceil((double) total / size);
+            int  fromIndex   = Math.min(page * size, (int) total);
+            int  toIndex     = Math.min(fromIndex + size, (int) total);
+            List<PurchaseOrderInventoryReportDTO> pageContent = mapped.subList(fromIndex, toIndex);
+
+            return new ContainWithPageInformation(pageContent,
+                    new Pagination(page, total, totalPages));
+        }
+
+        return mapped;
+    }
+
+    /**
+     * Builds a Tally-ready preview list using the same per-inventory latest-purchase
+     * selection as {@link #getPurchaseOrderInventoryReport(int, int, String, String, String)}.
+     *
+     * @param fromDate optional range start (yyyy-MM-dd)
+     * @param toDate   optional range end (yyyy-MM-dd)
+     * @return list of {@link TallyInventoryPurchaseRequest} for Tally upload preview
+     * @apiNote {@code GET /api/v1/mill-mitra/inventory/purchase-orders/report/preview}
+     */
+    @Transactional(readOnly = true)
+    public List<TallyInventoryPurchaseRequest> getPurchaseOrderInventoryTallyPreview(String fromDate, String toDate) {
+        log.info("Fetching PO inventory tally preview — from:{} to:{}", fromDate, toDate);
+
+        LocalDate from = StringUtils.hasText(fromDate) ? LocalDate.parse(fromDate) : null;
+        LocalDate to   = StringUtils.hasText(toDate)   ? LocalDate.parse(toDate)   : null;
+
+        return fetchLatestItemsForReport(from, to, null).stream()
+                .map(this::mapToTallyInventoryPurchaseRequest)
+                .collect(Collectors.toList());
+    }
+
+    private List<PurchaseOrderItem> fetchLatestItemsForReport(LocalDate from, LocalDate to, String keyword) {
+        return purchaseOrderItemRepo.findLatestItemPerInventoryFiltered(from, to, keyword);
+    }
+
+    private List<PurchaseOrderInventoryReportDTO> mapInventoryReportRows(List<PurchaseOrderItem> latestItems) {
+        return latestItems.stream()
                 .map(item -> {
                     PurchaseOrderInventoryReportDTO dto = new PurchaseOrderInventoryReportDTO();
 
@@ -316,6 +358,8 @@ public class PurchaseOrderService extends BaseService {
                         dto.setInventoryId(item.getInventory().getId());
                         dto.setInventoryName(item.getInventory().getName());
                         dto.setStockKeepingUnit(item.getInventory().getStockKeepingUnit());
+                        dto.setTallyItemName(item.getInventory().getTallyItemName());
+                        dto.setTallyPurchaseAccountName(item.getInventory().getTallyPurchaseAccountName());
                     }
 
                     dto.setLastPricePerUnit(item.getPricePerUnit());
@@ -336,19 +380,50 @@ public class PurchaseOrderService extends BaseService {
                     return dto;
                 })
                 .collect(Collectors.toList());
+    }
 
-        if (size > 0) {
-            long total       = mapped.size();
-            int  totalPages  = (int) Math.ceil((double) total / size);
-            int  fromIndex   = Math.min(page * size, (int) total);
-            int  toIndex     = Math.min(fromIndex + size, (int) total);
-            List<PurchaseOrderInventoryReportDTO> pageContent = mapped.subList(fromIndex, toIndex);
+    private TallyInventoryPurchaseRequest mapToTallyInventoryPurchaseRequest(PurchaseOrderItem item) {
+        PurchaseOrder order = item.getPurchaseOrder();
+        Inventory inventory = item.getInventory();
+        InventorySupplier supplier = order != null ? order.getSupplier() : null;
 
-            return new ContainWithPageInformation(pageContent,
-                    new Pagination(page, total, totalPages));
+        String productName = null;
+        String productPurchaseAccount = null;
+        String hsnCode = null;
+        Long inventoryId = null;
+
+        if (inventory != null) {
+            inventoryId = inventory.getId();
+            productName = StringUtils.hasText(inventory.getTallyItemName())
+                    ? inventory.getTallyItemName()
+                    : inventory.getName();
+            productPurchaseAccount = inventory.getTallyPurchaseAccountName();
+            hsnCode = inventory.getHsnCode();
         }
 
-        return mapped;
+        InventoryTallyProduct product = InventoryTallyProduct.builder()
+                .productName(productName)
+                .productPrice(item.getPricePerUnit())
+                .productQuantity(item.getQuantity())
+                .productPurchaseAccount(productPurchaseAccount)
+                .hsnCode(hsnCode)
+                .build();
+
+        return TallyInventoryPurchaseRequest.builder()
+                .date(order != null ? order.getOrderDate() : null)
+                .reference(order != null ? order.getInvoiceNumber() : null)
+                .partyName(supplier != null ? supplier.getName() : null)
+                .partyState(supplier != null ? supplier.getState() : null)
+                .partyGstin(supplier != null ? supplier.getGstNo() : null)
+                .addressLine1(supplier != null ? supplier.getAddress() : null)
+                .igstRate(order != null ? order.getIgstPercentage() : null)
+                .sgstRate(order != null ? order.getSgstPercentage() : null)
+                .cgstRate(order != null ? order.getCgstPercentage() : null)
+                .products(List.of(product))
+                .purchaseOrderId(order != null ? order.getId() : null)
+                .purchaseOrderItemId(item.getId())
+                .inventoryId(inventoryId)
+                .build();
     }
 
     // ────────────────────────────────────────────────────────────────────────

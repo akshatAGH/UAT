@@ -44,6 +44,12 @@ public class PurchaseOrderInventoryReportDTO {
     /** Stock Keeping Unit (SKU) */
     private String stockKeepingUnit;
 
+    /** Tally item name configured on the inventory master */
+    private String tallyItemName;
+
+    /** Tally purchase account configured on the inventory master */
+    private String tallyPurchaseAccountName;
+
     /** Price per unit from the most recent Purchase Order for this inventory item */
     private BigDecimal lastPricePerUnit;
 

@@ -54,6 +54,12 @@ public class Inventory extends BaseEntity {
     @Builder.Default
     private String hsnCode = "1000001";
 
+    /** Tally stock-item name for this inventory (mirrors ProductBagMapping.tallyItemName). */
+    private String tallyItemName;
+
+    /** Tally purchase ledger account for this inventory. */
+    private String tallyPurchaseAccountName;
+
     @NotAudited
     @OneToMany(mappedBy = "inventory", cascade = CascadeType.ALL, fetch = FetchType.EAGER)
     @SQLRestriction("deleted = false")
