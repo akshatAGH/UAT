@@ -149,6 +149,10 @@ public class SecurityConfig {
         config.addAllowedOrigin("http://168.144.65.216:3000");
         config.addAllowedOrigin("http://168.144.65.216");
         config.addAllowedOrigin("http://168.144.65.216/");
+        config.addAllowedOrigin("http://13.233.253.194:3000/");
+        config.addAllowedOrigin("http://13.233.253.194:3000");
+        config.addAllowedOrigin("http://13.233.253.194");
+        config.addAllowedOrigin("http://13.233.253.194/");
         config.addAllowedHeader("*");
         config.setAllowedMethods(Arrays.asList(
                 HttpMethod.GET.name(),
