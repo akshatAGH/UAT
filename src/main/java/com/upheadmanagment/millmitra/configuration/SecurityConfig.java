@@ -145,6 +145,10 @@ public class SecurityConfig {
         config.addAllowedOrigin("http://3.111.189.180");
         config.addAllowedOrigin("http://3.111.189.180:3001");
         config.addAllowedOrigin("https://console.botpe.in");
+        config.addAllowedOrigin("http://168.144.65.216:3000/");
+        config.addAllowedOrigin("http://168.144.65.216:3000");
+        config.addAllowedOrigin("http://168.144.65.216");
+        config.addAllowedOrigin("http://168.144.65.216/");
         config.addAllowedHeader("*");
         config.setAllowedMethods(Arrays.asList(
                 HttpMethod.GET.name(),
