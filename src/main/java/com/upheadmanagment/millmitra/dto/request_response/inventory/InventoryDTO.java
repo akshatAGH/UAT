@@ -38,6 +38,12 @@ public class InventoryDTO extends BaseDTO {
     /** HSN (Harmonised System of Nomenclature) code. Defaults to 1000001 if not provided. */
     private String hsnCode = "1000001";
 
+    /** Tally stock-item name for this inventory. */
+    private String tallyItemName;
+
+    /** Tally purchase ledger account for this inventory. */
+    private String tallyPurchaseAccountName;
+
     /** Mill ID for scoping stock quantity during batch creation. */
     private Long millId;
 

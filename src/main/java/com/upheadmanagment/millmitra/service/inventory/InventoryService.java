@@ -1080,6 +1080,8 @@ public class InventoryService extends BaseService {
         PartialUpdateUtil.updateIfNotNull(inventoryDTO.getMakeHindi(), inventory::setMakeHindi);
         PartialUpdateUtil.updateIfNotNull(inventoryDTO.getQuantityType(), inventory::setQuantityType);
         PartialUpdateUtil.updateIfNotNull(inventoryDTO.getHsnCode(), inventory::setHsnCode);
+        PartialUpdateUtil.updateIfNotNull(inventoryDTO.getTallyItemName(), inventory::setTallyItemName);
+        PartialUpdateUtil.updateIfNotNull(inventoryDTO.getTallyPurchaseAccountName(), inventory::setTallyPurchaseAccountName);
 
         return mapFromInventoryEntity(inventoryRepo.save(inventory));
     }
