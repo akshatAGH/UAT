@@ -271,6 +271,13 @@
             <artifactId>s3</artifactId>
         </dependency>
 
+        <!-- OpenAI Java SDK (Mill Mitra AI chatbot) -->
+        <dependency>
+            <groupId>com.openai</groupId>
+            <artifactId>openai-java</artifactId>
+            <version>4.2.0</version>
+        </dependency>
+
         <!-- ============================================ -->
         <!-- JAVACV DEPENDENCIES FOR VIDEO PROCESSING     -->
         <!-- ============================================ -->
