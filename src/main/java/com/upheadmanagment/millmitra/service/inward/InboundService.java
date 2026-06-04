@@ -334,7 +334,9 @@ public class InboundService extends BaseService {
         Map<Long, List<InboundingDTO>> groupedBySaudaId = new LinkedHashMap<>();
         for (InboundDetails entity : orderedEntities) {
             InboundingDTO dto = mapFromInboundDetailsEntity(entity);
-            if (dto == null) continue;
+            if (!isValidInboundResponseRecord(entity, dto)) {
+                continue;
+            }
             groupedBySaudaId.computeIfAbsent(dto.getSaudaId(), k -> new ArrayList<>()).add(dto);
         }
 
@@ -370,31 +372,22 @@ public class InboundService extends BaseService {
             millsJson = objectMapper.writeValueAsString(millIds);
         }
         Map<Long, List<InboundingDTO>> groupedBySaudaId;
-        if (isAdmin) {
-            groupedBySaudaId = inboundDetailsRepo.findAllBySaudaStatusesAndPaymentCompletionTimeBetween(saudaStatuses, startDate, endDate).stream().map(e -> {
-                InboundingDTO inboundingDTO = mapFromInboundDetailsEntity(e);
-                inboundingDTO.setClaims(claimsInformationForTally(inboundingDTO));
-                if (inboundingDTO.getShipment().getSupplierResponse() == null)
-                    if (inboundingDTO.getShipment().getSupplierId() != null)
-                        partyRepo.findById(inboundingDTO.getShipment().getSupplierId())
-                                .ifPresent(party -> inboundingDTO.getShipment().setSupplierResponse(mapFromPartyEntity(party)));
-                return inboundingDTO;
-            }).toList().stream().collect(Collectors.groupingBy(InboundingDTO::getSaudaId));
-        } else {
-            groupedBySaudaId = inboundDetailsRepo.findAllBySaudaStatusesAndPaymentCompletionTimeBetweenAndMillIdsWithin(saudaStatuses, startDate, endDate, millsJson)
-                    .stream().map(e -> {
-                        InboundingDTO inboundingDTO = mapFromInboundDetailsEntity(e);
-                        inboundingDTO.setClaims(claimsInformationForTally(inboundingDTO));
-                        if (inboundingDTO.getShipment().getSupplierResponse() == null)
-                            if (inboundingDTO.getShipment().getSupplierId() != null)
-                                partyRepo.findById(inboundingDTO.getShipment().getSupplierId())
-                                        .ifPresent(party -> inboundingDTO.getShipment().setSupplierResponse(mapFromPartyEntity(party)));
-                        return inboundingDTO;
-                    }).toList().stream().collect(Collectors.groupingBy(InboundingDTO::getSaudaId));
-        }
+        List<InboundDetails> summaryEntities = isAdmin
+                ? inboundDetailsRepo.findAllBySaudaStatusesAndPaymentCompletionTimeBetween(saudaStatuses, startDate, endDate)
+                : inboundDetailsRepo.findAllBySaudaStatusesAndPaymentCompletionTimeBetweenAndMillIdsWithin(saudaStatuses, startDate, endDate, millsJson);
+        groupedBySaudaId = summaryEntities.stream()
+                .map(this::mapInwardSummaryInbound)
+                .filter(Objects::nonNull)
+                .collect(Collectors.groupingBy(InboundingDTO::getSaudaId));
 
-        // Preparing the response list of InboundResponseDTO based on Sauda ID grouping
-        return groupedBySaudaId.entrySet().stream().map(entry -> InboundResponseDTO.builder().inboundingDetails(entry.getValue()).saudaBookDetails(saudaService.mapToSaudaBookEntity(saudaBookRepo.findById(entry.getKey()).orElse(SaudaBook.builder().build()))).build()).toList();
+        return groupedBySaudaId.entrySet().stream()
+                .filter(entry -> entry.getKey() != null && entry.getValue() != null && !entry.getValue().isEmpty())
+                .map(entry -> InboundResponseDTO.builder()
+                        .inboundingDetails(entry.getValue())
+                        .saudaBookDetails(saudaService.mapToSaudaBookEntity(
+                                saudaBookRepo.findById(entry.getKey()).orElse(SaudaBook.builder().build())))
+                        .build())
+                .toList();
     }
 
     public List<TallyPurchaseVoucher> getPurchaseVoucherPreview(LocalDateTime fromDate, LocalDateTime toDate, List<Long> millIds) throws JsonProcessingException {
@@ -631,10 +624,37 @@ public class InboundService extends BaseService {
         Map<Long, List<InboundingDTO>> groupedBySaudaId = new LinkedHashMap<>();
         for (InboundDetails entity : orderedEntities) {
             InboundingDTO dto = mapFromInboundDetailsEntity(entity);
-            if (dto == null) continue;
+            if (!isValidInboundResponseRecord(entity, dto)) {
+                continue;
+            }
             groupedBySaudaId.computeIfAbsent(dto.getSaudaId(), k -> new ArrayList<>()).add(dto);
         }
         return sortAndBuildInboundResponses(groupedBySaudaId);
+    }
+
+    private boolean isValidInboundResponseRecord(InboundDetails entity, InboundingDTO dto) {
+        return entity != null
+                && entity.getId() != null
+                && dto != null
+                && dto.getId() != null;
+    }
+
+    private InboundingDTO mapInwardSummaryInbound(InboundDetails entity) {
+        if (entity == null || entity.getId() == null) {
+            return null;
+        }
+        InboundingDTO inboundingDTO = mapFromInboundDetailsEntity(entity);
+        if (!isValidInboundResponseRecord(entity, inboundingDTO)) {
+            return null;
+        }
+        inboundingDTO.setClaims(claimsInformationForTally(inboundingDTO));
+        if (inboundingDTO.getShipment() != null
+                && inboundingDTO.getShipment().getSupplierResponse() == null
+                && inboundingDTO.getShipment().getSupplierId() != null) {
+            partyRepo.findById(inboundingDTO.getShipment().getSupplierId())
+                    .ifPresent(party -> inboundingDTO.getShipment().setSupplierResponse(mapFromPartyEntity(party)));
+        }
+        return inboundingDTO;
     }
 
     private List<InboundResponseDTO> sortAndBuildInboundResponses(Map<Long, List<InboundingDTO>> groupedBySaudaId) {
@@ -642,7 +662,14 @@ public class InboundService extends BaseService {
                 .comparing(InboundingDTO::getCreatedAt, Comparator.nullsLast(Comparator.reverseOrder()))
                 .thenComparing(InboundingDTO::getId, Comparator.nullsLast(Comparator.reverseOrder()));
 
-        List<Map.Entry<Long, List<InboundingDTO>>> sortedGroups = new ArrayList<>(groupedBySaudaId.entrySet());
+        List<Map.Entry<Long, List<InboundingDTO>>> sortedGroups = groupedBySaudaId.entrySet().stream()
+                .filter(entry -> entry.getKey() != null && entry.getValue() != null && !entry.getValue().isEmpty())
+                .map(entry -> Map.entry(entry.getKey(), entry.getValue().stream()
+                        .filter(dto -> dto != null && dto.getId() != null)
+                        .toList()))
+                .filter(entry -> !entry.getValue().isEmpty())
+                .collect(Collectors.toCollection(ArrayList::new));
+
         for (Map.Entry<Long, List<InboundingDTO>> entry : sortedGroups) {
             if (entry.getValue() != null) {
                 entry.getValue().sort(inboundCreatedAtDesc);
@@ -2112,6 +2139,9 @@ public class InboundService extends BaseService {
      */
     @SneakyThrows
     private List<Claims> claimsInformationForTally(InboundingDTO inboundingDTO) {
+        if (inboundingDTO == null || inboundingDTO.getId() == null) {
+            return List.of();
+        }
         List<Claims> claims = new ArrayList<>();
         ClaimInformation claimInformation = getClaimInformationForTally(inboundingDTO.getId());
         claimInformation.getWeightShortageClaim().forEach(claim -> {
@@ -2134,7 +2164,7 @@ public class InboundService extends BaseService {
                     .claimDescription(claim.fieldData() + " no of bags")
                     .build());
         });
-        if (Objects.nonNull(inboundingDTO.getShipment().getFreightAmount()))
+        if (inboundingDTO.getShipment() != null && Objects.nonNull(inboundingDTO.getShipment().getFreightAmount()))
 //            claims.add(Claims.builder().claimType("Freight Change").claimAmount(Objects.requireNonNullElse(inboundingDTO.getShipment().getFreightAmount(), BigDecimal.ZERO).doubleValue()).build());
             claims.add(Claims.builder().claimType("Freight Change").claimAmount(Objects.requireNonNullElse(inboundingDTO.getPaymentAmount(), BigDecimal.ZERO).doubleValue()).build());
         return claims.stream().filter(e -> e.getClaimAmount() > 0).collect(Collectors.toList());
