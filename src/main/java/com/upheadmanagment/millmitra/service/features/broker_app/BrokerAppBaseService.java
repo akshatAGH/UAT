@@ -8,6 +8,7 @@ package com.upheadmanagment.millmitra.service.features.broker_app;
 
 import com.upheadmanagment.millmitra.dto.features.broker_app.response.attendance.AttendanceResponse;
 import com.upheadmanagment.millmitra.dto.features.broker_app.response.document.DocumentResponse;
+import com.upheadmanagment.millmitra.dto.features.broker_app.response.expense.ExpenseConfigurationResponse;
 import com.upheadmanagment.millmitra.dto.features.broker_app.response.expense.ExpenseResponse;
 import com.upheadmanagment.millmitra.dto.features.broker_app.response.goal_planning.DailyGoalProductResponse;
 import com.upheadmanagment.millmitra.dto.features.broker_app.response.goal_planning.DailyGoalResponse;
@@ -26,6 +27,7 @@ import com.upheadmanagment.millmitra.entity.contactmanagement.Customer;
 import com.upheadmanagment.millmitra.entity.features.broker_app.attendance.Attendance;
 import com.upheadmanagment.millmitra.entity.features.broker_app.document.Document;
 import com.upheadmanagment.millmitra.entity.features.broker_app.expense.Expense;
+import com.upheadmanagment.millmitra.entity.features.broker_app.expense.ExpenseConfiguration;
 import com.upheadmanagment.millmitra.entity.features.broker_app.goal_planning.DailyGoal;
 import com.upheadmanagment.millmitra.entity.features.broker_app.goal_planning.DailyGoalProducts;
 import com.upheadmanagment.millmitra.entity.features.broker_app.goal_planning.MonthlyGoal;
@@ -58,6 +60,13 @@ public class BrokerAppBaseService extends BaseService {
     protected ProductBagMappingRepo productBagMappingRepo;
     @Autowired
     private RoutesRepo routesRepo;
+
+    protected ExpenseConfigurationResponse mapToDTO(ExpenseConfiguration entity) {
+        if (entity == null) {
+            return null;
+        }
+        return modelMapper.map(entity, ExpenseConfigurationResponse.class);
+    }
 
     protected DocumentResponse mapToDTO(Document document) {
         if (document == null) {
