@@ -56,6 +56,8 @@ public class ExpenseService extends BrokerAppBaseService {
         PartialUpdateUtil.updateIfNotNull(request.getAmount(), entity::setAmount);
         PartialUpdateUtil.updateIfNotNull(request.getRemarks(), entity::setRemarks);
         PartialUpdateUtil.updateIfNotNull(request.getImageUrl(), entity::setImageUrl);
+        PartialUpdateUtil.updateIfNotNull(request.getModeOfTravel(), entity::setModeOfTravel);
+        PartialUpdateUtil.updateIfNotNull(request.getKms(), entity::setKms);
         Expense updated = expenseRepo.save(entity);
         return mapToDTO(updated, null);
     }

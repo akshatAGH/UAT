@@ -3,6 +3,7 @@ package com.upheadmanagment.millmitra.entity.features.broker_app.expense;
 import com.upheadmanagment.millmitra.entity.BaseEntity;
 import com.upheadmanagment.millmitra.enums.features.ExpenseStatus;
 import com.upheadmanagment.millmitra.enums.features.ExpenseType;
+import com.upheadmanagment.millmitra.enums.features.ModeOfTravel;
 import jakarta.persistence.*;
 import lombok.*;
 
@@ -29,6 +30,8 @@ public class Expense extends BaseEntity {
     private BigDecimal amount;
     private String remarks;
     private String imageUrl;
+    private ModeOfTravel modeOfTravel;
+    private Integer kms;
 
     /**
      * Reference to the expense configuration for this sales person
