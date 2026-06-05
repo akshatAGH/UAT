@@ -956,21 +956,27 @@ public class DeliveryChallanService extends BaseService {
 
     /**
      * Resolves a request item's dispatch quantity in Quintal for the cumulative
-     * sauda-balance check. Prefers {@code quantityToDispatch} (Quintal); when only
-     * bags are supplied, converts via the product bag mapping.
+     * sauda-balance check. Matches {@link #resolveAndSetQuantities}: when bags are
+     * supplied they take priority over {@code quantityToDispatch}, including when
+     * the UI sends {@code quantityToDispatch: 0} alongside valid bag counts.
      */
     private BigDecimal resolveDtoItemQuantityInQuintal(ChallanItemDTO itemDto) {
         if (itemDto == null) {
             return BigDecimal.ZERO;
         }
-        if (itemDto.getQuantityToDispatch() != null) {
-            return itemDto.getQuantityToDispatch();
-        }
         BigDecimal inBags = itemDto.getQuantityToDispatchInBags();
-        if (inBags == null) {
-            return BigDecimal.ZERO;
+        if (inBags != null && inBags.compareTo(BigDecimal.ZERO) > 0) {
+            return convertBagsToQuintalForValidation(inBags, itemDto);
         }
-        return findProductBagMapping(itemDto.getProductId())
+        BigDecimal inQuintal = itemDto.getQuantityToDispatch();
+        if (inQuintal != null && inQuintal.compareTo(BigDecimal.ZERO) > 0) {
+            return inQuintal;
+        }
+        return BigDecimal.ZERO;
+    }
+
+    private BigDecimal convertBagsToQuintalForValidation(BigDecimal inBags, ChallanItemDTO itemDto) {
+        return resolveProductBagMappingForValidation(itemDto)
                 .map(mapping -> {
                     Double bagWeight = mapping.getBagWeight();
                     if (bagWeight == null || bagWeight <= 0) {
@@ -981,6 +987,22 @@ public class DeliveryChallanService extends BaseService {
                     return salesSaudaHelper.getQuintalValueFromBag(inBags, bw, npu);
                 })
                 .orElse(inBags);
+    }
+
+    /**
+     * Prefer {@link DirectSaudaProduct#getProductId()} (ProductBagMapping id) via
+     * {@code saudaItemId}; the request {@code productId} is often {@code products.id}.
+     */
+    private Optional<ProductBagMapping> resolveProductBagMappingForValidation(ChallanItemDTO itemDto) {
+        if (itemDto.getSaudaItemId() != null) {
+            Optional<ProductBagMapping> fromSaudaItem = directSaudaProductRepo.findById(itemDto.getSaudaItemId())
+                    .map(DirectSaudaProduct::getProductId)
+                    .flatMap(this::findProductBagMapping);
+            if (fromSaudaItem.isPresent()) {
+                return fromSaudaItem;
+            }
+        }
+        return findProductBagMapping(itemDto.getProductId());
     }
 
     private Optional<ProductBagMapping> findProductBagMapping(Long productId) {

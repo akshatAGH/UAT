@@ -19,6 +19,7 @@ public class TallySalesRequest {
     private LocalDateTime date;
 
     private String reference;
+    private String tallyVoucherNumber;
 
     // Party / Bill-To information
     private String partyName;

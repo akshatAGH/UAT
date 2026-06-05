@@ -36,6 +36,7 @@ public record InboundUpdateRequest(
         String form9R,
         String form5R,
         LocalDateTime form9RDate,
-        LocalDateTime form5RDate
+        LocalDateTime form5RDate,
+        String tallyVoucherNumber
 ) {
 }

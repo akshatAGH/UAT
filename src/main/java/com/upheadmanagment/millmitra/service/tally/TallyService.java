@@ -35,9 +35,7 @@ import org.springframework.web.client.RestTemplate;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDateTime;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.Objects;
 
 /**
@@ -283,7 +281,7 @@ public class TallyService extends BaseService {
      * </ul>
      */
     private TallySalesRequest mapToTallySalesRequest(DispatchDeliveryDTO dispatch) {
-        Map<Long, BigDecimal> priceByProductId = new HashMap<>();
+        ProductSaudaResponseDTO sauda = dispatch.getProductSaudaResponseDTO();
         String brokerCode = null;
         String partyLedger = dispatch.getSenderName();
 
@@ -296,9 +294,7 @@ public class TallyService extends BaseService {
         String stateName = null;
         String billToPlace = null;
 
-        if (dispatch.getProductSaudaResponseDTO() != null) {
-            ProductSaudaResponseDTO sauda = dispatch.getProductSaudaResponseDTO();
-
+        if (sauda != null) {
             if (sauda.getBroker() != null) {
                 brokerCode = sauda.getBroker().getTallyBrokerCode();
             }
@@ -334,22 +330,6 @@ public class TallyService extends BaseService {
                 }
             }
 
-            // Per-product prices already populated by mapFromDirectDispatchEntity
-            if (sauda.getPurchaseOrderInformation() != null
-                    && sauda.getPurchaseOrderInformation().getProduct() != null) {
-                sauda.getPurchaseOrderInformation().getProduct().forEach(pbm -> {
-                    if (pbm.getId() != null && pbm.getProduct() != null
-                            && pbm.getProduct().getUnitPricePerQuintal() != null) {
-                        priceByProductId.put(pbm.getId(), pbm.getProduct().getUnitPricePerQuintal());
-                    }
-                });
-            }
-
-            // Single-product sauda fallback
-            if (sauda.getProduct() != null && sauda.getProduct().getId() != null
-                    && sauda.getProductUnitPrice() != null) {
-                priceByProductId.putIfAbsent(sauda.getProduct().getId(), sauda.getProductUnitPrice());
-            }
         }
 
         // Payment due days from ProductSaudaTerm
@@ -366,7 +346,7 @@ public class TallyService extends BaseService {
                 : dispatch.getDeliveryLog().stream()
                 .filter(log -> log.getDispatchProducts() != null)
                 .flatMap(log -> log.getDispatchProducts().stream())
-                .map(dp -> buildProduct(dp, priceByProductId))
+                .map(dp -> buildProduct(dp, sauda))
                 .toList();
 
         // Transport fields
@@ -406,10 +386,13 @@ public class TallyService extends BaseService {
             }
         }
 
+        String defaultReference = sauda != null ? sauda.getProductSaudaId() : null;
+        String tallyVoucherNumber = dispatch.getTallyVoucherNumber();
+
         return TallySalesRequest.builder()
                 .date(dispatch.getCreatedAt())
-                .reference(dispatch.getProductSaudaResponseDTO() != null
-                        ? dispatch.getProductSaudaResponseDTO().getProductSaudaId() : null)
+                .tallyVoucherNumber(tallyVoucherNumber)
+                .reference(StringUtils.hasText(tallyVoucherNumber) ? tallyVoucherNumber : defaultReference)
                 .partyName(partyName)
                 .partyLedger(partyLedger)
                 .partyGstin(partyGstin)
@@ -438,16 +421,40 @@ public class TallyService extends BaseService {
                 .build();
     }
 
-    private Products buildProduct(DispatchProductsRecordDTO dp, Map<Long, BigDecimal> priceByProductId) {
+    private Products buildProduct(DispatchProductsRecordDTO dp, ProductSaudaResponseDTO sauda) {
         ProductBagMappingDTO pbm = dp.getProduct();
         ProductDTO productDTO = pbm != null ? pbm.getProduct() : null;
 
         String productName = dp.getProductName();
-        BigDecimal productPrice = priceByProductId.getOrDefault(dp.getProductId(), null);
         BigDecimal packets = dp.getQuantity();
-        BigDecimal productQuantity = packets;
         String productSalesAccount = null;
-        String productBhaav = productPrice != null ? productPrice.toPlainString() : null;
+
+        BigDecimal bagWeight = pbm != null && pbm.getBagWeight() != null
+                ? pbm.getBagWeight()
+                : (productDTO != null && productDTO.getBagWeight() != null
+                ? BigDecimal.valueOf(productDTO.getBagWeight()) : null);
+        BigDecimal noPerUnit = pbm != null && pbm.getNoPerUnit() != null
+                ? pbm.getNoPerUnit() : BigDecimal.ONE;
+        BigDecimal productQuantity = toQuintalsFromBags(packets, bagWeight);
+
+        BigDecimal productPrice = resolveBhaavPerBag(productDTO, sauda, dp.getProductId(), bagWeight, noPerUnit);
+        BigDecimal freightCharges = resolveFreightPerBag(productDTO, sauda, dp.getProductId(), bagWeight, noPerUnit);
+        BigDecimal additionalCharges = resolveAdditionalPerBag(productDTO, sauda, dp.getProductId(), bagWeight, noPerUnit);
+
+        BigDecimal productBhaavTotal = productPrice != null && packets != null
+                ? productPrice.multiply(packets) : null;
+        String productBhaav = productBhaavTotal != null ? productBhaavTotal.toPlainString() : null;
+
+        BigDecimal gstPercentage = null;
+        if (pbm != null && pbm.getGstPercentage() != null) {
+            gstPercentage = pbm.getGstPercentage();
+        } else if (productDTO != null && productDTO.getGstPercentage() != null) {
+            gstPercentage = productDTO.getGstPercentage();
+        }
+        BigDecimal productGst = gstPercentage != null && productBhaavTotal != null
+                ? productBhaavTotal.multiply(gstPercentage)
+                .divide(BigDecimal.valueOf(100), 3, RoundingMode.DOWN)
+                : null;
 
         if (pbm != null) {
             String tallyName = pbm.getTallyItemName();
@@ -460,29 +467,10 @@ public class TallyService extends BaseService {
             if (!StringUtils.hasLength(productSalesAccount) && productDTO != null) {
                 productSalesAccount = productDTO.getTallySalesAccountName();
             }
-
-            // Prefer pbm.getBagWeight() — it is explicitly populated from ProductBagMapping.bagWeight
-            // by mapFromProductBagMapping().  ProductDTO.bagWeight is 0 because the underlying
-            // Products entity does not carry a bagWeight column.
-            double bagWeight = pbm.getBagWeight() != null
-                    ? pbm.getBagWeight().doubleValue()
-                    : (productDTO != null && productDTO.getBagWeight() != null ? productDTO.getBagWeight() : 0.0);
-            if (bagWeight > 0 && packets != null) {
-                productQuantity = packets
-                        .multiply(BigDecimal.valueOf(bagWeight))
-                        .divide(BigDecimal.valueOf(100), 3, RoundingMode.DOWN);
-            }
         } else if (productDTO != null) {
             String tallyName = productDTO.getTallyItemName();
             productName = StringUtils.hasLength(tallyName) ? tallyName : productDTO.getProductSku();
             productSalesAccount = productDTO.getTallySalesAccountName();
-
-            double bagWeight = productDTO.getBagWeight() != null ? productDTO.getBagWeight() : 0.0;
-            if (bagWeight > 0 && packets != null) {
-                productQuantity = packets
-                        .multiply(BigDecimal.valueOf(bagWeight))
-                        .divide(BigDecimal.valueOf(100), 3, RoundingMode.DOWN);
-            }
         }
 
         if (!StringUtils.hasLength(productName)) {
@@ -500,10 +488,68 @@ public class TallyService extends BaseService {
                 .productSalesAccount(productSalesAccount)
                 .batchNumber(Objects.requireNonNullElse(dp.getId(), 0L))
                 .productBhaav(productBhaav)
+                .productGst(productGst)
+                .freightCharges(freightCharges)
+                .additionalCharges(additionalCharges)
                 // TODO: manufactureDate — no manufacture/production date is stored on any dispatch entity.
                 //       Add a manufactureDate field to DispatchProductsRecord or ProductBagMapping entity and map here.
                 .manufactureDate(null)
                 .build();
+    }
+
+    private BigDecimal toQuintalsFromBags(BigDecimal packets, BigDecimal bagWeight) {
+        if (packets == null || bagWeight == null || bagWeight.compareTo(BigDecimal.ZERO) <= 0) {
+            return packets;
+        }
+        return packets.multiply(bagWeight).divide(BigDecimal.valueOf(100), 3, RoundingMode.DOWN);
+    }
+
+    private BigDecimal resolveBhaavPerBag(ProductDTO productDTO, ProductSaudaResponseDTO sauda,
+                                          Long productId, BigDecimal bagWeight, BigDecimal noPerUnit) {
+        if (productDTO != null && productDTO.getUnitPricePerBag() != null) {
+            return productDTO.getUnitPricePerBag();
+        }
+        if (productDTO != null && productDTO.getUnitPricePerQuintal() != null
+                && bagWeight != null && bagWeight.compareTo(BigDecimal.ZERO) > 0) {
+            return salesSaudaHelper.getPricePerBag(
+                    productDTO.getUnitPricePerQuintal(), BigDecimal.valueOf(bagWeight.doubleValue()), noPerUnit);
+        }
+        if (sauda != null && sauda.getProductUnitPrice() != null && matchesSaudaProduct(sauda, productId)
+                && bagWeight != null && bagWeight.compareTo(BigDecimal.ZERO) > 0) {
+            return salesSaudaHelper.getPricePerBag(
+                    sauda.getProductUnitPrice(), BigDecimal.valueOf(bagWeight.doubleValue()), noPerUnit);
+        }
+        return null;
+    }
+
+    private BigDecimal resolveFreightPerBag(ProductDTO productDTO, ProductSaudaResponseDTO sauda,
+                                            Long productId, BigDecimal bagWeight, BigDecimal noPerUnit) {
+        if (productDTO != null && productDTO.getFreightAmount() != null) {
+            return productDTO.getFreightAmount();
+        }
+        if (sauda != null && sauda.getFreightUnitPrice() != null && matchesSaudaProduct(sauda, productId)
+                && bagWeight != null && bagWeight.compareTo(BigDecimal.ZERO) > 0) {
+            return salesSaudaHelper.getPricePerBag(
+                    sauda.getFreightUnitPrice(), BigDecimal.valueOf(bagWeight.doubleValue()), noPerUnit);
+        }
+        return null;
+    }
+
+    private BigDecimal resolveAdditionalPerBag(ProductDTO productDTO, ProductSaudaResponseDTO sauda,
+                                               Long productId, BigDecimal bagWeight, BigDecimal noPerUnit) {
+        if (productDTO != null && productDTO.getAdditionalAmount() != null) {
+            return productDTO.getAdditionalAmount();
+        }
+        if (sauda != null && sauda.getAdditionalExpensivenessPrice() != null && matchesSaudaProduct(sauda, productId)
+                && bagWeight != null && bagWeight.compareTo(BigDecimal.ZERO) > 0) {
+            return salesSaudaHelper.getPricePerBag(
+                    sauda.getAdditionalExpensivenessPrice(), BigDecimal.valueOf(bagWeight.doubleValue()), noPerUnit);
+        }
+        return null;
+    }
+
+    private boolean matchesSaudaProduct(ProductSaudaResponseDTO sauda, Long productId) {
+        return sauda.getProduct() != null && Objects.equals(sauda.getProduct().getId(), productId);
     }
 
 }

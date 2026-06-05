@@ -89,5 +89,8 @@ public class PurchaseOrderDTO extends BaseDTO {
 
     /** totalAmount + sgstAmount + cgstAmount + igstAmount (read-only) */
     private BigDecimal totalWithGst;
+
+    /** User-editable Tally voucher number for inventory purchase preview. */
+    private String tallyVoucherNumber;
 }
 
