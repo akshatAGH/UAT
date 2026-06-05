@@ -54,4 +54,5 @@ public class Retailer extends BaseEntity {
 
     private Double latitude;
     private Double longitude;
+    private Long routeId;
 }

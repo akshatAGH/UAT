@@ -23,6 +23,7 @@ import com.upheadmanagment.millmitra.repository.contactmanagement.BrokerRepo;
 import com.upheadmanagment.millmitra.repository.contactmanagement.CustomerRepo;
 import com.upheadmanagment.millmitra.repository.contactmanagement.CustomerSalesManagerRepo;
 import com.upheadmanagment.millmitra.repository.setting.RegionRepo;
+import com.upheadmanagment.millmitra.repository.features.broker_app.goal_planning.RoutesRepo;
 import com.upheadmanagment.millmitra.service.features.broker_app.BrokerAppBaseService;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import com.upheadmanagment.millmitra.utils.PartialUpdateUtil;
@@ -54,6 +55,7 @@ public class RetailerService extends BrokerAppBaseService {
     private final CustomerRepo customerRepo;
     private final CustomerSalesManagerRepo customerSalesManagerRepo;
     private final FeatureSource featureSource;
+    private final RoutesRepo routesRepo;
 
     // ──────────────────────────────────────────────────────────────────────────
     // Mapping helpers
@@ -121,6 +123,11 @@ public class RetailerService extends BrokerAppBaseService {
     public RetailerDto createRetailer(RetailerDto retailerDTO) throws AppException, EntityNotFoundException {
         String baseUrl = ServletUriComponentsBuilder.fromCurrentContextPath().build().toUriString();
         if (retailerDTO.getAssociatedRegion() != null && !regionRepo.existsById(retailerDTO.getAssociatedRegion())) {
+            throw new EntityNotFoundException(massagesUtil.languageProcess("global.entity.not.found.message", null));
+        }
+
+        // Validate route if provided
+        if (retailerDTO.getRouteId() != null && routesRepo.findByIdAndDeletedFalse(retailerDTO.getRouteId()).isEmpty()) {
             throw new EntityNotFoundException(massagesUtil.languageProcess("global.entity.not.found.message", null));
         }
 
@@ -201,6 +208,15 @@ public class RetailerService extends BrokerAppBaseService {
         PartialUpdateUtil.updateIfNotNull(retailerDTO.getAssociatedPriceMillForSales(), broker::setAssociatedPriceMillForSales);
         PartialUpdateUtil.updateIfNotNull(retailerDTO.getLatitude(), broker::setLatitude);
         PartialUpdateUtil.updateIfNotNull(retailerDTO.getLongitude(), broker::setLongitude);
+
+        // Update route if provided and valid
+        if (retailerDTO.getRouteId() != null) {
+            if (routesRepo.findByIdAndDeletedFalse(retailerDTO.getRouteId()).isEmpty()) {
+                throw new EntityNotFoundException(massagesUtil.languageProcess("global.entity.not.found.message", null));
+            }
+            broker.setRouteId(retailerDTO.getRouteId());
+        }
+
         if (!StringUtils.hasLength(broker.getProfileImage())) {
             broker.setProfileImage(baseUrl + "/media/retailer.jpeg");
         }

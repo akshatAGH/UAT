@@ -81,6 +81,7 @@ public class RetailerDto extends BaseDTO {
 
     private Double latitude;
     private Double longitude;
+    private Long routeId;
 
     /**
      * {@code true} when this record is fetched via the retailer endpoint.
