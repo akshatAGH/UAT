@@ -230,6 +230,7 @@ public class PurchaseOrderService extends BaseService {
         PartialUpdateUtil.updateIfNotNull(dto.getOrderDate(), order::setOrderDate);
         PartialUpdateUtil.updateIfNotNull(dto.getStatus(), order::setStatus);
         PartialUpdateUtil.updateIfNotNull(dto.getNotes(), order::setNotes);
+        PartialUpdateUtil.updateIfNotNull(dto.getTallyVoucherNumber(), order::setTallyVoucherNumber);
         PartialUpdateUtil.updateIfNotNull(dto.getSgstPercentage(), order::setSgstPercentage);
         PartialUpdateUtil.updateIfNotNull(dto.getCgstPercentage(), order::setCgstPercentage);
         PartialUpdateUtil.updateIfNotNull(dto.getIgstPercentage(), order::setIgstPercentage);
@@ -409,9 +410,13 @@ public class PurchaseOrderService extends BaseService {
                 .hsnCode(hsnCode)
                 .build();
 
+        String defaultReference = order != null ? order.getInvoiceNumber() : null;
+        String tallyVoucherNumber = order != null ? order.getTallyVoucherNumber() : null;
+
         return TallyInventoryPurchaseRequest.builder()
                 .date(order != null ? order.getOrderDate() : null)
-                .reference(order != null ? order.getInvoiceNumber() : null)
+                .tallyVoucherNumber(tallyVoucherNumber)
+                .reference(StringUtils.hasText(tallyVoucherNumber) ? tallyVoucherNumber : defaultReference)
                 .partyName(supplier != null ? supplier.getName() : null)
                 .partyState(supplier != null ? supplier.getState() : null)
                 .partyGstin(supplier != null ? supplier.getGstNo() : null)
@@ -539,6 +544,7 @@ public class PurchaseOrderService extends BaseService {
         dto.setCgstAmount(order.getCgstAmount());
         dto.setIgstAmount(order.getIgstAmount());
         dto.setTotalWithGst(order.getTotalWithGst());
+        dto.setTallyVoucherNumber(order.getTallyVoucherNumber());
 
         if (order.getSupplier() != null) {
             dto.setSupplierId(order.getSupplier().getId());

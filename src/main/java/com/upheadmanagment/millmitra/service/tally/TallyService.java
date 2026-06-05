@@ -386,9 +386,13 @@ public class TallyService extends BaseService {
             }
         }
 
+        String defaultReference = sauda != null ? sauda.getProductSaudaId() : null;
+        String tallyVoucherNumber = dispatch.getTallyVoucherNumber();
+
         return TallySalesRequest.builder()
                 .date(dispatch.getCreatedAt())
-                .reference(sauda != null ? sauda.getProductSaudaId() : null)
+                .tallyVoucherNumber(tallyVoucherNumber)
+                .reference(StringUtils.hasText(tallyVoucherNumber) ? tallyVoucherNumber : defaultReference)
                 .partyName(partyName)
                 .partyLedger(partyLedger)
                 .partyGstin(partyGstin)

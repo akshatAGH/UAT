@@ -124,4 +124,6 @@ public class InboundingDTO extends BaseDTO {
      */
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     public String invoiceNumber;
+
+    public String tallyVoucherNumber;
 }

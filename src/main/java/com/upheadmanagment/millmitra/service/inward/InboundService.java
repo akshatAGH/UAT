@@ -209,6 +209,7 @@ public class InboundService extends BaseService {
         PartialUpdateUtil.updateIfNotNull(requestDTO.form5R(), inboundDetails::setForm5R);
         PartialUpdateUtil.updateIfNotNull(requestDTO.form9RDate(), inboundDetails::setForm9RDate);
         PartialUpdateUtil.updateIfNotNull(requestDTO.form5RDate(), inboundDetails::setForm5RDate);
+        PartialUpdateUtil.updateIfNotNull(requestDTO.tallyVoucherNumber(), inboundDetails::setTallyVoucherNumber);
 
         inboundDetails = inboundDetailsRepo.save(inboundDetails);
 
@@ -446,7 +447,11 @@ public class InboundService extends BaseService {
                     voucher.setInboundId(inbound.getId());
                     voucher.setPartyName(inbound.getParty() != null && inbound.getParty().getName() != null ? inbound.getParty().getName() : null);
                     voucher.setPartyState(inbound.getParty() != null && inbound.getParty().getState() != null ? inbound.getParty().getState() : null);
-                    voucher.setReference(inbound.getShipment() != null && inbound.getShipment().getInvoiceNumber() != null ? inbound.getShipment().getInvoiceNumber() : null);
+                    String defaultReference = inbound.getShipment() != null && inbound.getShipment().getInvoiceNumber() != null
+                            ? inbound.getShipment().getInvoiceNumber() : null;
+                    voucher.setTallyVoucherNumber(inbound.getTallyVoucherNumber());
+                    voucher.setReference(StringUtils.hasText(inbound.getTallyVoucherNumber())
+                            ? inbound.getTallyVoucherNumber() : defaultReference);
                     // Set invoice number from shipment entity
                     voucher.setInvoiceNumber(inbound.getShipment() != null && inbound.getShipment().getInvoiceNumber() != null ? inbound.getShipment().getInvoiceNumber() : null);
                     voucher.setRate(sauda != null && sauda.getPrice() != null ? sauda.getPrice().doubleValue() : 0);
@@ -854,7 +859,11 @@ public class InboundService extends BaseService {
                             : inbound.getParty().getName())
                             : null);
                     voucher.setPartyState(inbound.getParty() != null && inbound.getParty().getState() != null ? inbound.getParty().getState() : null);
-                    voucher.setReference(inbound.getShipment() != null && inbound.getShipment().getInvoiceNumber() != null ? inbound.getShipment().getInvoiceNumber() : null);
+                    String defaultReference = inbound.getShipment() != null && inbound.getShipment().getInvoiceNumber() != null
+                            ? inbound.getShipment().getInvoiceNumber() : null;
+                    voucher.setTallyVoucherNumber(inbound.getTallyVoucherNumber());
+                    voucher.setReference(StringUtils.hasText(inbound.getTallyVoucherNumber())
+                            ? inbound.getTallyVoucherNumber() : defaultReference);
                     // Set invoice number from shipment entity
                     voucher.setInvoiceNumber(inbound.getShipment() != null && inbound.getShipment().getInvoiceNumber() != null ? inbound.getShipment().getInvoiceNumber() : null);
                     voucher.setRate(sauda != null && sauda.getPrice() != null ? sauda.getPrice().doubleValue() : 0);

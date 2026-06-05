@@ -105,6 +105,9 @@ public class PurchaseOrder extends BaseEntity {
     @Column(columnDefinition = "TEXT")
     private String notes;
 
+    /** User-editable Tally voucher number sent in inventory purchase voucher preview. */
+    private String tallyVoucherNumber;
+
     // ── Line Items ───────────────────────────────────────────────────────────
 
     @OneToMany(mappedBy = "purchaseOrder", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)

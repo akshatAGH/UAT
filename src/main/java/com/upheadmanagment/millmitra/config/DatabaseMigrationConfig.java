@@ -13,6 +13,32 @@ public class DatabaseMigrationConfig {
     private static final Logger logger = LoggerFactory.getLogger(DatabaseMigrationConfig.class);
 
     @Bean
+    public CommandLineRunner migrateTallyVoucherNumberColumns(JdbcTemplate jdbcTemplate) {
+        return args -> {
+            String[] tables = {
+                    "inbound_details", "inbound_details_aud",
+                    "dispatch_delivery", "dispatch_delivery_aud",
+                    "purchase_order", "purchase_order_aud"
+            };
+            for (String table : tables) {
+                try {
+                    Integer columnExists = jdbcTemplate.queryForObject(
+                            "SELECT COUNT(*) FROM information_schema.COLUMNS "
+                                    + "WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND COLUMN_NAME = 'tally_voucher_number'",
+                            Integer.class, table);
+                    if (columnExists == null || columnExists == 0) {
+                        logger.info("Adding tally_voucher_number column to {}...", table);
+                        jdbcTemplate.execute(
+                                "ALTER TABLE " + table + " ADD COLUMN tally_voucher_number VARCHAR(255)");
+                    }
+                } catch (Exception e) {
+                    logger.warn("Could not add tally_voucher_number to {}: {}", table, e.getMessage());
+                }
+            }
+        };
+    }
+
+    @Bean
     public CommandLineRunner migrateDeliveryChallanStatusColumn(JdbcTemplate jdbcTemplate) {
         return args -> {
             try {

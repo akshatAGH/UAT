@@ -26,6 +26,7 @@ public class TallyInventoryPurchaseRequest {
     private LocalDate date;
 
     private String reference;
+    private String tallyVoucherNumber;
     private String partyName;
     private String partyState;
     private String partyGstin;
