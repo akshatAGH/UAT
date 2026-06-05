@@ -10,19 +10,23 @@ import com.upheadmanagment.millmitra.controllers.BaseController;
 import com.upheadmanagment.millmitra.dto.features.broker_app.request.expense.ExpenseRequest;
 import com.upheadmanagment.millmitra.dto.features.broker_app.response.expense.ExpenseResponse;
 import com.upheadmanagment.millmitra.dto.features.broker_app.response.expense.ExpenseSummary;
+import com.upheadmanagment.millmitra.dto.features.broker_app.response.expense.MarketVisitExpenseDTO;
 import com.upheadmanagment.millmitra.dto.request_response.GlobalResponse;
 import com.upheadmanagment.millmitra.enums.features.ExpenseStatus;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.service.features.broker_app.expense.ExpenseService;
+import com.upheadmanagment.millmitra.service.features.broker_app.expense.MarketVisitExpenseService;
 import com.upheadmanagment.millmitra.telemetry.annotation.TrackFeature;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import lombok.RequiredArgsConstructor;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.LocalDate;
 import java.util.List;
 
 @RestController
@@ -31,6 +35,7 @@ import java.util.List;
 public class ExpenseController {
 
     private final ExpenseService expenseService;
+    private final MarketVisitExpenseService marketVisitExpenseService;
     private final MassagesUtil massagesUtil;
 
     @PostMapping("/create")
@@ -84,6 +89,21 @@ public class ExpenseController {
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
         response.setData(expenseService.getExpenseSummary());
+        return ResponseEntity.ok(response);
+    }
+
+    @GetMapping("/market-visit-expense-summary")
+    public ResponseEntity<GlobalResponse<List<MarketVisitExpenseDTO>>> getMarketVisitExpenseSummary(
+            @RequestParam Long salesPersonId,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to
+    ) throws EntityNotFoundException {
+
+        GlobalResponse<List<MarketVisitExpenseDTO>> response = new GlobalResponse<>();
+        response.setStatus(HttpStatus.OK.value());
+        response.setData(marketVisitExpenseService.getMarketVisitExpenseSummary(salesPersonId, from, to));
+        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+
         return ResponseEntity.ok(response);
     }
 

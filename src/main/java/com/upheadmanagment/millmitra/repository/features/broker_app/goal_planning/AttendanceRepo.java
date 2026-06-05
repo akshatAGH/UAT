@@ -106,4 +106,17 @@ public interface AttendanceRepo extends JpaRepository<Attendance, Long> {
             @Param("attendanceDate") LocalDate attendanceDate,
             @Param("startDate") LocalDate startDate,
             @Param("endDate") LocalDate endDate);
+
+    @Query("""
+            SELECT a FROM Attendance a WHERE a.deleted = false
+            AND a.userId = :userId
+            AND a.attendanceDate BETWEEN :startDate AND :endDate
+            ORDER BY a.attendanceDate ASC
+            """)
+    List<Attendance> findByUserIdAndDateRange(
+            @Param("userId") Long userId,
+            @Param("startDate") LocalDate startDate,
+            @Param("endDate") LocalDate endDate
+    );
+
 }
