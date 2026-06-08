@@ -48,11 +48,8 @@ public class MarketVisitExpenseService {
                 .orElseThrow(() -> new EntityNotFoundException(
                         "Expense configuration not found for user: " + salesPersonId));
 
-        // Fetch all travel expenses in a single query
-        List<Expense> travelExpenses = expenseRepo.findByUserIdAndDateRange(salesPersonId, from, to);
-        List<Expense> marketVisitExpenses = travelExpenses.stream()
-                .filter(exp -> exp.getExpenseType() == ExpenseType.TRAVEL_CONVEYANCE)
-                .toList();
+        // Fetch all expenses in a single query (including all types to capture kms and modeOfTravel)
+        List<Expense> allExpenses = expenseRepo.findByUserIdAndDateRange(salesPersonId, from, to);
 
         // Fetch all attendance records for the date range in a single query (OPTIMIZED - no N+1)
         List<Attendance> attendanceRecords = attendanceRepo.findByUserIdAndDateRange(salesPersonId, from, to);
@@ -68,11 +65,19 @@ public class MarketVisitExpenseService {
 
         // Map attendance records by date for O(1) lookup
         Map<LocalDate, Attendance> attendanceByDate = attendanceRecords.stream()
-                .collect(Collectors.toMap(Attendance::getAttendanceDate, a -> a));
+                .filter(a -> a.getAttendanceDate() != null)
+                .collect(Collectors.toMap(Attendance::getAttendanceDate, a -> a, (a1, a2) -> a1));
 
-        // Map expense records by date for O(1) lookup
-        Map<LocalDate, Expense> expenseByDate = marketVisitExpenses.stream()
-                .collect(Collectors.toMap(Expense::getExpenseDate, e -> e, (e1, e2) -> e1)); // Keep first in case of duplicates
+        // Map expense records by date for O(1) lookup - now includes all expenses with valid dates
+        Map<LocalDate, Expense> expenseByDate = allExpenses.stream()
+                .filter(exp -> exp.getExpenseType() != null && exp.getExpenseType() == ExpenseType.TRAVEL_CONVEYANCE && exp.getExpenseDate() != null)
+                .collect(Collectors.toMap(Expense::getExpenseDate, e -> e, (e1, e2) -> {
+                    // If multiple expenses on same date, prefer the one with valid kms
+                    if (e1.getKms() != null && e1.getKms() > 0) {
+                        return e1;
+                    }
+                    return e2;
+                }));
 
         // Group visits by date for O(1) lookup
         Map<LocalDate, List<Visit>> visitsByDate = visits.stream()
@@ -99,32 +104,30 @@ public class MarketVisitExpenseService {
             Expense expense = expenseByDate.get(currentDate);
             List<Visit> dayVisits = visitsByDate.getOrDefault(currentDate, new ArrayList<>());
 
-            // Only create entry if there's attendance or expense
-            if (attendance != null || !dayVisits.isEmpty()) {
+            // Only create entry if there's attendance record (most important) or visits with expense
+            if (attendance != null && (attendance.getCheckInTime() != null || attendance.getCheckOutTime() != null)) {
                 MarketVisitExpenseDTO dto = new MarketVisitExpenseDTO();
 
                 // 1. Set date and check-in/check-out times
                 dto.setDate(currentDate);
-                if (attendance != null) {
-                    dto.setCheckInTime(attendance.getCheckInTime());
-                    dto.setCheckOutTime(attendance.getCheckOutTime());
+                dto.setCheckInTime(attendance.getCheckInTime());
+                dto.setCheckOutTime(attendance.getCheckOutTime());
 
-                    // Calculate marketHours: from check-in to last visit's visitEnd time
-                    if (!dayVisits.isEmpty()) {
-                        Visit lastVisit = dayVisits.stream()
-                                .filter(v -> v.getVisitEnd() != null)
-                                .max(Comparator.comparing(Visit::getVisitEnd))
-                                .orElse(dayVisits.get(dayVisits.size() - 1));
+                // Calculate marketHours: from check-in to last visit's visitEnd time
+                if (!dayVisits.isEmpty() && attendance.getCheckInTime() != null) {
+                    Visit lastVisit = dayVisits.stream()
+                            .filter(v -> v.getVisitEnd() != null)
+                            .max(Comparator.comparing(Visit::getVisitEnd))
+                            .orElse(null);
 
-                        if (lastVisit.getVisitEnd() != null && attendance.getCheckInTime() != null) {
-                            Duration marketDuration = Duration.between(
-                                    attendance.getCheckInTime().atDate(currentDate),
-                                    lastVisit.getVisitEnd()
-                            );
-                            long hours = marketDuration.toHours();
-                            long minutes = marketDuration.toMinutesPart();
-                            dto.setMarketHours(String.format("%d.%02d HRS", hours, minutes));
-                        }
+                    if (lastVisit != null && lastVisit.getVisitEnd() != null) {
+                        Duration marketDuration = Duration.between(
+                                attendance.getCheckInTime().atDate(currentDate),
+                                lastVisit.getVisitEnd()
+                        );
+                        long hours = marketDuration.toHours();
+                        long minutes = marketDuration.toMinutesPart();
+                        dto.setMarketHours(String.format("%d.%02d HRS", hours, minutes));
                     }
                 }
 
@@ -179,6 +182,9 @@ public class MarketVisitExpenseService {
                     } else {
                         dto.setTotal(BigDecimal.ZERO);
                     }
+                } else {
+                    // Default total to zero if no rate configured
+                    dto.setTotal(BigDecimal.ZERO);
                 }
 
                 // Set daily allowance from ExpenseConfiguration

@@ -33,7 +33,9 @@ public class Routes extends BaseEntity {
     private Long millId;
     private String routeName;
     private String areaCovered;
+    @Column(precision = 10, scale = 8)
     private BigDecimal latitude;
+    @Column(precision = 10, scale = 8)
     private BigDecimal longitude;
     private double radiusInKm;
 }
