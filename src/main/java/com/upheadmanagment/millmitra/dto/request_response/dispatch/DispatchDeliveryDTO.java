@@ -64,4 +64,5 @@ public class DispatchDeliveryDTO extends BaseDTO {
 
     private String biltyNo;
     private Boolean invoice;
+    private String tallyVoucherNumber;
 }

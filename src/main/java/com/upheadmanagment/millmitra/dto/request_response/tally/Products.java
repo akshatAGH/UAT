@@ -27,4 +27,7 @@ public class Products {
     private long batchNumber;
     private String manufactureDate;
     private String productBhaav;
+    private BigDecimal productGst;
+    private BigDecimal freightCharges;
+    private BigDecimal additionalCharges;
 }

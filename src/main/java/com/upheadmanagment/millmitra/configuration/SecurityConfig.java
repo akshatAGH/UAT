@@ -88,6 +88,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/v1/mill-mitra/inbounding/voucher-up/preview").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/mill-mitra/collection/create").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/mill-mitra/tally/sales/voucher-up/preview").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/v1/mill-mitra/inventory/purchase-orders/report/preview").permitAll()
                         // Only create-or-update is auth-free for temporary-leader
                         .requestMatchers(HttpMethod.POST, "/api/v1/mill-mitra/temporary-leader/create-or-update").permitAll()
                         // Only create-or-update is auth-free for stock-item
@@ -142,10 +143,17 @@ public class SecurityConfig {
         config.setAllowCredentials(true);
         config.addAllowedOrigin("http://localhost:5173");
         config.addAllowedOrigin("http://localhost:4001");
+        config.addAllowedOrigin("http://3.111.189.180");
+        config.addAllowedOrigin("http://3.111.189.180:3001");
+        config.addAllowedOrigin("https://console.botpe.in");
         config.addAllowedOrigin("http://168.144.65.216:3000/");
         config.addAllowedOrigin("http://168.144.65.216:3000");
         config.addAllowedOrigin("http://168.144.65.216");
         config.addAllowedOrigin("http://168.144.65.216/");
+        config.addAllowedOrigin("http://13.233.253.194:3000/");
+        config.addAllowedOrigin("http://13.233.253.194:3000");
+        config.addAllowedOrigin("http://13.233.253.194");
+        config.addAllowedOrigin("http://13.233.253.194/");
         config.addAllowedHeader("*");
         config.setAllowedMethods(Arrays.asList(
                 HttpMethod.GET.name(),

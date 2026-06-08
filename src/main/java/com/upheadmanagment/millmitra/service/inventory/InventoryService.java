@@ -961,8 +961,14 @@ public class InventoryService extends BaseService {
     public List<InventoryDTO> createBatchInventory(List<InventoryDTO> inventoryDTOList) {
         List<InventoryDTO> inventoryDtos = new ArrayList<>();
         inventoryDTOList.forEach(inventoryDTO -> {
+            if (inventoryDTO == null) {
+                return;
+            }
             try {
                 String nameKey     = Objects.requireNonNullElse(inventoryDTO.getName(), "").trim();
+                if (!StringUtils.hasText(nameKey)) {
+                    return;
+                }
                 String categoryKey = Objects.requireNonNullElse(inventoryDTO.getCategory(), "").trim();
                 String specsKey    = Objects.requireNonNullElse(inventoryDTO.getProductSpecs(), "").trim();
 
@@ -1074,6 +1080,8 @@ public class InventoryService extends BaseService {
         PartialUpdateUtil.updateIfNotNull(inventoryDTO.getMakeHindi(), inventory::setMakeHindi);
         PartialUpdateUtil.updateIfNotNull(inventoryDTO.getQuantityType(), inventory::setQuantityType);
         PartialUpdateUtil.updateIfNotNull(inventoryDTO.getHsnCode(), inventory::setHsnCode);
+        PartialUpdateUtil.updateIfNotNull(inventoryDTO.getTallyItemName(), inventory::setTallyItemName);
+        PartialUpdateUtil.updateIfNotNull(inventoryDTO.getTallyPurchaseAccountName(), inventory::setTallyPurchaseAccountName);
 
         return mapFromInventoryEntity(inventoryRepo.save(inventory));
     }

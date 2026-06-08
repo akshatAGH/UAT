@@ -22,6 +22,7 @@ var/
 
 ### IntelliJ IDEA ###
 .idea
+.ai
 *.iws
 *.iml
 *.ipr

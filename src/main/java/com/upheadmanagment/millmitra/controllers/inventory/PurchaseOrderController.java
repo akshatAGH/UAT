@@ -181,5 +181,24 @@ public class PurchaseOrderController implements BaseController {
         response.setData(purchaseOrderService.getPurchaseOrderInventoryReport(page, size, search, fromDate, toDate));
         return ResponseEntity.ok(response);
     }
+
+    /**
+     * Returns a Tally-ready preview of inventory purchase data for the given date range.
+     * Uses the same per-inventory latest-purchase selection as {@code /report/stock}.
+     * No authentication is required (used by the Tally bridge).
+     *
+     * @param fromDate optional range start date (yyyy-MM-dd)
+     * @param toDate   optional range end date (yyyy-MM-dd)
+     * @apiNote {@code GET /api/v1/mill-mitra/inventory/purchase-orders/report/preview?fromDate=2026-03-01&toDate=2026-06-03}
+     */
+    @GetMapping("/report/preview")
+    public GlobalResponse<Object> getInventoryPurchaseTallyPreview(
+            @RequestParam(name = "fromDate", required = false) String fromDate,
+            @RequestParam(name = "toDate", required = false) String toDate) {
+
+        return GlobalResponse.of(200,
+                purchaseOrderService.getPurchaseOrderInventoryTallyPreview(fromDate, toDate),
+                "Inventory purchase voucher preview fetched successfully");
+    }
 }
 

@@ -199,6 +199,76 @@ public interface ProductSaudaResponseRepo extends JpaRepository<ProductSaudaResp
             Pageable pageable
     );
 
+    /**
+     * Pending sauda search without any created_at date restriction.
+     * Used when caller provides {@code search} and expects date filters to be ignored.
+     */
+    @Query(value = """
+            SELECT psr.* FROM product_sauda_response psr
+            LEFT JOIN broker b ON b.id = psr.broker_id
+            LEFT JOIN customer c ON c.id = psr.customer_id
+            WHERE psr.officer_status = :officerStatus
+              AND psr.deleted = 'false'
+              AND JSON_OVERLAPS(psr.mill_ids, cast(:millIds as JSON))
+              AND (:search IS NULL
+                   OR psr.product_sauda_id LIKE CONCAT('%', :search, '%')
+                   OR b.name LIKE CONCAT('%', :search, '%')
+                   OR c.name LIKE CONCAT('%', :search, '%'))
+            ORDER BY psr.created_at DESC, psr.id DESC
+            """,
+            countQuery = """
+            SELECT COUNT(psr.id) FROM product_sauda_response psr
+            LEFT JOIN broker b ON b.id = psr.broker_id
+            LEFT JOIN customer c ON c.id = psr.customer_id
+            WHERE psr.officer_status = :officerStatus
+              AND psr.deleted = 'false'
+              AND JSON_OVERLAPS(psr.mill_ids, cast(:millIds as JSON))
+              AND (:search IS NULL
+                   OR psr.product_sauda_id LIKE CONCAT('%', :search, '%')
+                   OR b.name LIKE CONCAT('%', :search, '%')
+                   OR c.name LIKE CONCAT('%', :search, '%'))
+            """,
+            nativeQuery = true)
+    Page<ProductSaudaResponse> findPendingSaudaWithMillAndSearchNoDate(
+            @Param("officerStatus") String officerStatus,
+            @Param("millIds") String millIds,
+            @Param("search") String search,
+            Pageable pageable
+    );
+
+    /**
+     * Same as {@link #findPendingSaudaWithMillAndSearchNoDate} but without mill filter (ADMIN / edge cases).
+     */
+    @Query(value = """
+            SELECT psr.* FROM product_sauda_response psr
+            LEFT JOIN broker b ON b.id = psr.broker_id
+            LEFT JOIN customer c ON c.id = psr.customer_id
+            WHERE psr.officer_status = :officerStatus
+              AND psr.deleted = 'false'
+              AND (:search IS NULL
+                   OR psr.product_sauda_id LIKE CONCAT('%', :search, '%')
+                   OR b.name LIKE CONCAT('%', :search, '%')
+                   OR c.name LIKE CONCAT('%', :search, '%'))
+            ORDER BY psr.created_at DESC, psr.id DESC
+            """,
+            countQuery = """
+            SELECT COUNT(psr.id) FROM product_sauda_response psr
+            LEFT JOIN broker b ON b.id = psr.broker_id
+            LEFT JOIN customer c ON c.id = psr.customer_id
+            WHERE psr.officer_status = :officerStatus
+              AND psr.deleted = 'false'
+              AND (:search IS NULL
+                   OR psr.product_sauda_id LIKE CONCAT('%', :search, '%')
+                   OR b.name LIKE CONCAT('%', :search, '%')
+                   OR c.name LIKE CONCAT('%', :search, '%'))
+            """,
+            nativeQuery = true)
+    Page<ProductSaudaResponse> findPendingSaudaWithSearchNoDate(
+            @Param("officerStatus") String officerStatus,
+            @Param("search") String search,
+            Pageable pageable
+    );
+
     @Query("SELECT b.productSaudaId FROM ProductSaudaResponse b " +
             "WHERE b.productSaudaId IS NOT NULL")
     List<String> findAllSaudaIdsWhichAreNotNull();

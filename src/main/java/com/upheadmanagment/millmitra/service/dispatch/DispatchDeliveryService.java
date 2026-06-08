@@ -36,6 +36,8 @@ import com.upheadmanagment.millmitra.repository.dispatch.DispatchProductsRecordR
 import com.upheadmanagment.millmitra.repository.helper.ProductQuantity;
 import com.upheadmanagment.millmitra.repository.sauda.sales.ProductSaudaResponseRepo;
 import com.upheadmanagment.millmitra.repository.setting.ProductBagMappingRepo;
+import com.upheadmanagment.millmitra.entity.sauda.sales.OpenSalesSauda;
+import com.upheadmanagment.millmitra.repository.sauda.sales.OpenSalesSaudaRepo;
 import com.upheadmanagment.millmitra.security.auth.UserAuthProvider;
 import com.upheadmanagment.millmitra.service.BaseService;
 import com.upheadmanagment.millmitra.service.challan.ChallanDeliveredQuantityAllocator;
@@ -61,6 +63,8 @@ import java.util.stream.Collectors;
 @Service
 public class DispatchDeliveryService extends BaseService {
 
+    @Autowired
+    private OpenSalesSaudaRepo openSalesSaudaRepo;
     @Autowired
     private DispatchDeliveryRepo dispatchDeliveryRepo;
     @Autowired
@@ -461,7 +465,16 @@ public class DispatchDeliveryService extends BaseService {
         deliveryChallanRepo.save(challanToLink);
 
         productSaudaResponseRepo.findById(productSaudaResponseId).ifPresent(psr -> {
-            psr.setOfficerStatus(allDelivered ? ProductResponse.DISPATCHED : ProductResponse.SCHEDULED);
+            boolean markAsDispatched = allDelivered;
+            Optional<OpenSalesSauda> openSalesSaudaOpt = openSalesSaudaRepo.findByPurchaseOrderInformationIdAndDeletedFalse(poi.getId());
+            if (openSalesSaudaOpt.isPresent()) {
+                BigDecimal totalQuantity = openSalesSaudaOpt.get().getTotalQuantity();
+                if (totalQuantity != null) {
+                    BigDecimal totalDispatched = deliveryChallanRepo.sumTotalQuantityBySaudaId(poi.getId());
+                    markAsDispatched = allDelivered && (totalDispatched.compareTo(totalQuantity) >= 0);
+                }
+            }
+            psr.setOfficerStatus(markAsDispatched ? ProductResponse.DISPATCHED : ProductResponse.SCHEDULED);
             productSaudaResponseRepo.save(psr);
         });
 
@@ -606,6 +619,7 @@ public class DispatchDeliveryService extends BaseService {
         PartialUpdateUtil.updateIfNotNull(dispatchDeliveryDTO.getKathaWeight(), dispatchDelivery::setKathaWeight);
         PartialUpdateUtil.updateIfNotNull(dispatchDeliveryDTO.getLoadingCharges(), dispatchDelivery::setLoadingCharges);
         PartialUpdateUtil.updateIfNotNull(dispatchDeliveryDTO.getBiltyNo(), dispatchDelivery::setBiltyNo);
+        PartialUpdateUtil.updateIfNotNull(dispatchDeliveryDTO.getTallyVoucherNumber(), dispatchDelivery::setTallyVoucherNumber);
         if (Objects.nonNull(dispatchDeliveryDTO.getInvoice())) {
             dispatchDelivery.setInvoice(dispatchDeliveryDTO.getInvoice());
         }
@@ -639,6 +653,7 @@ public class DispatchDeliveryService extends BaseService {
                 PartialUpdateUtil.updateIfNotNull(dispatchDeliveryDTO.getKathaWeight(), dispatchDelivery::setKathaWeight);
                 PartialUpdateUtil.updateIfNotNull(dispatchDeliveryDTO.getLoadingCharges(), dispatchDelivery::setLoadingCharges);
                 PartialUpdateUtil.updateIfNotNull(dispatchDeliveryDTO.getBiltyNo(), dispatchDelivery::setBiltyNo);
+                PartialUpdateUtil.updateIfNotNull(dispatchDeliveryDTO.getTallyVoucherNumber(), dispatchDelivery::setTallyVoucherNumber);
                 if (Objects.nonNull(dispatchDeliveryDTO.getInvoice())) {
                     dispatchDelivery.setInvoice(dispatchDeliveryDTO.getInvoice());
                 }

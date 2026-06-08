@@ -417,6 +417,8 @@ public class ProductSaudaService extends BaseService {
                         BigDecimal totalQuantity = openSaudaExistingIds.get(dto.getId());
                         dto.setOpenSauda(true);
                         dto.setTotalQuantity(totalQuantity);
+                        // Opposite rule: for open-sauda, totalQuantityInQuintals should mirror totalQuantity.
+                        dto.setTotalQuantityInQuintals(totalQuantity);
                     }
                 }
         ).toList();
@@ -437,8 +439,8 @@ public class ProductSaudaService extends BaseService {
         productSaudaResponse.setOfficerStatus(
                 productSaudaResponseDTO.getOfficerStatus().equals(ProductResponse.REJECT) ? ProductResponse.REJECT :
                         productSaudaResponseDTO.getOfficerStatus().equals(ProductResponse.COMMIT) ? ProductResponse.SCHEDULED :
-                                productSaudaResponseDTO.getOfficerStatus().equals(ProductResponse.REQUEST) ? ProductResponse.REQUEST :
-                                        productSaudaResponseDTO.getOfficerStatus().equals(ProductResponse.NEGOTIATE) ? ProductResponse.NEGOTIATE : ProductResponse.PENDING);
+                        productSaudaResponseDTO.getOfficerStatus().equals(ProductResponse.REQUEST) ? ProductResponse.REQUEST :
+                        productSaudaResponseDTO.getOfficerStatus().equals(ProductResponse.NEGOTIATE) ? ProductResponse.NEGOTIATE : ProductResponse.PENDING);
 
         productSaudaResponse.setResponseTimeStamps(LocalDateTime.now());
 //        productSaudaResponse.setResponseByUserId(userAuthProvider.getUser().getId());
@@ -835,6 +837,7 @@ public class ProductSaudaService extends BaseService {
                         if (openSaudaMap.containsKey(entity.getId())) {
                             dto.setOpenSauda(true);
                             dto.setTotalQuantity(openSaudaMap.get(entity.getId()).getTotalQuantity());
+                            dto.setTotalQuantityInQuintals(openSaudaMap.get(entity.getId()).getTotalQuantity()); // Assuming same value for both fields
                         }
                         // Map officer from the createdBy audit field
                         if (entity.getCreatedBy() != null) {
@@ -1143,7 +1146,7 @@ public class ProductSaudaService extends BaseService {
         productSaudaResponse.setOfficerStatus(
                 productSaudaResponseDTO.getOfficerStatus().equals(ProductResponse.REJECT) ? ProductResponse.REJECT :
                         productSaudaResponseDTO.getOfficerStatus().equals(ProductResponse.COMMIT) ? ProductResponse.SCHEDULED :
-                                productSaudaResponseDTO.getOfficerStatus().equals(ProductResponse.NEGOTIATE) ? ProductResponse.NEGOTIATE : ProductResponse.PENDING);
+                        productSaudaResponseDTO.getOfficerStatus().equals(ProductResponse.NEGOTIATE) ? ProductResponse.NEGOTIATE : ProductResponse.PENDING);
 
         productSaudaResponse.setResponseTimeStamps(LocalDateTime.now());
 //        productSaudaResponse.setResponseByUserId(userAuthProvider.getUser().getId());
@@ -1716,7 +1719,24 @@ public class ProductSaudaService extends BaseService {
             millIds = Objects.requireNonNullElse(userMills, List.of());
         }
 
-        if (fromDate != null || toDate != null) {
+        // If search is provided, ignore date filters (created_at) and search across pending sauda.
+        if (searchParam != null) {
+            if (!millIds.isEmpty()) {
+                String millIdsJson = objectMapper.writeValueAsString(millIds);
+                responsePage = productSaudaResponseRepo.findPendingSaudaWithMillAndSearchNoDate(
+                        ProductResponse.SCHEDULED.name(),
+                        millIdsJson,
+                        searchParam,
+                        pageable
+                );
+            } else {
+                responsePage = productSaudaResponseRepo.findPendingSaudaWithSearchNoDate(
+                        ProductResponse.SCHEDULED.name(),
+                        searchParam,
+                        pageable
+                );
+            }
+        } else if (fromDate != null || toDate != null) {
             LocalDateTime effectiveFromDate = fromDate != null ? fromDate : effectiveRequestDate.toLocalDate().atStartOfDay();
             LocalDateTime effectiveToDate = toDate != null ? toDate : effectiveFromDate.toLocalDate().atTime(LocalTime.MAX);
 
@@ -1784,7 +1804,7 @@ public class ProductSaudaService extends BaseService {
 
         // Process the current page entities
         List<ProductSaudaResponseDTO> dtos = responsePage.getContent()
-                .parallelStream()
+                .stream()
                 .map(entity -> {
                     ProductSaudaResponseDTO dto = mapFromProductSaudaResponseEntity(entity);
                     if (dto == null || dto.getPurchaseOrderInformation() == null) return null;
@@ -1812,7 +1832,11 @@ public class ProductSaudaService extends BaseService {
                                     dto.getPurchaseOrderInformation().setOpenSauda(true);
                                     dto.setOpenSauda(true);
                                     dto.getPurchaseOrderInformation().setTotalQuantity(openSalesSauda.getTotalQuantity());
+                                    // For open-sauda, align quintal summary field with the open-sauda totalQuantity
+                                    // (some clients treat openSauda.totalQuantity as the canonical "quintal" number).
+                                    dto.getPurchaseOrderInformation().setTotalQuantityInQuintals(openSalesSauda.getTotalQuantity());
                                     dto.setTotalQuantity(openSalesSauda.getTotalQuantity());
+                                    dto.setTotalQuantityInQuintals(openSalesSauda.getTotalQuantity());
                                 }
                         );
                     }
@@ -2227,9 +2251,25 @@ public class ProductSaudaService extends BaseService {
      */
     private ProductSaudaResponseDTO subTrackDeliveredQuantity(ProductSaudaResponseDTO productSaudaResponseDTO) {
 
+        // Capture "booked" quantity in quintals BEFORE we deduct any dispatched quantity from the product list.
+        // If header-level totalQuantityInQuintals is missing/null, we use this snapshot so dispatched mapping
+        // (booked - balance) remains correct even after deductions.
+        BigDecimal bookedQtlBeforeDeductions = BigDecimal.ZERO;
+        if (productSaudaResponseDTO.getPurchaseOrderInformation() != null
+                && productSaudaResponseDTO.getPurchaseOrderInformation().getProduct() != null) {
+            bookedQtlBeforeDeductions = productSaudaResponseDTO.getPurchaseOrderInformation().getProduct().stream()
+                    .map(p -> p.getProduct() == null
+                            ? BigDecimal.ZERO
+                            : Objects.requireNonNullElse(p.getProduct().getQuantityPerUnit(), BigDecimal.ZERO))
+                    .reduce(BigDecimal.ZERO, BigDecimal::add);
+        }
+
         // ── Path 1: Legacy DispatchDelivery → DeliveryLog → DispatchProductsRecord ──────────
         // Quantities in bags, keyed by ProductBagMapping.id
         Map<Long, BigDecimal> deliveredBagsByProductMappingId = new HashMap<>();
+        Map<Long, BigDecimal> deliveredQuintalByProductMappingId = new HashMap<>();
+        // Total dispatched quintals from the legacy path (uses persisted quantityInQuintal when present).
+        BigDecimal legacyDispatchedQtlTotal = BigDecimal.ZERO;
 
         List<DispatchDelivery> dispatchDeliveries =
                 dispatchDeliveryRepo.findAllByProductSaudaResponseIdAndDeletedFalse(productSaudaResponseDTO.getId());
@@ -2237,7 +2277,7 @@ public class ProductSaudaService extends BaseService {
         for (DispatchDelivery delivery : dispatchDeliveries) {
             List<DeliveryLog> deliveryLogs = deliveryLogRepo.findAllByDispatchDeliveryId(delivery.getId());
             List<Long> deliveryLogIds = deliveryLogs.stream().map(DeliveryLog::getId).toList();
-            List<DispatchProductsRecord> productsRecords = dispatchProductsRecordRepo.findAllByDeliveryLogIdIn(deliveryLogIds);
+            List<DispatchProductsRecord> productsRecords = dispatchProductsRecordRepo.findAllByDeliveryLogIdInAndDeletedFalse(deliveryLogIds);
 
             for (DispatchProductsRecord record : productsRecords) {
                 deliveredBagsByProductMappingId.merge(
@@ -2245,6 +2285,22 @@ public class ProductSaudaService extends BaseService {
                         record.getQuantity() != null ? record.getQuantity() : BigDecimal.ZERO,
                         BigDecimal::add
                 );
+                // Prefer persisted quintal value (already calculated at dispatch-time)
+                if (record.getQuantityInQuintal() != null && record.getQuantityInQuintal().compareTo(BigDecimal.ZERO) > 0) {
+                    deliveredQuintalByProductMappingId.merge(
+                            record.getProductId(),
+                            record.getQuantityInQuintal(),
+                            BigDecimal::add
+                    );
+                    legacyDispatchedQtlTotal = legacyDispatchedQtlTotal.add(record.getQuantityInQuintal());
+                } else if (record.getQuantity() != null && record.getQuantity().compareTo(BigDecimal.ZERO) > 0) {
+                    // Fallback: convert bags→quintal using the product mapping if quintal is not persisted.
+                    ProductBagMapping pbm = productBagMappingRepo.findById(record.getProductId()).orElse(null);
+                    BigDecimal bw = (pbm != null && pbm.getBagWeight() != null) ? BigDecimal.valueOf(pbm.getBagWeight()) : BigDecimal.ONE;
+                    BigDecimal npu = (pbm != null && pbm.getNoPerUnit() != null) ? pbm.getNoPerUnit() : BigDecimal.ONE;
+                    legacyDispatchedQtlTotal = legacyDispatchedQtlTotal.add(
+                            salesSaudaHelper.getWeightInQuintal(record.getQuantity(), bw, npu));
+                }
             }
         }
 
@@ -2286,6 +2342,25 @@ public class ProductSaudaService extends BaseService {
                         && legacyDeliveredBags.compareTo(BigDecimal.ZERO) > 0) {
                     product.getProduct().setQuantityPerBag(
                             product.getProduct().getQuantityPerBag().subtract(legacyDeliveredBags).max(BigDecimal.ZERO)
+                    );
+                }
+                // Also reduce quintal quantity using BAG→QUINTAL conversion so
+                // dispatchedQuantityInQuintals reflects legacy dispatch records (stored in bags).
+                if (product.getProduct() != null
+                        && product.getProduct().getQuantityPerUnit() != null
+                        && legacyDeliveredBags.compareTo(BigDecimal.ZERO) > 0) {
+                    BigDecimal legacyDeliveredQuintal = deliveredQuintalByProductMappingId.get(product.getId());
+                    if (legacyDeliveredQuintal == null) {
+                        BigDecimal bw = (product.getBagWeight() != null && product.getBagWeight().compareTo(BigDecimal.ZERO) > 0)
+                                ? product.getBagWeight()
+                                : BigDecimal.ONE;
+                        BigDecimal npu = product.getNoPerUnit() != null ? product.getNoPerUnit() : BigDecimal.ONE;
+                        legacyDeliveredQuintal = salesSaudaHelper.getWeightInQuintal(legacyDeliveredBags, bw, npu);
+                    }
+                    product.getProduct().setQuantityPerUnit(
+                            product.getProduct().getQuantityPerUnit()
+                                    .subtract(legacyDeliveredQuintal)
+                                    .max(BigDecimal.ZERO)
                     );
                 }
 
@@ -2357,8 +2432,34 @@ public class ProductSaudaService extends BaseService {
             currentBalanceQtl = productSaudaResponseDTO.getPurchaseOrderInformation().getProduct().stream()
                     .map(p -> p.getProduct() == null ? BigDecimal.ZERO : Objects.requireNonNullElse(p.getProduct().getQuantityPerUnit(), BigDecimal.ZERO))
                     .reduce(BigDecimal.ZERO, BigDecimal::add);
-            currentBookedQtl = Objects.requireNonNullElse(productSaudaResponseDTO.getPurchaseOrderInformation().getTotalQuantityInQuintals(), currentBalanceQtl);
-            currentDispatchedQtl = currentBookedQtl.subtract(currentBalanceQtl).max(BigDecimal.ZERO);
+            currentBookedQtl = Objects.requireNonNullElse(
+                    productSaudaResponseDTO.getPurchaseOrderInformation().getTotalQuantityInQuintals(),
+                    bookedQtlBeforeDeductions
+            );
+
+            // Dispatched derived from the product list (booked - outstanding balance).
+            BigDecimal productDerivedDispatchedQtl = currentBookedQtl.subtract(currentBalanceQtl).max(BigDecimal.ZERO);
+
+            // Actual dispatched quintals from challan + legacy dispatch records.
+            // For OPEN sauda the product list holds template products with zero quantity, so the
+            // product-derived calculation collapses to "booked" (wrong). Prefer the real dispatched
+            // quantity captured from challan items / DispatchProductsRecord.quantityInQuintal.
+            BigDecimal challanQtl = Objects.requireNonNullElse(
+                    productSaudaResponseDTO.getPurchaseOrderInformation().getChallanQuantityInQuintals(), BigDecimal.ZERO);
+            BigDecimal actualDispatchedQtl = challanQtl.max(legacyDispatchedQtlTotal);
+
+            if (productSaudaResponseDTO.isOpenSauda()) {
+                currentDispatchedQtl = actualDispatchedQtl;
+                currentBalanceQtl = currentBookedQtl.subtract(currentDispatchedQtl).max(BigDecimal.ZERO);
+                // For open sauda, totalQuantity mirrors the outstanding (un-dispatched) balance in quintals.
+                productSaudaResponseDTO.setTotalQuantity(currentBalanceQtl);
+                productSaudaResponseDTO.getPurchaseOrderInformation().setTotalQuantity(currentBalanceQtl);
+            } else {
+                // Non-open sauda: per-product deductions already applied, but still honour the
+                // actual dispatched total when it is larger (e.g. quantities not tracked per product).
+                currentDispatchedQtl = productDerivedDispatchedQtl.max(actualDispatchedQtl);
+                currentBalanceQtl = currentBookedQtl.subtract(currentDispatchedQtl).max(BigDecimal.ZERO);
+            }
 
             productSaudaResponseDTO.getPurchaseOrderInformation().setDispatchedQuantityInQuintals(currentDispatchedQtl);
             productSaudaResponseDTO.getPurchaseOrderInformation().setBalanceQuantityInQuintals(currentBalanceQtl);
