@@ -24,5 +24,8 @@ public class ExpenseRequest {
 
     private ModeOfTravel modeOfTravel;
     private Integer kms;
+
+    private Long routeId;
+    private Long visitId;
 }
 

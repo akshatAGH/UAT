@@ -85,10 +85,20 @@ public class MarketVisitExpenseService {
                 .collect(Collectors.groupingBy(v -> v.getVisitStart().toLocalDate()));
 
         // Get unique routes in one batch query (avoid N+1)
-        Set<Long> routeIds = visits.stream()
+        // Include routeIds from both visits AND expenses (expenses may have auto-resolved routeId)
+        Set<Long> routeIds = new HashSet<>();
+
+        // Add routeIds from visits
+        visits.stream()
                 .map(Visit::getRouteId)
                 .filter(Objects::nonNull)
-                .collect(Collectors.toSet());
+                .forEach(routeIds::add);
+
+        // Add routeIds from expenses (may contain auto-resolved routeIds from fallback logic)
+        allExpenses.stream()
+                .map(Expense::getRouteId)
+                .filter(Objects::nonNull)
+                .forEach(routeIds::add);
 
         Map<Long, Routes> routesMap = routeIds.isEmpty() ?
                 new HashMap<>() :
@@ -144,6 +154,8 @@ public class MarketVisitExpenseService {
                 }
 
                 // 3. Set marketVisited from route name(s)
+                // Priority 1: Use route names from visits
+                // Priority 2: If no visits with routes, use the expense's auto-resolved routeId
                 if (!dayVisits.isEmpty()) {
                     String marketVisited = dayVisits.stream()
                             .filter(v -> v.getRouteId() != null)
@@ -155,6 +167,20 @@ public class MarketVisitExpenseService {
 
                     if (!marketVisited.isEmpty()) {
                         dto.setMarketVisited(marketVisited);
+                    }
+                    // If no route names from visits, try expense's auto-resolved routeId
+                    else if (expense != null && expense.getRouteId() != null) {
+                        Routes route = routesMap.get(expense.getRouteId());
+                        if (route != null && route.getRouteName() != null) {
+                            dto.setMarketVisited(route.getRouteName());
+                        }
+                    }
+                }
+                // If no dayVisits but expense has auto-resolved routeId, use it
+                else if (expense != null && expense.getRouteId() != null) {
+                    Routes route = routesMap.get(expense.getRouteId());
+                    if (route != null && route.getRouteName() != null) {
+                        dto.setMarketVisited(route.getRouteName());
                     }
                 }
 

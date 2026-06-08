@@ -34,12 +34,6 @@ public class Expense extends BaseEntity {
     @Enumerated(EnumType.STRING)
     private ModeOfTravel modeOfTravel;
     private Integer kms;
+    private Long routeId;
 
-    /**
-     * Reference to the expense configuration for this sales person
-     * Contains the rate per KM and daily allowance applicable to this expense
-     */
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "expense_configuration_id", foreignKey = @ForeignKey(name = "fk_expense_config"))
-    private ExpenseConfiguration expenseConfiguration;
 }
