@@ -8,11 +8,7 @@ package com.upheadmanagment.millmitra.core;
 
 import org.springframework.context.annotation.Conditional;
 
-import java.lang.annotation.Documented;
-import java.lang.annotation.ElementType;
-import java.lang.annotation.Retention;
-import java.lang.annotation.RetentionPolicy;
-import java.lang.annotation.Target;
+import java.lang.annotation.*;
 
 /**
  * Registers the annotated type only when the given key is {@code true} in
@@ -26,9 +22,13 @@ import java.lang.annotation.Target;
 @Conditional(OnFeatureCondition.class)
 public @interface ConditionalOnFeature {
 
-    /** Feature key (e.g. {@code feature.ai.chat.enabled}). */
+    /**
+     * Feature key (e.g. {@code feature.ai.chat.enabled}).
+     */
     String value();
 
-    /** When the key is absent, treat as this value (default {@code false}). */
+    /**
+     * When the key is absent, treat as this value (default {@code false}).
+     */
     boolean matchIfMissing() default false;
 }

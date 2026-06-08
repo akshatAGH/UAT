@@ -18,11 +18,7 @@ import com.upheadmanagment.millmitra.entity.inventory.*;
 import com.upheadmanagment.millmitra.enums.inventory.InventoryEnums;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
-import com.upheadmanagment.millmitra.repository.inventory.InventoryRepo;
-import com.upheadmanagment.millmitra.repository.inventory.InventoryRequestRepo;
-import com.upheadmanagment.millmitra.repository.inventory.InventorySupplierRepo;
-import com.upheadmanagment.millmitra.repository.inventory.PurchaseOrderItemRepo;
-import com.upheadmanagment.millmitra.repository.inventory.PurchaseOrderRepo;
+import com.upheadmanagment.millmitra.repository.inventory.*;
 import com.upheadmanagment.millmitra.service.BaseService;
 import com.upheadmanagment.millmitra.utils.PartialUpdateUtil;
 import lombok.extern.slf4j.Slf4j;
@@ -39,11 +35,7 @@ import org.springframework.util.StringUtils;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
-import java.util.ArrayList;
-import java.util.LinkedHashSet;
-import java.util.List;
-import java.util.Objects;
-import java.util.Set;
+import java.util.*;
 import java.util.stream.Collectors;
 
 @Slf4j
@@ -289,33 +281,33 @@ public class PurchaseOrderService extends BaseService {
      * <p>Fields returned per row: inventoryId, inventoryName, stockKeepingUnit,
      * lastPricePerUnit, quantity, quantityUnit, totalPrice, orderDate, supplier.</p>
      *
-     * @param page      0-based page number (0 = first page); ignored when {@code size} = 0
-     * @param size      page size; 0 = return all results without pagination
-     * @param search    optional keyword (inventory name or supplier name)
-     * @param fromDate  optional range start (yyyy-MM-dd)
-     * @param toDate    optional range end (yyyy-MM-dd)
+     * @param page     0-based page number (0 = first page); ignored when {@code size} = 0
+     * @param size     page size; 0 = return all results without pagination
+     * @param search   optional keyword (inventory name or supplier name)
+     * @param fromDate optional range start (yyyy-MM-dd)
+     * @param toDate   optional range end (yyyy-MM-dd)
      * @return list or paginated wrapper of {@link PurchaseOrderInventoryReportDTO}
      * @apiNote {@code GET /api/v1/mill-mitra/inventory/purchase-orders/report/stock}
      */
     @Transactional(readOnly = true)
     public Object getPurchaseOrderInventoryReport(int page, int size,
-                                                   String search,
-                                                   String fromDate, String toDate) {
+                                                  String search,
+                                                  String fromDate, String toDate) {
         log.info("Fetching PO inventory report — page:{} size:{} search:{} from:{} to:{}",
                 page, size, search, fromDate, toDate);
 
-        LocalDate from   = StringUtils.hasText(fromDate) ? LocalDate.parse(fromDate) : null;
-        LocalDate to     = StringUtils.hasText(toDate)   ? LocalDate.parse(toDate)   : null;
-        String    keyword = StringUtils.hasText(search)  ? search                    : null;
+        LocalDate from = StringUtils.hasText(fromDate) ? LocalDate.parse(fromDate) : null;
+        LocalDate to = StringUtils.hasText(toDate) ? LocalDate.parse(toDate) : null;
+        String keyword = StringUtils.hasText(search) ? search : null;
 
         List<PurchaseOrderInventoryReportDTO> mapped = mapInventoryReportRows(
                 fetchLatestItemsForReport(from, to, keyword));
 
         if (size > 0) {
-            long total       = mapped.size();
-            int  totalPages  = (int) Math.ceil((double) total / size);
-            int  fromIndex   = Math.min(page * size, (int) total);
-            int  toIndex     = Math.min(fromIndex + size, (int) total);
+            long total = mapped.size();
+            int totalPages = (int) Math.ceil((double) total / size);
+            int fromIndex = Math.min(page * size, (int) total);
+            int toIndex = Math.min(fromIndex + size, (int) total);
             List<PurchaseOrderInventoryReportDTO> pageContent = mapped.subList(fromIndex, toIndex);
 
             return new ContainWithPageInformation(pageContent,
@@ -339,7 +331,7 @@ public class PurchaseOrderService extends BaseService {
         log.info("Fetching PO inventory tally preview — from:{} to:{}", fromDate, toDate);
 
         LocalDate from = StringUtils.hasText(fromDate) ? LocalDate.parse(fromDate) : null;
-        LocalDate to   = StringUtils.hasText(toDate)   ? LocalDate.parse(toDate)   : null;
+        LocalDate to = StringUtils.hasText(toDate) ? LocalDate.parse(toDate) : null;
 
         return fetchLatestItemsForReport(from, to, null).stream()
                 .map(this::mapToTallyInventoryPurchaseRequest)

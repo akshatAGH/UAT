@@ -17,7 +17,9 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 @ConfigurationProperties(prefix = "millmitra.ai")
 public class AiProperties {
 
-    /** Fallbacks match application.properties when a key is absent. */
+    /**
+     * Fallbacks match application.properties when a key is absent.
+     */
     private String openaiApiKey;
     private String model = "gpt-4o-mini";
     private long maxCompletionTokens = 4096;

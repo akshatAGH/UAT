@@ -55,6 +55,8 @@ public class DispatchDelivery extends BaseEntity {
     private String biltyNo;
     private boolean invoice;
 
-    /** User-editable Tally voucher number sent in sales voucher preview. */
+    /**
+     * User-editable Tally voucher number sent in sales voucher preview.
+     */
     private String tallyVoucherNumber;
 }
