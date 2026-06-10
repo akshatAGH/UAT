@@ -440,9 +440,7 @@ public class InboundService extends BaseService {
                     SaudaTermEnums.PaymentTerm paymentTerm = sauda != null && sauda.getSaudaTerm() != null
                             ? sauda.getSaudaTerm().getPaymentTerm() : null;
                     voucher.setDiscount(paymentTerm != null ? paymentTerm.getCashDiscountPercent() : 0);
-                    voucher.setSoudaRetention(sauda != null && sauda.getSaudaTerm() != null && sauda.getSaudaTerm().getSaudaRetention() != null ?
-                            sauda.getSaudaTerm().getSaudaRetention().doubleValue() : 0
-                    );
+                    voucher.setSoudaRetention(calculateSoudaRetentionAmount(sauda, inbound.getFinalWeight()));
                     voucher.setUnloadingCharges(
                             inbound.getUnloadingCharge() != null ?
                                     inbound.getUnloadingCharge().doubleValue() : 0
@@ -856,9 +854,6 @@ public class InboundService extends BaseService {
                             ? sauda.getSaudaTerm().getPaymentTerm() : null;
                     int cashDiscountPercent = paymentTerm != null ? paymentTerm.getCashDiscountPercent() : 0;
                     voucher.setDiscount(cashDiscountPercent);
-                    voucher.setSoudaRetention(sauda != null && sauda.getSaudaTerm() != null && sauda.getSaudaTerm().getSaudaRetention() != null ?
-                            sauda.getSaudaTerm().getSaudaRetention().doubleValue() : 0
-                    );
                     voucher.setUnloadingCharges(
                             inbound.getUnloadingCharge() != null ?
                                     inbound.getUnloadingCharge().doubleValue() : 0
@@ -948,6 +943,7 @@ public class InboundService extends BaseService {
                             : BigDecimal.ZERO;
                     BigDecimal retentionAmountBD = Objects.requireNonNullElse(inbound.getFinalWeight(), BigDecimal.ZERO)
                             .multiply(retentionPctBD).setScale(0, RoundingMode.HALF_UP);
+                    voucher.setSoudaRetention(retentionAmountBD.doubleValue());
                     BigDecimal amountAfterRetentionBD = subtotalAfterDiscountBD.subtract(retentionAmountBD);
                     BigDecimal qualityClaimAmountBD = BigDecimal.ZERO;
                     if (inbound.getClaims() != null) {
@@ -2450,5 +2446,19 @@ public class InboundService extends BaseService {
             return paymentCompletionTime;
         }
         return Objects.requireNonNullElse(createdAt, LocalDateTime.now());
+    }
+
+    /**
+     * Retention charge amount = finalWeight × (saudaRetention% / 100).
+     * Matches payment advice ({@code ReceiptGenerated}) and Tally DALALI line item.
+     */
+    private double calculateSoudaRetentionAmount(SaudaBookDTO sauda, BigDecimal finalWeight) {
+        BigDecimal retentionPct = (sauda != null && sauda.getSaudaTerm() != null && sauda.getSaudaTerm().getSaudaRetention() != null)
+                ? sauda.getSaudaTerm().getSaudaRetention().divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP)
+                : BigDecimal.ZERO;
+        return Objects.requireNonNullElse(finalWeight, BigDecimal.ZERO)
+                .multiply(retentionPct)
+                .setScale(0, RoundingMode.HALF_UP)
+                .doubleValue();
     }
 }
