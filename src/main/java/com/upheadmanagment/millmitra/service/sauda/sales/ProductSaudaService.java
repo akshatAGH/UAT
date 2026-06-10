@@ -391,11 +391,12 @@ public class ProductSaudaService extends BaseService {
      * getAllRequest - Retrieves all Product Sauda Requests for the current day.
      * Logic: Fetches requests from Product Sauda Responses and maps them to DTOs.
      *
-     * @param dateTime The date and time to filter requests.
+     * @param dateTime       The date and time to filter requests.
+     * @param includeHidden  When {@code true}, hidden saudas are included alongside visible ones.
      * @return A list of ProductSaudaResponseDTOs.
      * @throws JsonProcessingException If an error occurs while processing JSON data.
      */
-    public List<ProductSaudaResponseDTO> getAllRequest(LocalDateTime dateTime) throws JsonProcessingException {
+    public List<ProductSaudaResponseDTO> getAllRequest(LocalDateTime dateTime, boolean includeHidden) throws JsonProcessingException {
         Map<Long, BigDecimal> openSaudaExistingIds = new HashMap<>();
         if (featureSource.isEnabled("feature.open_sauda.accessibility")) {
             openSalesSaudaRepo.findAllByCreatedAtBetweenAndDeletedFalse(dateTime.toLocalDate().atStartOfDay(), dateTime.toLocalDate().atTime(LocalTime.MAX))
@@ -407,10 +408,15 @@ public class ProductSaudaService extends BaseService {
         List<Long> productBhaavBookIds = productBhaavBookRepo.findAllByCreatedAtBetweenAndDeletedFalse(today.atStartOfDay(), today.atTime(23, 59, 59))
                 .stream().filter(book -> book.getMillIds().stream().anyMatch(userAuthProvider.getUserDetails().getMills()::contains))
                 .map(ProductBhaavBook::getId).toList();
-        List<ProductSaudaResponse> productSaudaResponses = productSaudaResponseRepo.findAllByProductBhaavBookIds(productBhaavBookIds);
+        List<ProductSaudaResponse> productSaudaResponses = includeHidden
+                ? productSaudaResponseRepo.findAllByProductBhaavBookIdsIncludingHidden(productBhaavBookIds)
+                : productSaudaResponseRepo.findAllByProductBhaavBookIds(productBhaavBookIds);
+        List<ProductSaudaResponse> directSaudas = includeHidden
+                ? productSaudaResponseRepo.findAllDirectSaudaIncludingHidden(today.atStartOfDay(), today.atTime(23, 59, 59), millsJson)
+                : productSaudaResponseRepo.findAllDirectSauda(today.atStartOfDay(), today.atTime(23, 59, 59), millsJson);
         return Stream.concat(
                 productSaudaResponses.stream(),
-                productSaudaResponseRepo.findAllDirectSauda(today.atStartOfDay(), today.atTime(23, 59, 59), millsJson).stream()
+                directSaudas.stream()
         ).distinct().map(this::mapFromProductSaudaResponseEntity).peek(
                 dto -> {
                     if (openSaudaExistingIds.containsKey(dto.getId())) {
@@ -778,11 +784,12 @@ public class ProductSaudaService extends BaseService {
      *
      * @param fromDate The start date of the report (optional when search is provided).
      * @param toDate   The end date of the report (optional when search is provided).
-     * @param search   Optional search keyword matched against party name, broker name, or sauda ID.
-     *                 When provided without dates, searches across all records regardless of date.
+     * @param search          Optional search keyword matched against party name, broker name, or sauda ID.
+     *                        When provided without dates, searches across all records regardless of date.
+     * @param includeHidden   When {@code true}, hidden saudas are included alongside visible ones.
      * @return A map containing the report and product list.
      */
-    public Map<String, Object> saudaStatusReport(LocalDateTime fromDate, LocalDateTime toDate, String search) {
+    public Map<String, Object> saudaStatusReport(LocalDateTime fromDate, LocalDateTime toDate, String search, boolean includeHidden) {
         // Normalise search: treat blank as null so SQL `:search IS NULL` branch fires
         final String searchParam = (search != null && !search.isBlank()) ? search.trim() : null;
 
@@ -805,7 +812,7 @@ public class ProductSaudaService extends BaseService {
 
         // Fetch entities first so we can build the open-sauda enrichment map in a single DB call
         List<PurchaseOrderInformation> entities = purchaseOrderInformationRepo
-                .findAllByCreatedAtBetweenAndDeletedFalseWithSearch(resolvedFrom, resolvedTo, searchParam);
+                .findAllByCreatedAtBetweenAndDeletedFalseWithSearch(resolvedFrom, resolvedTo, searchParam, includeHidden);
 
         // Build open-sauda map: purchaseOrderInformationId → OpenSalesSauda (one batch query)
         Map<Long, com.upheadmanagment.millmitra.entity.sauda.sales.OpenSalesSauda> openSaudaMap = new HashMap<>();
@@ -1699,12 +1706,19 @@ public class ProductSaudaService extends BaseService {
      */
     public ContainWithPageInformation getSalesPendingSauda(List<Long> millIds, LocalDateTime requestDate, String location,
                                                            int page, int size, String search) throws JsonProcessingException {
-        return getSalesPendingSauda(millIds, requestDate, null, null, location, page, size, search);
+        return getSalesPendingSauda(millIds, requestDate, null, null, location, page, size, search, false);
     }
 
     public ContainWithPageInformation getSalesPendingSauda(List<Long> millIds, LocalDateTime requestDate,
                                                            LocalDateTime fromDate, LocalDateTime toDate,
                                                            String location, int page, int size, String search) throws JsonProcessingException {
+        return getSalesPendingSauda(millIds, requestDate, fromDate, toDate, location, page, size, search, false);
+    }
+
+    public ContainWithPageInformation getSalesPendingSauda(List<Long> millIds, LocalDateTime requestDate,
+                                                           LocalDateTime fromDate, LocalDateTime toDate,
+                                                           String location, int page, int size, String search,
+                                                           boolean includeHidden) throws JsonProcessingException {
         // Normalise search: treat blank as null so SQL `:search IS NULL` branch fires
         final String searchParam = (search != null && !search.isBlank()) ? search.trim() : null;
 
@@ -1727,12 +1741,14 @@ public class ProductSaudaService extends BaseService {
                         ProductResponse.SCHEDULED.name(),
                         millIdsJson,
                         searchParam,
+                        includeHidden,
                         pageable
                 );
             } else {
                 responsePage = productSaudaResponseRepo.findPendingSaudaWithSearchNoDate(
                         ProductResponse.SCHEDULED.name(),
                         searchParam,
+                        includeHidden,
                         pageable
                 );
             }
@@ -1754,6 +1770,7 @@ public class ProductSaudaService extends BaseService {
                         effectiveToDate,
                         millIdsJson,
                         searchParam,
+                        includeHidden,
                         pageable
                 );
             } else {
@@ -1762,6 +1779,7 @@ public class ProductSaudaService extends BaseService {
                         effectiveFromDate,
                         effectiveToDate,
                         searchParam,
+                        includeHidden,
                         pageable
                 );
             }
@@ -1775,6 +1793,7 @@ public class ProductSaudaService extends BaseService {
                         cutoffDate,
                         millIdsJson,
                         searchParam,
+                        includeHidden,
                         pageable
                 );
             } else {
@@ -1782,6 +1801,7 @@ public class ProductSaudaService extends BaseService {
                         ProductResponse.SCHEDULED.name(),
                         cutoffDate,
                         searchParam,
+                        includeHidden,
                         pageable
                 );
             }
@@ -2469,6 +2489,37 @@ public class ProductSaudaService extends BaseService {
         }
 
         return productSaudaResponseDTO;
+    }
+
+    // ── Sales Sauda Visibility ────────────────────────────────────────────────
+
+    /**
+     * toggleSalesSaudaVisibility - Hides or unhides a sales sauda across the entire application.
+     * Cascades the hidden flag to linked purchase-order and dispatch records.
+     *
+     * @param productSaudaResponseId the database PK of the ProductSaudaResponse to toggle
+     * @param hidden                 {@code true} to hide, {@code false} to restore visibility
+     * @throws EntityNotFoundException if no sales sauda exists for the given id
+     */
+    @Transactional
+    public Map<String, Object> toggleSalesSaudaVisibility(Long productSaudaResponseId, boolean hidden) throws EntityNotFoundException {
+        productSaudaResponseRepo.findByIdIgnoreHidden(productSaudaResponseId)
+                .orElseThrow(() -> new EntityNotFoundException(
+                        massagesUtil.languageProcess("SaudaService.global.bhaavResponse.EntityNotFoundException.message", null)));
+        productSaudaResponseRepo.setHidden(productSaudaResponseId, hidden);
+        purchaseOrderInformationRepo.setHiddenByProductSaudaResponseId(productSaudaResponseId, hidden);
+        dispatchDeliveryRepo.setHiddenByProductSaudaResponseId(productSaudaResponseId, hidden);
+        return Map.of("id", productSaudaResponseId, "hidden", hidden);
+    }
+
+    /**
+     * getHiddenSalesSaudas - Lists all currently hidden sales saudas. ADMIN only.
+     */
+    public List<ProductSaudaResponseDTO> getHiddenSalesSaudas() {
+        return productSaudaResponseRepo.findAllHidden()
+                .stream()
+                .map(this::mapFromProductSaudaResponseEntity)
+                .toList();
     }
 
     private BigDecimal resolveChallanItemBagsFromQuintal(ChallanItem item) {

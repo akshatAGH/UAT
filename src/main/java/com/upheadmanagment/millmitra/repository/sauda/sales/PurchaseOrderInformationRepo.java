@@ -8,6 +8,7 @@ package com.upheadmanagment.millmitra.repository.sauda.sales;
 
 import com.upheadmanagment.millmitra.entity.sauda.sales.PurchaseOrderInformation;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -33,6 +34,7 @@ public interface PurchaseOrderInformationRepo extends JpaRepository<PurchaseOrde
                     SELECT * FROM purchase_order_information 
                     WHERE created_at BETWEEN :from AND :to 
                     AND deleted = 'false'
+                    AND (hidden = false OR hidden IS NULL)
                     AND JSON_OVERLAPS(associated_mill_ids, CAST(:associatedMillIds AS JSON))
                     """,
             nativeQuery = true
@@ -50,6 +52,7 @@ public interface PurchaseOrderInformationRepo extends JpaRepository<PurchaseOrde
                     LEFT JOIN customer c ON c.id = poi.customer_id
                     LEFT JOIN product_sauda_response psr ON psr.id = poi.product_sauda_response_id
                     WHERE poi.deleted = 'false'
+                    AND (:includeHidden = true OR poi.hidden = false OR poi.hidden IS NULL)
                     AND (:from IS NULL OR :to IS NULL OR poi.created_at BETWEEN :from AND :to)
                     AND (
                         :search IS NULL
@@ -63,7 +66,16 @@ public interface PurchaseOrderInformationRepo extends JpaRepository<PurchaseOrde
     List<PurchaseOrderInformation> findAllByCreatedAtBetweenAndDeletedFalseWithSearch(
             @Param("from") LocalDateTime from,
             @Param("to") LocalDateTime to,
-            @Param("search") String search
+            @Param("search") String search,
+            @Param("includeHidden") boolean includeHidden
     );
+
+    @Query(value = "SELECT * FROM purchase_order_information WHERE product_sauda_response_id = :productSaudaResponseId AND deleted = false", nativeQuery = true)
+    Optional<PurchaseOrderInformation> findByProductSaudaResponseIdIgnoreHidden(@Param("productSaudaResponseId") Long productSaudaResponseId);
+
+    @Modifying
+    @jakarta.transaction.Transactional
+    @Query(value = "UPDATE purchase_order_information SET hidden = :hidden WHERE product_sauda_response_id = :productSaudaResponseId", nativeQuery = true)
+    void setHiddenByProductSaudaResponseId(@Param("productSaudaResponseId") Long productSaudaResponseId, @Param("hidden") boolean hidden);
 
 }

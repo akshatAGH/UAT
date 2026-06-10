@@ -14,6 +14,7 @@ import com.upheadmanagment.millmitra.serializer.ListSerializerLong;
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.DynamicUpdate;
+import org.hibernate.annotations.SQLRestriction;
 import org.hibernate.envers.Audited;
 import org.springframework.data.annotation.LastModifiedBy;
 
@@ -30,6 +31,7 @@ import java.util.List;
 @Table
 @DynamicUpdate
 @Audited
+@SQLRestriction("hidden = false or hidden is null")
 public class ProductSaudaResponse extends BaseEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -86,4 +88,12 @@ public class ProductSaudaResponse extends BaseEntity {
     private Long purchaseOrderId;
     private Long saudaTermId;
     private String type;
+
+    /**
+     * When {@code true} this sales sauda is hidden from the entire application.
+     * Only ADMIN can toggle this flag via the dedicated visibility endpoint.
+     */
+    @Builder.Default
+    @Column(nullable = false)
+    private boolean hidden = false;
 }
