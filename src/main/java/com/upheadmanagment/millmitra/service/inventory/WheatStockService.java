@@ -110,7 +110,7 @@ public class WheatStockService extends BaseService {
             return;
 
         LocalDate date = receivedAt.toLocalDate();
-        LocalDateTime dayStart = date.atStartOfDay();
+        LocalDateTime dayStart = WheatStockEntity.businessDayAnchor(date);
         LocalDateTime dayEnd = date.atTime(23, 59, 59);
 
         try {
@@ -127,8 +127,8 @@ public class WheatStockService extends BaseService {
                         .received(deltaKg)
                         .consumed(BigDecimal.ZERO)
                         .adjustment(BigDecimal.ZERO)
-                        .createdAt(dayStart)
                         .build();
+                entity.assignBusinessDate(dayStart);
                 log.info(
                         "WheatStockService.addReceivedForDate: creating new entity for date {} with opening={}, received={}",
                         date, opening, deltaKg);
@@ -194,7 +194,7 @@ public class WheatStockService extends BaseService {
             return;
         }
         BigDecimal targetReceived = Objects.requireNonNullElse(receivedKg, BigDecimal.ZERO);
-        LocalDateTime dayStart = date.atStartOfDay();
+        LocalDateTime dayStart = WheatStockEntity.businessDayAnchor(date);
         LocalDateTime dayEnd = date.atTime(23, 59, 59);
 
         List<WheatStockEntity> dayEntries = wheatStockRepo.findAllByCreatedAtBetweenAndDeletedFalse(dayStart, dayEnd);
@@ -208,8 +208,8 @@ public class WheatStockService extends BaseService {
                     .received(targetReceived)
                     .consumed(BigDecimal.ZERO)
                     .adjustment(BigDecimal.ZERO)
-                    .createdAt(dayStart)
                     .build();
+            entity.assignBusinessDate(dayStart);
         } else {
             entity = dayEntries.get(0);
             entity.setReceived(targetReceived);
@@ -230,7 +230,7 @@ public class WheatStockService extends BaseService {
             return;
 
         LocalDate date = consumedAt.toLocalDate();
-        LocalDateTime dayStart = date.atStartOfDay();
+        LocalDateTime dayStart = WheatStockEntity.businessDayAnchor(date);
         LocalDateTime dayEnd = date.atTime(23, 59, 59);
 
         List<WheatStockEntity> dayEntries = wheatStockRepo.findAllByCreatedAtBetweenAndDeletedFalse(dayStart, dayEnd);
@@ -244,8 +244,8 @@ public class WheatStockService extends BaseService {
                     .received(BigDecimal.ZERO)
                     .consumed(deltaKg)
                     .adjustment(BigDecimal.ZERO)
-                    .createdAt(dayStart)
                     .build();
+            entity.assignBusinessDate(dayStart);
             log.info("WheatStockService.addConsumedForDate: creating new entity for date {} with consumed={}", date,
                     deltaKg);
         } else {
@@ -335,7 +335,7 @@ public class WheatStockService extends BaseService {
     @Transactional
     public WheatStockEntityDTO addWheatAdjustment(LocalDateTime date, BigDecimal adjustment, String remarks)
             throws JsonProcessingException {
-        LocalDateTime dayStart = date.toLocalDate().atStartOfDay();
+        LocalDateTime dayStart = WheatStockEntity.businessDayAnchor(date);
         LocalDateTime dayEnd = date.toLocalDate().atTime(23, 59, 59);
 
         List<WheatStockEntity> entities = wheatStockRepo.findAllByCreatedAtBetweenAndDeletedFalse(dayStart, dayEnd);
@@ -347,6 +347,7 @@ public class WheatStockService extends BaseService {
             BigDecimal prevClosing = computeClosingBeforeDate(dayStart);
             entity = WheatStockEntity.builder().opening(prevClosing).received(BigDecimal.ZERO).consumed(BigDecimal.ZERO)
                     .adjustment(adjustment).build();
+            entity.assignBusinessDate(dayStart);
             log.info(
                     "WheatStockAdjustment: creating new WheatStockEntity for {} with adjustment={}; opening(prev closing)={}",
                     date.toLocalDate(), adjustment, prevClosing);
@@ -1337,10 +1338,13 @@ public class WheatStockService extends BaseService {
     }
 
     private void forceBusinessDateIfNeeded(WheatStockEntity entity, LocalDateTime dayStart, LocalDateTime dayEnd) {
+        LocalDateTime anchor = WheatStockEntity.businessDayAnchor(dayStart);
         LocalDateTime createdAt = entity.getCreatedAt();
-        if (createdAt == null || createdAt.isBefore(dayStart) || createdAt.isAfter(dayEnd)) {
-            wheatStockRepo.forceUpdateCreatedAt(entity.getId(), dayStart);
-            entity.setCreatedAt(dayStart);
+        if (createdAt == null
+                || createdAt.toLocalDate().isBefore(anchor.toLocalDate())
+                || createdAt.toLocalDate().isAfter(dayEnd.toLocalDate())) {
+            wheatStockRepo.forceUpdateCreatedAt(entity.getId(), anchor);
+            entity.setCreatedAt(anchor);
         }
     }
 

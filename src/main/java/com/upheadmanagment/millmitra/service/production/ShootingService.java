@@ -201,10 +201,15 @@ public class ShootingService extends BaseService {
 
         Shooting shooting = getShooting(shootingDTO, millIdToConsumption, bagDetailsMap);
 
-        WheatStockEntity wheatStockEntity = wheatStockRepo.findByCreatedAtBetween(LocalDateTime.now().withHour(0).withMinute(0).withSecond(0), LocalDateTime.now())
-                .orElse(WheatStockEntity.builder()
-                        .opening(wheatStockService.getOpeningStock())
-                        .build());
+        LocalDateTime dayStart = WheatStockEntity.businessDayAnchor(LocalDateTime.now().toLocalDate());
+        WheatStockEntity wheatStockEntity = wheatStockRepo.findByCreatedAtBetween(dayStart, LocalDateTime.now())
+                .orElseGet(() -> {
+                    WheatStockEntity created = WheatStockEntity.builder()
+                            .opening(wheatStockService.getOpeningStock())
+                            .build();
+                    created.assignBusinessDate(dayStart);
+                    return created;
+                });
         if (wheatStockEntity.getConsumed() != null)
             wheatStockEntity.setConsumed(wheatStockEntity.getConsumed().add(totalBags));
         else

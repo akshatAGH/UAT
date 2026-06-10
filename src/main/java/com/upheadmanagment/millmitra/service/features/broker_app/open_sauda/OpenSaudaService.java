@@ -732,16 +732,10 @@ public class OpenSaudaService extends BrokerAppBaseService {
     }
 
     private void applyDispatchToStock(List<DispatchProductsRecord> records, java.time.LocalDateTime fallbackTime) {
+        java.time.LocalDateTime stockDateTime = java.util.Objects.requireNonNullElse(fallbackTime, java.time.LocalDateTime.now());
         for (DispatchProductsRecord record : records) {
-            if (record.getProductId() == null || record.getQuantityInQuintal() == null) {
-                continue;
-            }
             try {
-                stockManagementService.updateDispatch(
-                        record.getProductId(),
-                        record.getQuantityInQuintal(),
-                        java.util.Objects.requireNonNullElse(fallbackTime, java.time.LocalDateTime.now())
-                );
+                stockManagementService.updateDispatchFromRecord(record, stockDateTime);
             } catch (Exception ex) {
                 log.warn("Open sauda stock dispatch update skipped for productId={} due to: {}", record.getProductId(), ex.getMessage());
             }

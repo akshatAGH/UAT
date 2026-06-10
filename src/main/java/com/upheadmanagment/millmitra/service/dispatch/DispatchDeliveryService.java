@@ -524,16 +524,10 @@ public class DispatchDeliveryService extends BaseService {
     }
 
     private void applyDispatchToStock(List<DispatchProductsRecord> records, LocalDateTime fallbackTime) {
+        LocalDateTime stockDateTime = Objects.requireNonNullElse(fallbackTime, LocalDateTime.now());
         for (DispatchProductsRecord record : records) {
-            if (record.getProductId() == null || record.getQuantityInQuintal() == null) {
-                continue;
-            }
             try {
-                stockManagementService.updateDispatch(
-                        record.getProductId(),
-                        record.getQuantityInQuintal(),
-                        Objects.requireNonNullElse(fallbackTime, LocalDateTime.now())
-                );
+                stockManagementService.updateDispatchFromRecord(record, stockDateTime);
             } catch (Exception ex) {
                 log.warn("Stock dispatch update skipped for productId={} due to: {}", record.getProductId(), ex.getMessage());
             }
