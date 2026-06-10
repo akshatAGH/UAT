@@ -1081,7 +1081,10 @@ public class BaseService {
             response.setOfficerStatus(ProductResponse.PENDING);
         }
 
-        response.setPurchaseOrderInformation(purchaseOrderInformationRepo.findByProductSaudaResponseId(productSaudaResponse.getId()).map(this::mapFromDirectDispatchEntity).orElse(null));
+        Optional<PurchaseOrderInformation> purchaseOrderInformation = productSaudaResponse.isHidden()
+                ? purchaseOrderInformationRepo.findByProductSaudaResponseIdIgnoreHidden(productSaudaResponse.getId())
+                : purchaseOrderInformationRepo.findByProductSaudaResponseId(productSaudaResponse.getId());
+        response.setPurchaseOrderInformation(purchaseOrderInformation.map(this::mapFromDirectDispatchEntity).orElse(null));
         if (response.getPurchaseOrderInformation() != null) {
             if (response.getPurchaseOrderInformation().getSaudaExpiry() != null && response.getPurchaseOrderInformation().getSaudaExpiry().toLocalDate().isBefore(LocalDate.now())) {
                 response.setOfficerStatus(ProductResponse.EXPIRED);
@@ -1100,7 +1103,9 @@ public class BaseService {
     public PurchaseOrderInformationDTO mapFromDirectDispatchEntity(PurchaseOrderInformation purchaseOrderInformation) {
         List<ProductBagMappingDTO> products = new ArrayList<>();
         BigDecimal totalQuintals = BigDecimal.ZERO; // Initialize totalQuintals
-        ProductSaudaResponse productSaudaResponse = productSaudaResponseRepo.findById(purchaseOrderInformation.getProductSaudaResponseId()).orElse(ProductSaudaResponse.builder().build());
+        ProductSaudaResponse productSaudaResponse = purchaseOrderInformation.isHidden()
+                ? productSaudaResponseRepo.findByIdIgnoreHidden(purchaseOrderInformation.getProductSaudaResponseId()).orElse(ProductSaudaResponse.builder().build())
+                : productSaudaResponseRepo.findById(purchaseOrderInformation.getProductSaudaResponseId()).orElse(ProductSaudaResponse.builder().build());
         PurchaseOrderInformationDTO response = modelMapper.map(purchaseOrderInformation, PurchaseOrderInformationDTO.class);
         response.setGST(purchaseOrderInformation.getGST()); // Explicitly set GST
         // If the total amount isn't present then calculate total amount

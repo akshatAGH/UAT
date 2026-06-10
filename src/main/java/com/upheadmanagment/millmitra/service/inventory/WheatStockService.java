@@ -185,6 +185,45 @@ public class WheatStockService extends BaseService {
      * @param consumedAt the datetime marking when wheat consumption occurred
      * @param deltaKg    the amount of wheat consumed in kg (positive value)
      */
+    /**
+     * Replaces the {@code received} amount for a calendar day (used when rebuilding from inbound data).
+     */
+    @org.springframework.transaction.annotation.Transactional(propagation = org.springframework.transaction.annotation.Propagation.REQUIRES_NEW)
+    public void setReceivedForDate(LocalDate date, BigDecimal receivedKg) {
+        if (date == null) {
+            return;
+        }
+        BigDecimal targetReceived = Objects.requireNonNullElse(receivedKg, BigDecimal.ZERO);
+        LocalDateTime dayStart = date.atStartOfDay();
+        LocalDateTime dayEnd = date.atTime(23, 59, 59);
+
+        List<WheatStockEntity> dayEntries = wheatStockRepo.findAllByCreatedAtBetweenAndDeletedFalse(dayStart, dayEnd);
+        WheatStockEntity entity;
+        if (dayEntries.isEmpty()) {
+            if (targetReceived.compareTo(BigDecimal.ZERO) == 0) {
+                return;
+            }
+            entity = WheatStockEntity.builder()
+                    .opening(computeClosingBeforeDate(dayStart))
+                    .received(targetReceived)
+                    .consumed(BigDecimal.ZERO)
+                    .adjustment(BigDecimal.ZERO)
+                    .createdAt(dayStart)
+                    .build();
+        } else {
+            entity = dayEntries.get(0);
+            entity.setReceived(targetReceived);
+        }
+
+        WheatStockEntity savedEntity = wheatStockRepo.saveAndFlush(entity);
+        forceBusinessDateIfNeeded(savedEntity, dayStart, dayEnd);
+        try {
+            recascadeOpeningFromDate(date);
+        } catch (Exception recascadeException) {
+            log.error("WheatStockService.setReceivedForDate: recascade failed for date={}", date, recascadeException);
+        }
+    }
+
     @org.springframework.transaction.annotation.Transactional(propagation = org.springframework.transaction.annotation.Propagation.REQUIRES_NEW)
     public void addConsumedForDate(LocalDateTime consumedAt, BigDecimal deltaKg) {
         if (consumedAt == null || deltaKg == null || deltaKg.compareTo(BigDecimal.ZERO) == 0)

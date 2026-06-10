@@ -12,6 +12,7 @@ import com.upheadmanagment.millmitra.serializer.ListSerializerLocalDateTime;
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.DynamicUpdate;
+import org.hibernate.annotations.SQLRestriction;
 import org.hibernate.envers.Audited;
 
 import java.math.BigDecimal;
@@ -27,6 +28,7 @@ import java.util.List;
 @Table
 @DynamicUpdate
 @Audited
+@SQLRestriction("hidden = false or hidden is null")
 public class PurchaseOrderInformation extends BaseEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -63,4 +65,8 @@ public class PurchaseOrderInformation extends BaseEntity {
     private LocalDateTime saudaExpiry;
     private boolean networkSauda;
     private boolean swapSauda;
+
+    @Builder.Default
+    @Column(nullable = false)
+    private boolean hidden = false;
 }

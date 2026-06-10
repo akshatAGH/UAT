@@ -35,38 +35,60 @@ import java.time.LocalDate;
 @JsonInclude(JsonInclude.Include.ALWAYS)
 public class PurchaseOrderInventoryReportDTO {
 
-    /** Inventory master ID */
+    /**
+     * Inventory master ID
+     */
     private Long inventoryId;
 
-    /** Inventory item name */
+    /**
+     * Inventory item name
+     */
     private String inventoryName;
 
-    /** Stock Keeping Unit (SKU) */
+    /**
+     * Stock Keeping Unit (SKU)
+     */
     private String stockKeepingUnit;
 
-    /** Tally item name configured on the inventory master */
+    /**
+     * Tally item name configured on the inventory master
+     */
     private String tallyItemName;
 
-    /** Tally purchase account configured on the inventory master */
+    /**
+     * Tally purchase account configured on the inventory master
+     */
     private String tallyPurchaseAccountName;
 
-    /** Price per unit from the most recent Purchase Order for this inventory item */
+    /**
+     * Price per unit from the most recent Purchase Order for this inventory item
+     */
     private BigDecimal lastPricePerUnit;
 
-    /** Quantity from the most recent Purchase Order line for this inventory item */
+    /**
+     * Quantity from the most recent Purchase Order line for this inventory item
+     */
     private BigDecimal quantity;
 
-    /** Unit of measurement (e.g. KG, PCS) */
+    /**
+     * Unit of measurement (e.g. KG, PCS)
+     */
     private String quantityUnit;
 
-    /** Total price (quantity × pricePerUnit) from the most recent PO line */
+    /**
+     * Total price (quantity × pricePerUnit) from the most recent PO line
+     */
     private BigDecimal totalPrice;
 
-    /** Order date of the Purchase Order (date of purchase) */
+    /**
+     * Order date of the Purchase Order (date of purchase)
+     */
     @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd")
     private LocalDate orderDate;
 
-    /** Supplier of the Purchase Order */
+    /**
+     * Supplier of the Purchase Order
+     */
     private InventorySupplierDTO supplier;
 }
 

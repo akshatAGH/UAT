@@ -432,7 +432,7 @@ public class TallyService extends BaseService {
         BigDecimal bagWeight = pbm != null && pbm.getBagWeight() != null
                 ? pbm.getBagWeight()
                 : (productDTO != null && productDTO.getBagWeight() != null
-                ? BigDecimal.valueOf(productDTO.getBagWeight()) : null);
+                   ? BigDecimal.valueOf(productDTO.getBagWeight()) : null);
         BigDecimal noPerUnit = pbm != null && pbm.getNoPerUnit() != null
                 ? pbm.getNoPerUnit() : BigDecimal.ONE;
         BigDecimal productQuantity = toQuintalsFromBags(packets, bagWeight);

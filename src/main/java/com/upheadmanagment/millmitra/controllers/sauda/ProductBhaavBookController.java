@@ -7,6 +7,7 @@
 package com.upheadmanagment.millmitra.controllers.sauda;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
+import com.upheadmanagment.millmitra.annotation.HasRole;
 import com.upheadmanagment.millmitra.controllers.BaseController;
 import com.upheadmanagment.millmitra.dto.request_response.GlobalResponse;
 import com.upheadmanagment.millmitra.dto.request_response.contactmanagement.record.SuppliersId;
@@ -173,9 +174,10 @@ public class ProductBhaavBookController {
     @GetMapping("/sauda-status/report") // TODO : ADMIN USE
     public ResponseEntity<Object> getAllSaudaStatusReport(@RequestParam(name = "fromDate", required = false) LocalDateTime fromDate,
                                                           @RequestParam(name = "toDate", required = false) LocalDateTime toDate,
-                                                          @RequestParam(name = "search", required = false) String search) {
+                                                          @RequestParam(name = "search", required = false) String search,
+                                                          @RequestParam(name = "hidden", required = false, defaultValue = "false") boolean hidden) {
         GlobalResponse<Object> response = new GlobalResponse<>();
-        response.setData(productSaudaService.saudaStatusReport(fromDate, toDate, search));
+        response.setData(productSaudaService.saudaStatusReport(fromDate, toDate, search, hidden));
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
         return new ResponseEntity<>(response, HttpStatus.OK);
@@ -269,12 +271,50 @@ public class ProductBhaavBookController {
      * @since 21-07-25
      */
     @GetMapping("/product-request/get-all") // TODO: APP USE
-    public ResponseEntity<Object> collectAllRequest(@RequestParam(name = "requestDate") LocalDateTime requestDate) throws JsonProcessingException {
+    public ResponseEntity<Object> collectAllRequest(
+            @RequestParam(name = "requestDate") LocalDateTime requestDate,
+            @RequestParam(name = "hidden", required = false, defaultValue = "false") boolean hidden) throws JsonProcessingException {
         GlobalResponse<Object> response = new GlobalResponse<>();
-        response.setData(productSaudaService.getAllRequest(requestDate));
+        response.setData(productSaudaService.getAllRequest(requestDate, hidden));
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
         return new ResponseEntity<>(response, HttpStatus.OK);
+    }
+
+    /**
+     * Toggle the visibility of a sales sauda across the whole application.
+     * When hidden, the sauda will not appear in any listing or detail endpoint
+     * for any role — including admin — unless {@code hidden=true} is passed to get-all.
+     *
+     * @param id     the ProductSaudaResponse database id
+     * @param hidden {@code true} to hide, {@code false} to restore visibility
+     * @apiNote {@code PATCH /api/v1/mill-mitra/dispatch/product-request/{id}/visibility?hidden=true}
+     */
+    @PatchMapping("/product-request/{id}/visibility")
+    @HasRole({"ADMIN"})
+    public ResponseEntity<Object> toggleSalesSaudaVisibility(
+            @PathVariable Long id,
+            @RequestParam boolean hidden) throws EntityNotFoundException {
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        response.setStatus(HttpStatus.OK.value());
+        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+        response.setData(productSaudaService.toggleSalesSaudaVisibility(id, hidden));
+        return ResponseEntity.ok(response);
+    }
+
+    /**
+     * Returns all sales saudas that are currently hidden.
+     *
+     * @apiNote {@code GET /api/v1/mill-mitra/dispatch/product-request/hidden-list}
+     */
+    @GetMapping("/product-request/hidden-list")
+    @HasRole({"ADMIN"})
+    public ResponseEntity<Object> getHiddenSalesSaudas() {
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        response.setStatus(HttpStatus.OK.value());
+        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+        response.setData(productSaudaService.getHiddenSalesSaudas());
+        return ResponseEntity.ok(response);
     }
 
     /**
@@ -406,7 +446,8 @@ public class ProductBhaavBookController {
                                                       @RequestParam(name = "location", required = false) String location,
                                                       @RequestParam(name = "page", defaultValue = "0") int page,
                                                       @RequestParam(name = "size", defaultValue = "20") int size,
-                                                      @RequestParam(name = "search", required = false) String search) throws JsonProcessingException {
+                                                      @RequestParam(name = "search", required = false) String search,
+                                                      @RequestParam(name = "hidden", required = false, defaultValue = "false") boolean hidden) throws JsonProcessingException {
           GlobalResponse<Object> response = new GlobalResponse<>();
           LocalDateTime requestDateTime;
           if (Objects.nonNull(fromDate) && Objects.nonNull(toDate)) {
@@ -424,7 +465,8 @@ public class ProductBhaavBookController {
                   location,
                   page,
                   size,
-                  search
+                  search,
+                  hidden
           ));
           response.setStatus(HttpStatus.OK.value());
           response.setMessage(massagesUtil.languageProcess("global.success.message", null));

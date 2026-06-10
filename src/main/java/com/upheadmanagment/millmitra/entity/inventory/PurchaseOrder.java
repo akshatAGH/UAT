@@ -42,17 +42,25 @@ public class PurchaseOrder extends BaseEntity {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    /** Unique invoice / Bill number */
+    /**
+     * Unique invoice / Bill number
+     */
     @Column(nullable = false, unique = true)
     private String invoiceNumber;
 
-    /** Purchase Order number (e.g. PO-2526-001) */
+    /**
+     * Purchase Order number (e.g. PO-2526-001)
+     */
     private String poNumber;
 
-    /** Purchase Order date */
+    /**
+     * Purchase Order date
+     */
     private LocalDate poDate;
 
-    /** Back-reference to the requisition group this PO was raised from */
+    /**
+     * Back-reference to the requisition group this PO was raised from
+     */
     private String requisitionId;
 
     @ManyToOne(fetch = FetchType.LAZY)
@@ -69,43 +77,63 @@ public class PurchaseOrder extends BaseEntity {
 
     // ── Billing Information ──────────────────────────────────────────────────
 
-    /** Sum of all line-item totals (before GST) */
+    /**
+     * Sum of all line-item totals (before GST)
+     */
     @Column(precision = 15, scale = 2)
     private BigDecimal totalAmount;
 
-    /** SGST percentage applied (e.g. 9 for 9%) */
+    /**
+     * SGST percentage applied (e.g. 9 for 9%)
+     */
     @Column(precision = 5, scale = 2)
     private BigDecimal sgstPercentage;
 
-    /** CGST percentage applied (e.g. 9 for 9%) */
+    /**
+     * CGST percentage applied (e.g. 9 for 9%)
+     */
     @Column(precision = 5, scale = 2)
     private BigDecimal cgstPercentage;
 
-    /** Computed SGST amount = totalAmount * sgstPercentage / 100 */
+    /**
+     * Computed SGST amount = totalAmount * sgstPercentage / 100
+     */
     @Column(precision = 15, scale = 2)
     private BigDecimal sgstAmount;
 
-    /** Computed CGST amount = totalAmount * cgstPercentage / 100 */
+    /**
+     * Computed CGST amount = totalAmount * cgstPercentage / 100
+     */
     @Column(precision = 15, scale = 2)
     private BigDecimal cgstAmount;
 
-    /** IGST percentage applied (e.g. 18 for 18%) — used for inter-state purchases instead of SGST+CGST */
+    /**
+     * IGST percentage applied (e.g. 18 for 18%) — used for inter-state purchases instead of SGST+CGST
+     */
     @Column(precision = 5, scale = 2)
     private BigDecimal igstPercentage;
 
-    /** Computed IGST amount = totalAmount * igstPercentage / 100 */
+    /**
+     * Computed IGST amount = totalAmount * igstPercentage / 100
+     */
     @Column(precision = 15, scale = 2)
     private BigDecimal igstAmount;
 
-    /** totalAmount + sgstAmount + cgstAmount + igstAmount */
+    /**
+     * totalAmount + sgstAmount + cgstAmount + igstAmount
+     */
     @Column(precision = 15, scale = 2)
     private BigDecimal totalWithGst;
 
-    /** Optional free-text notes / terms */
+    /**
+     * Optional free-text notes / terms
+     */
     @Column(columnDefinition = "TEXT")
     private String notes;
 
-    /** User-editable Tally voucher number sent in inventory purchase voucher preview. */
+    /**
+     * User-editable Tally voucher number sent in inventory purchase voucher preview.
+     */
     private String tallyVoucherNumber;
 
     // ── Line Items ───────────────────────────────────────────────────────────

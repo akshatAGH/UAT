@@ -107,7 +107,9 @@ public class InboundDetails extends BaseEntity {
      */
     private String invoiceNumber;
 
-    /** User-editable Tally voucher number sent in purchase voucher preview. */
+    /**
+     * User-editable Tally voucher number sent in purchase voucher preview.
+     */
     private String tallyVoucherNumber;
 
     @Builder.Default

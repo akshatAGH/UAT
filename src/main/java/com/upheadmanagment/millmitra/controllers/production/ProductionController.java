@@ -18,6 +18,7 @@ import com.upheadmanagment.millmitra.enums.production.Shift;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.service.inventory.WheatStockService;
+import com.upheadmanagment.millmitra.service.inward.InboundService;
 import com.upheadmanagment.millmitra.service.production.AdjustmentService;
 import com.upheadmanagment.millmitra.service.production.ProductionService;
 import com.upheadmanagment.millmitra.service.production.SmallPackingService;
@@ -34,6 +35,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping(BaseController.BASE_URL + "/production")
@@ -48,6 +50,8 @@ public class ProductionController {
     private MassagesUtil massagesUtil;
     @Autowired
     private WheatStockService wheatStockService;
+    @Autowired
+    private InboundService inboundService;
 
     /**
      * Retrieves production shift information based on the provided parameters.
@@ -524,6 +528,25 @@ public class ProductionController {
      * @return updated {@link com.upheadmanagment.millmitra.dto.request_response.inventory.WheatStockEntityDTO}
      * @apiNote {@code PUT /api/v1/mill-mitra/production/wheat-stock/adjustment}
      */
+    /**
+     * Admin: Rebuild wheat-stock received amounts from inbound final gross weights for a date range.
+     * Aligns wheat stock summary with inward summary (Shyam Agro / use_final_weight mills).
+     */
+    @PostMapping("/wheat-stock/rebuild-received")
+    @HasRole({"ADMIN"})
+    @TrackFeature("WHEAT_STOCK_RECEIVED_REBUILD")
+    public ResponseEntity<Object> rebuildWheatStockReceived(
+            @RequestParam(name = "fromDate") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fromDate,
+            @RequestParam(name = "toDate", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate toDate
+    ) {
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        inboundService.rebuildWheatStockReceivedFromInbounds(fromDate, toDate != null ? toDate : fromDate);
+        response.setStatus(HttpStatus.OK.value());
+        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+        response.setData(Map.of("fromDate", fromDate, "toDate", toDate != null ? toDate : fromDate));
+        return new ResponseEntity<>(response, HttpStatus.OK);
+    }
+
     @PutMapping("/wheat-stock/adjustment")
     @HasRole({"ADMIN"})
     @TrackFeature("WHEAT_STOCK_ADJUSTMENT_UPDATE")

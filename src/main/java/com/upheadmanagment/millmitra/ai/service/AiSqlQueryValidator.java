@@ -77,7 +77,9 @@ final class AiSqlQueryValidator {
         return sql.replaceAll(";+\\s*$", "").trim();
     }
 
-    /** True when a semicolon separates two statements (not a trailing terminator). */
+    /**
+     * True when a semicolon separates two statements (not a trailing terminator).
+     */
     private static boolean containsStatementSeparator(String sqlWithoutLiterals) {
         return sqlWithoutLiterals.contains(";");
     }
