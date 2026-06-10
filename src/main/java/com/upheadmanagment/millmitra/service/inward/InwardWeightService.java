@@ -198,11 +198,15 @@ public class InwardWeightService extends BaseService {
         // - When feature flag is ON : stock "received" is driven by InboundDetails.finalWeight update and bucketed
         //   by paymentCompletionTime date (see InboundService.updateInboundDetails). Do NOT update here to avoid double counting.
         if (!featureSource.isEnabled(FEATURE_RECEIVED_DATE_USE_PAYMENT_COMPLETE)) {
-            WheatStockEntity wheatStockEntity = wheatStockRepo.findByCreatedAtBetween(
-                            LocalDateTime.now().toLocalDate().atStartOfDay(), LocalDateTime.now())
-                    .orElse(WheatStockEntity.builder()
-                            .opening(wheatStockService.getOpeningStock())
-                            .build());
+            LocalDateTime dayStart = WheatStockEntity.businessDayAnchor(LocalDateTime.now().toLocalDate());
+            WheatStockEntity wheatStockEntity = wheatStockRepo.findByCreatedAtBetween(dayStart, LocalDateTime.now())
+                    .orElseGet(() -> {
+                        WheatStockEntity created = WheatStockEntity.builder()
+                                .opening(wheatStockService.getOpeningStock())
+                                .build();
+                        created.assignBusinessDate(dayStart);
+                        return created;
+                    });
             if (wheatStockEntity.getReceived() != null)
                 wheatStockEntity.setReceived(wheatStockEntity.getReceived().add(inwardWeightDTO.getNetWeight()));
             else
