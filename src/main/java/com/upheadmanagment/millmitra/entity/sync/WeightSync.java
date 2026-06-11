@@ -54,6 +54,9 @@ public class WeightSync extends BaseEntity {
     @Column(name = "inward_id")
     private Long inwardId;
 
+    @Column(name = "dispatch_weight_id")
+    private Long dispatchWeightId;
+
     @Column(name = "created_at", updatable = false)
     @CreationTimestamp
     private LocalDateTime createdAt;

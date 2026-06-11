@@ -360,7 +360,7 @@ public class OpenSaudaService extends BrokerAppBaseService {
             Map<Long, ProductBagMapping> productsMap = productBagMappingRepo.findAllByIdIn(productIds).stream()
                     .collect(Collectors.toMap(ProductBagMapping::getId, productBagMapping -> productBagMapping));
 
-            dispatchDeliveryRepo.save(dispatchDelivery);
+            dispatchDeliveryService.initDispatchWeight(dispatchDelivery);
 
             for (DeliveryLogDTO deliveryLogDTO : dispatchDeliveryDTO.getDeliveryLog()) {
                 DeliveryLog deliveryLog = DeliveryLog.builder()
@@ -427,7 +427,7 @@ public class OpenSaudaService extends BrokerAppBaseService {
             Map<Long, ProductBagMapping> productsMap = productBagMappingRepo.findAllById(productIds).stream()
                     .collect(Collectors.toMap(ProductBagMapping::getId, productBagMapping -> productBagMapping));
 
-            dispatchDeliveryRepo.save(dispatchDelivery);
+            dispatchDeliveryService.initDispatchWeight(dispatchDelivery);
 
             for (DeliveryLogDTO deliveryLogDTO : dispatchDeliveryDTO.getDeliveryLog()) {
                 DeliveryLog deliveryLog = DeliveryLog.builder()

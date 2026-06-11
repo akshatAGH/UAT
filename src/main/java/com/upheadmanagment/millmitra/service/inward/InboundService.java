@@ -331,6 +331,9 @@ public class InboundService extends BaseService {
      * <p>
      * Logic:
      * - Fetches inbound details based on Sauda statuses, date range, and user role.
+     * - Date range uses unload completion ({@code unloading_report.updated_at} when bags are recorded),
+     *   otherwise {@link InboundDetails#getPaymentCompletionTime()} — so a truck that entered on an
+     *   earlier day but was unloaded/paid later appears on the correct business day.
      * - Groups the details by Sauda ID and maps them to InboundResponseDTO.
      *
      * @param fromDate the start date of the range
@@ -354,8 +357,8 @@ public class InboundService extends BaseService {
         }
         Map<Long, List<InboundingDTO>> groupedBySaudaId;
         List<InboundDetails> summaryEntities = isAdmin
-                ? inboundDetailsRepo.findAllBySaudaStatusesAndPaymentCompletionTimeBetween(saudaStatuses, startDate, endDate)
-                : inboundDetailsRepo.findAllBySaudaStatusesAndPaymentCompletionTimeBetweenAndMillIdsWithin(saudaStatuses, startDate, endDate, millsJson);
+                ? inboundDetailsRepo.findAllBySaudaStatusesAndInwardSummaryDateBetween(saudaStatuses, startDate, endDate)
+                : inboundDetailsRepo.findAllBySaudaStatusesAndInwardSummaryDateBetweenAndMillIdsWithin(saudaStatuses, startDate, endDate, millsJson);
         groupedBySaudaId = summaryEntities.stream()
                 .map(this::mapInwardSummaryInbound)
                 .filter(Objects::nonNull)

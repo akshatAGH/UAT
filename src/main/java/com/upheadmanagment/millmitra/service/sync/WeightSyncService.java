@@ -7,9 +7,13 @@
 package com.upheadmanagment.millmitra.service.sync;
 
 import com.upheadmanagment.millmitra.dto.request_response.sync.WeightSyncRequest;
+import com.upheadmanagment.millmitra.entity.dispatch.DeliveryLog;
+import com.upheadmanagment.millmitra.entity.dispatch.DispatchWeight;
 import com.upheadmanagment.millmitra.entity.inward.InboundDetails;
 import com.upheadmanagment.millmitra.entity.inward.Shipment;
 import com.upheadmanagment.millmitra.entity.sync.WeightSync;
+import com.upheadmanagment.millmitra.repository.dispatch.DeliveryLogRepo;
+import com.upheadmanagment.millmitra.repository.dispatch.DispatchWeightRepo;
 import com.upheadmanagment.millmitra.repository.inward.InboundDetailsRepo;
 import com.upheadmanagment.millmitra.repository.inward.ShipmentRepo;
 import com.upheadmanagment.millmitra.repository.sync.WeightSyncRepo;
@@ -53,6 +57,8 @@ public class WeightSyncService {
     private final WeightSyncRepo weightSyncRepo;
     private final ShipmentRepo shipmentRepo;
     private final InboundDetailsRepo inboundDetailsRepo;
+    private final DeliveryLogRepo deliveryLogRepo;
+    private final DispatchWeightRepo dispatchWeightRepo;
 
     /**
      * Persists a weight sync payload.
@@ -120,12 +126,7 @@ public class WeightSyncService {
             log.info("Gross merge: updating existing WeightSync id={} (truck={}) with grossWeight={}",
                     record.getId(), record.getTruckNumber(), request.getGrossWeight());
             record.setGrossWeight(request.getGrossWeight());
-            if (record.getShipmentId() == null) {
-                record.setShipmentId(linkageIds.shipmentId());
-            }
-            if (record.getInwardId() == null) {
-                record.setInwardId(linkageIds.inwardId());
-            }
+            applyLinkage(record, linkageIds);
             WeightSync saved = weightSyncRepo.save(record);
             log.info("WeightSync id={} updated with gross weight", saved.getId());
             return saved;
@@ -157,12 +158,7 @@ public class WeightSyncService {
             log.info("Tare merge: updating existing WeightSync id={} (truck={}) with tareWeight={}",
                     record.getId(), record.getTruckNumber(), request.getTareWeight());
             record.setTareWeight(request.getTareWeight());
-            if (record.getShipmentId() == null) {
-                record.setShipmentId(linkageIds.shipmentId());
-            }
-            if (record.getInwardId() == null) {
-                record.setInwardId(linkageIds.inwardId());
-            }
+            applyLinkage(record, linkageIds);
             WeightSync saved = weightSyncRepo.save(record);
             log.info("WeightSync id={} updated with tare weight", saved.getId());
             return saved;
@@ -183,11 +179,24 @@ public class WeightSyncService {
                 .timestamp(request.getTimestamp())
                 .shipmentId(linkageIds.shipmentId())
                 .inwardId(linkageIds.inwardId())
+                .dispatchWeightId(linkageIds.dispatchWeightId())
                 .build();
 
         WeightSync saved = weightSyncRepo.save(entity);
         log.info("WeightSync inserted with id: {}", saved.getId());
         return saved;
+    }
+
+    private void applyLinkage(WeightSync record, LinkageIds linkageIds) {
+        if (record.getShipmentId() == null) {
+            record.setShipmentId(linkageIds.shipmentId());
+        }
+        if (record.getInwardId() == null) {
+            record.setInwardId(linkageIds.inwardId());
+        }
+        if (record.getDispatchWeightId() == null) {
+            record.setDispatchWeightId(linkageIds.dispatchWeightId());
+        }
     }
 
     private LinkageIds resolveLinkageIds(String truckNumber, LocalDateTime referenceTs) {
@@ -200,21 +209,31 @@ public class WeightSyncService {
                 .findTopByTruckNumberIgnoreCaseAndDeletedFalseAndCreatedAtBetweenOrderByCreatedAtDesc(
                         truckNumber.trim(), windowStart, referenceTs.plusSeconds(1));
 
-        if (shipment.isEmpty()) {
+        if (shipment.isPresent()) {
+            Long shipmentId = shipment.get().getId();
+            Optional<InboundDetails> inbound = inboundDetailsRepo.findTopByShipmentIdAndDeletedFalseOrderByCreatedAtDesc(shipmentId);
+            Long inwardId = inbound.map(InboundDetails::getId).orElse(null);
+            return new LinkageIds(shipmentId, inwardId, null);
+        }
+
+        Optional<DeliveryLog> deliveryLog = deliveryLogRepo
+                .findTopByTruckNameIgnoreCaseAndDeletedFalseAndCreatedAtBetweenOrderByCreatedAtDesc(
+                        truckNumber.trim(), windowStart, referenceTs.plusSeconds(1));
+
+        if (deliveryLog.isEmpty()) {
             return LinkageIds.empty();
         }
 
-        Long shipmentId = shipment.get().getId();
-        Optional<InboundDetails> inbound = inboundDetailsRepo.findTopByShipmentIdAndDeletedFalseOrderByCreatedAtDesc(shipmentId);
-
-        Long inwardId = inbound.map(InboundDetails::getId).orElse(null);
-        return new LinkageIds(shipmentId, inwardId);
+        Long dispatchDeliveryId = deliveryLog.get().getDispatchDeliveryId();
+        Long dispatchWeightId = dispatchWeightRepo.findByDispatchDeliveryIdAndDeletedFalse(dispatchDeliveryId)
+                .map(DispatchWeight::getId)
+                .orElse(null);
+        return new LinkageIds(null, null, dispatchWeightId);
     }
 
-    private record LinkageIds(Long shipmentId, Long inwardId) {
+    private record LinkageIds(Long shipmentId, Long inwardId, Long dispatchWeightId) {
         private static LinkageIds empty() {
-            return new LinkageIds(null, null);
+            return new LinkageIds(null, null, null);
         }
     }
 }
-
