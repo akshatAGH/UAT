@@ -96,6 +96,19 @@ public interface WeightSyncRepo extends JpaRepository<WeightSync, Long> {
             """)
     Optional<WeightSync> findByInwardIdAndDeletedFalse(@Param("inwardId") Long inwardId);
 
+    @Query("""
+            SELECT w FROM WeightSync w
+            WHERE w.dispatchWeightId = :dispatchWeightId
+              AND w.deleted = false
+            ORDER BY
+              CASE WHEN (w.grossWeight IS NOT NULL AND w.grossWeight <> 0
+                         AND w.tareWeight IS NOT NULL  AND w.tareWeight <> 0)
+                   THEN 0 ELSE 1 END ASC,
+              w.createdAt DESC
+            LIMIT 1
+            """)
+    Optional<WeightSync> findByDispatchWeightIdAndDeletedFalse(@Param("dispatchWeightId") Long dispatchWeightId);
+
     Optional<WeightSync> findTopByTruckNumberIgnoreCaseAndTimestampGreaterThanEqualAndTareWeightGreaterThanAndDeletedFalseOrderByTimestampDesc(
             String truckNumber,
             LocalDateTime from,

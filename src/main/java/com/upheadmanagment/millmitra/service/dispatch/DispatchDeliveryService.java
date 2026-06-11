@@ -93,6 +93,8 @@ public class DispatchDeliveryService extends BaseService {
     private SalesSaudaHelper salesSaudaHelper;
     @Autowired
     private StockManagementService stockManagementService;
+    @Autowired
+    private DispatchWeightService dispatchWeightService;
 
     /**
      * Creates a new DispatchDelivery based on the provided DispatchDeliveryDTO.
@@ -149,7 +151,7 @@ public class DispatchDeliveryService extends BaseService {
             Map<Long, ProductBagMapping> productsMap = productBagMappingRepo.findAllById(productIds).stream()
                     .collect(Collectors.toMap(ProductBagMapping::getId, productBagMapping -> productBagMapping));
 
-            dispatchDeliveryRepo.save(dispatchDelivery);
+            initDispatchWeight(dispatchDelivery);
 
             for (DeliveryLogDTO deliveryLogDTO : dispatchDeliveryDTO.getDeliveryLog()) {
                 DeliveryLog deliveryLog = DeliveryLog.builder()
@@ -216,7 +218,7 @@ public class DispatchDeliveryService extends BaseService {
             Map<Long, ProductBagMapping> productsMap = productBagMappingRepo.findAllById(productIds).stream()
                     .collect(Collectors.toMap(ProductBagMapping::getId, productBagMapping -> productBagMapping));
 
-            dispatchDeliveryRepo.save(dispatchDelivery);
+            initDispatchWeight(dispatchDelivery);
 
             for (DeliveryLogDTO deliveryLogDTO : dispatchDeliveryDTO.getDeliveryLog()) {
                 DeliveryLog deliveryLog = DeliveryLog.builder()
@@ -690,6 +692,13 @@ public class DispatchDeliveryService extends BaseService {
                 .stream()
                 .map(this::mapFromDispatchDeliveryEntity)
                 .toList();
+    }
+
+    public void initDispatchWeight(DispatchDelivery dispatchDelivery) {
+        if (dispatchDelivery.getId() == null) {
+            dispatchDeliveryRepo.save(dispatchDelivery);
+        }
+        dispatchWeightService.createEmptyDispatchWeight(dispatchDelivery.getId());
     }
 
     /**

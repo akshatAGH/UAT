@@ -14,6 +14,7 @@ import com.upheadmanagment.millmitra.dto.request_response.contactmanagement.*;
 import com.upheadmanagment.millmitra.dto.request_response.dispatch.DeliveryLogDTO;
 import com.upheadmanagment.millmitra.dto.request_response.dispatch.DispatchDeliveryDTO;
 import com.upheadmanagment.millmitra.dto.request_response.dispatch.DispatchProductsRecordDTO;
+import com.upheadmanagment.millmitra.dto.request_response.dispatch.DispatchWeightDTO;
 import com.upheadmanagment.millmitra.dto.request_response.inventory.*;
 import com.upheadmanagment.millmitra.dto.request_response.inward.InboundingDTO;
 import com.upheadmanagment.millmitra.dto.request_response.inward.InwardWeightDTO;
@@ -110,6 +111,7 @@ import com.upheadmanagment.millmitra.repository.contactmanagement.*;
 import com.upheadmanagment.millmitra.repository.dispatch.DeliveryLogRepo;
 import com.upheadmanagment.millmitra.repository.dispatch.DispatchProductsRecordRepo;
 import com.upheadmanagment.millmitra.repository.dispatch.DispatchDeliveryRepo;
+import com.upheadmanagment.millmitra.repository.dispatch.DispatchWeightRepo;
 import com.upheadmanagment.millmitra.repository.challan.DeliveryChallanRepo;
 import com.upheadmanagment.millmitra.repository.challan.ChallanItemRepo;
 import com.upheadmanagment.millmitra.dto.request_response.challan.DeliveryChallanDTO;
@@ -215,6 +217,9 @@ public class BaseService {
     @Autowired
     @Lazy
     protected DispatchDeliveryRepo dispatchDeliveryRepo;
+    @Autowired
+    @Lazy
+    protected DispatchWeightRepo dispatchWeightRepo;
     @Autowired
     @Lazy
     protected QualityCheckReportRepo qualityCheckReportRepo;
@@ -591,7 +596,31 @@ public class BaseService {
         dto.setBiltyNo(entity.getBiltyNo());
         dto.setInvoice(entity.isInvoice());
         dto.setDispatchStatus(Objects.requireNonNullElse(entity.getStatus(), DispatchStatus.PENDING));
+        dispatchWeightRepo.findByDispatchDeliveryIdAndDeletedFalse(entity.getId()).ifPresent(weight -> {
+            DispatchWeightDTO weightDTO = modelMapper.map(weight, DispatchWeightDTO.class);
+            enrichDispatchWeightFromSync(weightDTO);
+            dto.setDispatchWeight(weightDTO);
+        });
         return dto;
+    }
+
+    private void enrichDispatchWeightFromSync(DispatchWeightDTO weightDTO) {
+        if (weightDTO == null || weightDTO.getId() == null) {
+            return;
+        }
+        if (weightDTO.getGrossWeight() != null && weightDTO.getNetWeight() != null) {
+            return;
+        }
+        weightSyncRepo.findByDispatchWeightIdAndDeletedFalse(weightDTO.getId()).ifPresent(syncData -> {
+            weightDTO.setGrossWeight(syncData.getGrossWeight());
+            weightDTO.setTareWeight(syncData.getTareWeight());
+            BigDecimal netWeight = Objects.requireNonNullElse(syncData.getGrossWeight(), BigDecimal.ZERO).subtract(
+                    Objects.requireNonNullElse(syncData.getTareWeight(), BigDecimal.ZERO)
+            );
+            if (netWeight.compareTo(BigDecimal.ZERO) > 0) {
+                weightDTO.setNetWeight(netWeight);
+            }
+        });
     }
 
     /**
