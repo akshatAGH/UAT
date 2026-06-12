@@ -3,6 +3,7 @@ package com.upheadmanagment.millmitra.dto.features.broker_app.response.expense;
 import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
+import com.upheadmanagment.millmitra.dto.features.broker_app.response.route.RoutesResponse;
 import com.upheadmanagment.millmitra.dto.request_response.BaseDTO;
 import com.upheadmanagment.millmitra.dto.request_response.auth.UserDTO;
 import com.upheadmanagment.millmitra.enums.features.ExpenseStatus;
@@ -34,4 +35,5 @@ public class ExpenseResponse extends BaseDTO {
 
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     private UserDTO user;
+    private RoutesResponse route;
 }

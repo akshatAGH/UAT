@@ -7,6 +7,7 @@
 package com.upheadmanagment.millmitra.dto.features.broker_app.response.expense;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
+import com.upheadmanagment.millmitra.dto.features.broker_app.response.route.RoutesResponse;
 import lombok.*;
 
 import java.math.BigDecimal;
@@ -34,7 +35,8 @@ public class MarketVisitExpenseDTO {
     private String visitHours;
 
     /** Name(s) of the market(s) visited (e.g., "JHUNSI/HANUMANGANJ/SAIDABAD") */
-    private String marketVisited;
+//    private String marketVisited;
+    private RoutesResponse route;
 
     /** Mode of travel used (e.g., "TWO WHEELER") */
     private String modeOfTravel;

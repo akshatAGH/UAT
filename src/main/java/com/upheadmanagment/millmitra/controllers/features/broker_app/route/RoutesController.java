@@ -19,6 +19,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
+
 /**
  * RoutesController
  *
@@ -101,6 +103,15 @@ public class RoutesController implements BaseController {
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
         response.setData(routesService.deleteRoute(id));
+        return ResponseEntity.ok(response);
+    }
+
+    @GetMapping("/routes-from-today-visits")
+    public ResponseEntity<GlobalResponse<List<RoutesResponse>>> getRoutesFromTodayVisits(@RequestParam Long salesPersonId) throws AppException {
+        GlobalResponse<List<RoutesResponse>> response = new GlobalResponse<>();
+        response.setStatus(HttpStatus.OK.value());
+        response.setData(routesService.getRoutesFromTodayVisits(salesPersonId));
+        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
         return ResponseEntity.ok(response);
     }
 }

@@ -45,6 +45,5 @@ public class Visit extends BaseEntity {
     private Double latitude;
     private Double longitude;
     private List<String> imageUrls;
-    private Long routeId;
 
 }

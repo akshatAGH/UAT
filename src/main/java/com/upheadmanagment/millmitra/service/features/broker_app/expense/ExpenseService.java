@@ -55,6 +55,7 @@ public class ExpenseService extends BrokerAppBaseService {
         }
         
         // Apply fallback logic to determine routeId if not provided
+        // This uses visit coordinates to find the best matching route
         if (entity.getRouteId() == null) {
             entity.setRouteId(resolveRouteId(request, user.getId()));
         }
@@ -191,38 +192,44 @@ public class ExpenseService extends BrokerAppBaseService {
     // ==========================
 
     /**
-     * Resolves route ID using fallback logic:
-     * 1. If visitId is provided, get route from that visit
+     * Resolves route ID using fallback logic based on visit coordinates:
+     * 1. If visitId is provided, extract route from that visit via coordinates matching
      * 2. If visitId is null, find last closing visit of the expense date and match coordinates to route
+     * 3. Uses Haversine distance formula to match coordinates to route's geofence
      */
     private Long resolveRouteId(ExpenseRequest request, Long userId) {
         try {
-            // Priority 1: If visitId is provided, use it to get the route
+            // Priority 1: If visitId is provided, use it to get visit coordinates and find matching route
             if (request.getVisitId() != null) {
                 Visit visit = visitRepo.findByIdAndDeletedFalse(request.getVisitId()).orElse(null);
-                if (visit != null && visit.getRouteId() != null) {
-                    log.debug("Resolved routeId {} from visitId {}", visit.getRouteId(), request.getVisitId());
-                    return visit.getRouteId();
+                if (visit != null && visit.getLatitude() != null && visit.getLongitude() != null) {
+                    Long matchedRouteId = findRouteByCoordinates(visit.getLatitude(), visit.getLongitude());
+                    if (matchedRouteId != null) {
+                        log.debug("Resolved routeId {} from visitId {} coordinates ({}, {})",
+                                matchedRouteId, request.getVisitId(), visit.getLatitude(), visit.getLongitude());
+                        return matchedRouteId;
+                    }
                 }
             }
 
-            // Priority 2: Find last closing visit of that day by lat/long matching
+            // Priority 2: Find last closing visit of that day by collecting visit information and matching coordinates
             LocalDate expenseDate = request.getExpenseDate() != null ? request.getExpenseDate() : LocalDate.now();
             Visit lastVisitOfDay = findLastClosingVisitOfDay(userId, expenseDate);
 
             if (lastVisitOfDay != null && lastVisitOfDay.getLatitude() != null && lastVisitOfDay.getLongitude() != null) {
                 Long matchedRouteId = findRouteByCoordinates(lastVisitOfDay.getLatitude(), lastVisitOfDay.getLongitude());
                 if (matchedRouteId != null) {
-                    log.debug("Resolved routeId {} from last visit coordinates", matchedRouteId);
+                    log.debug("Resolved routeId {} from last visit of day coordinates ({}, {})",
+                            matchedRouteId, lastVisitOfDay.getLatitude(), lastVisitOfDay.getLongitude());
                     return matchedRouteId;
                 }
             }
 
         } catch (Exception e) {
-            log.warn("Error resolving route ID via fallback logic: {}", e.getMessage());
+            log.warn("Error resolving route ID via fallback logic: {}", e.getMessage(), e);
         }
 
-        return null; // Return null if no route could be resolved
+        return null;
     }
 
     /**

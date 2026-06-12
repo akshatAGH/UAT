@@ -44,7 +44,6 @@ public class VisitResponse extends BaseDTO {
     private String latitude;
     private String longitude;
     private List<String> imageUrls;
-    private Long routeId;
 
     // details about the visited party (retailer, distributor, broker, or trader). nullable
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)

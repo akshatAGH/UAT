@@ -38,7 +38,6 @@ public class VisitRequest {
     private Double latitude;
     private Double longitude;
     private List<String> imageUrls;
-    private Long routeId;
 
     @JsonSetter("long")
     @JsonAlias("longitude")

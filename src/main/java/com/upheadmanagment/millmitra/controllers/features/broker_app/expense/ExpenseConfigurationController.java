@@ -6,7 +6,6 @@
 
 package com.upheadmanagment.millmitra.controllers.features.broker_app.expense;
 
-import com.upheadmanagment.millmitra.annotation.HasRole;
 import com.upheadmanagment.millmitra.controllers.BaseController;
 import com.upheadmanagment.millmitra.dto.features.broker_app.request.expense.ExpenseConfigurationRequest;
 import com.upheadmanagment.millmitra.dto.features.broker_app.response.expense.ExpenseConfigurationResponse;
@@ -25,7 +24,6 @@ import java.util.List;
 /**
  * REST Controller for managing expense configurations.
  * Provides endpoints to create, update, and retrieve expense configurations (rate per KM and daily allowance).
- * Only ADMIN users can create, update, or delete configurations.
  *
  * @author Akshat Garg
  * @since 04-06-26
@@ -39,10 +37,8 @@ public class ExpenseConfigurationController implements BaseController {
 
     /**
      * Create a new expense configuration for a sales person.
-     * Only ADMIN users can perform this action.
      */
     @PostMapping
-    @HasRole({"ADMIN"})
     public ResponseEntity<GlobalResponse<ExpenseConfigurationResponse>> createExpenseConfiguration(@RequestBody ExpenseConfigurationRequest request) throws InvalidArgumentException {
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(GlobalResponse.<ExpenseConfigurationResponse>builder()
@@ -54,10 +50,8 @@ public class ExpenseConfigurationController implements BaseController {
 
     /**
      * Update an existing expense configuration.
-     * Only ADMIN users can perform this action.
      */
     @PutMapping
-    @HasRole({"ADMIN"})
     public ResponseEntity<GlobalResponse<ExpenseConfigurationResponse>> updateExpenseConfiguration(@RequestBody ExpenseConfigurationRequest request) throws EntityNotFoundException, InvalidArgumentException, AppException {
         return ResponseEntity.ok(GlobalResponse.<ExpenseConfigurationResponse>builder()
                 .status(HttpStatus.OK.value())
@@ -104,10 +98,8 @@ public class ExpenseConfigurationController implements BaseController {
 
     /**
      * Delete (soft delete) an expense configuration.
-     * Only ADMIN users can perform this action.
      */
     @DeleteMapping("/{id}")
-    @HasRole({"ADMIN"})
     public ResponseEntity<GlobalResponse<Void>> deleteExpenseConfiguration(@PathVariable Long id) throws EntityNotFoundException, InvalidArgumentException, AppException {
         expenseConfigurationService.deleteExpenseConfiguration(id);
         return ResponseEntity.ok(GlobalResponse.<Void>builder()
@@ -116,4 +108,3 @@ public class ExpenseConfigurationController implements BaseController {
                 .build());
     }
 }
-

@@ -10,10 +10,12 @@ import com.upheadmanagment.millmitra.dto.features.broker_app.helper.CustomRespon
 import com.upheadmanagment.millmitra.dto.features.broker_app.request.route.RoutesRequest;
 import com.upheadmanagment.millmitra.dto.features.broker_app.response.route.RoutesResponse;
 import com.upheadmanagment.millmitra.dto.helper.Pagination;
+import com.upheadmanagment.millmitra.entity.features.broker_app.re_assign.Visit;
 import com.upheadmanagment.millmitra.entity.features.broker_app.route.Routes;
 import com.upheadmanagment.millmitra.enums.auth.Roles;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.repository.features.broker_app.goal_planning.RoutesRepo;
+import com.upheadmanagment.millmitra.repository.features.broker_app.re_assign.VisitRepo;
 import com.upheadmanagment.millmitra.security.auth.UserAuthProvider;
 import com.upheadmanagment.millmitra.service.features.broker_app.BrokerAppBaseService;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
@@ -25,8 +27,9 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
-import java.util.List;
-import java.util.Objects;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.*;
 
 /**
  * RoutesService - Service class for managing Routes.
@@ -41,6 +44,7 @@ public class RoutesService extends BrokerAppBaseService {
     private final RoutesRepo routesRepo;
     private final MassagesUtil massagesUtil;
     private final UserAuthProvider userAuthProvider;
+    private final VisitRepo visitRepo;
 
     /**
      * getAllRoutes - Retrieves all routes with pagination and optional millId filter.
@@ -146,6 +150,92 @@ public class RoutesService extends BrokerAppBaseService {
         routes.setDeleted(true);
         routes = routesRepo.save(routes);
         return mapToDTO(routes);
+    }
+
+    /**
+     * Fetches all unique routes for a user based on their visits today.
+     * Collects visit information and matches coordinates to available routes.
+     */
+    public List<RoutesResponse> getRoutesFromTodayVisits(Long salesPersonId) throws AppException {
+        LocalDate today = LocalDate.now();
+        try {
+            // Collect all visit information for today
+            LocalDateTime startOfDay = today.atStartOfDay();
+            LocalDateTime endOfDay = today.plusDays(1).atStartOfDay();
+            List<Visit> todaysVisits = visitRepo.findByUserIdAndVisitStartBetweenAndDeletedFalse(
+                    salesPersonId, startOfDay, endOfDay
+            );
+
+            Set<Long> uniqueRouteIds = new HashSet<>();
+
+            // For each visit, find the matching route by coordinates
+            for (Visit visit : todaysVisits) {
+                if (visit.getLatitude() != null && visit.getLongitude() != null) {
+                    Long matchedRouteId = findRouteByCoordinates(visit.getLatitude(), visit.getLongitude());
+                    if (matchedRouteId != null) {
+                        uniqueRouteIds.add(matchedRouteId);
+                        log.debug("Matched visit {} to route {}", visit.getId(), matchedRouteId);
+                    }
+                }
+            }
+            // Fetch the route entities for all matched route IDs
+            List<Routes> routes = routesRepo.findByIdInAndDeletedFalse(new ArrayList<>(uniqueRouteIds));
+            return routes.stream()
+                    .map(this::mapToDTO)
+                    .toList();
+
+        } catch (Exception e) {
+            log.error("Error fetching routes from today's visits: {}", e.getMessage(), e);
+            throw new AppException("Error fetching routes from today's visits: " + e.getMessage());
+        }
+    }
+
+    // ==========================
+    // ===== Helper Methods =====
+    // ==========================
+
+    /**
+     * Finds a route by matching the given coordinates against all routes' geofence (center + radius)
+     * Uses Haversine distance formula
+     */
+    private Long findRouteByCoordinates(Double latitude, Double longitude) {
+        try {
+            List<Routes> allRoutes = routesRepo.findAllByDeletedFalse();
+            for (Routes route : allRoutes) {
+                if (route.getLatitude() != null && route.getLongitude() != null) {
+                    double distanceKm = calculateHaversineDistance(
+                            route.getLatitude().doubleValue(),
+                            route.getLongitude().doubleValue(),
+                            latitude,
+                            longitude
+                    );
+
+                    // Check if coordinates fall within route's radius (with 1 km tolerance)
+                    if (distanceKm <= (route.getRadiusInKm() + 1.0)) {
+                        log.debug("Matched coordinates ({}, {}) to route {} at distance {} km",
+                                latitude, longitude, route.getId(), distanceKm);
+                        return route.getId();
+                    }
+                }
+            }
+        } catch (Exception e) {
+            log.warn("Error finding route by coordinates: {}", e.getMessage());
+        }
+        return null;
+    }
+
+    /**
+     * Calculates distance between two geographic points using Haversine formula
+     */
+    private double calculateHaversineDistance(double lat1, double lon1, double lat2, double lon2) {
+        final double R = 6371.0; // Earth's radius in kilometers
+        double dLat = Math.toRadians(lat2 - lat1);
+        double dLon = Math.toRadians(lon2 - lon1);
+        double a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+                Math.cos(Math.toRadians(lat1)) * Math.cos(Math.toRadians(lat2)) *
+                        Math.sin(dLon / 2) * Math.sin(dLon / 2);
+        double c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+        return R * c; // Distance in kilometers
     }
 
 }

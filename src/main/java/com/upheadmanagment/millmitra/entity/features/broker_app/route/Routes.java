@@ -10,7 +10,6 @@ import com.upheadmanagment.millmitra.entity.BaseEntity;
 import jakarta.persistence.*;
 import lombok.*;
 
-import java.math.BigDecimal;
 
 /**
  * Routes entity representing a route in the system.
@@ -33,9 +32,7 @@ public class Routes extends BaseEntity {
     private Long millId;
     private String routeName;
     private String areaCovered;
-    @Column(precision = 10, scale = 8)
-    private BigDecimal latitude;
-    @Column(precision = 10, scale = 8)
-    private BigDecimal longitude;
+    private Double latitude;
+    private Double longitude;
     private double radiusInKm;
 }

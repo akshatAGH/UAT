@@ -9,7 +9,6 @@ package com.upheadmanagment.millmitra.service.features.broker_app.expense;
 import com.upheadmanagment.millmitra.dto.features.broker_app.request.expense.ExpenseConfigurationRequest;
 import com.upheadmanagment.millmitra.dto.features.broker_app.response.expense.ExpenseConfigurationResponse;
 import com.upheadmanagment.millmitra.entity.features.broker_app.expense.ExpenseConfiguration;
-import com.upheadmanagment.millmitra.enums.auth.Roles;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
@@ -25,7 +24,6 @@ import java.util.stream.Collectors;
 
 /**
  * Service for managing expense configurations (rate per KM and daily allowance).
- * Only ADMIN users can create, update, or delete expense configurations.
  *
  * @author Akshat Garg
  * @since 04-06-26
@@ -38,15 +36,8 @@ public class ExpenseConfigurationService extends BrokerAppBaseService {
 
     /**
      * Create a new expense configuration for a sales person.
-     * Only ADMIN users can perform this action.
      */
     public ExpenseConfigurationResponse createExpenseConfiguration(ExpenseConfigurationRequest request) throws InvalidArgumentException {
-        // Check if current user is ADMIN
-        boolean isAdmin = userAuthProvider.getUserDetails().getRoles().contains(Roles.ADMIN.name());
-        if (!isAdmin) {
-            throw new InvalidArgumentException(massagesUtil.languageProcess("global.access.denied.message", null));
-        }
-
         // Check if configuration already exists for this user
         if (expenseConfigurationRepo.existsActiveConfigForUser(request.getUserId())) {
             throw new InvalidArgumentException(massagesUtil.languageProcess("expense.config.already.exists.message", null));
@@ -59,15 +50,8 @@ public class ExpenseConfigurationService extends BrokerAppBaseService {
 
     /**
      * Update an existing expense configuration.
-     * Only ADMIN users can perform this action.
      */
     public ExpenseConfigurationResponse updateExpenseConfiguration(ExpenseConfigurationRequest request) throws EntityNotFoundException, InvalidArgumentException, AppException {
-        // Check if current user is ADMIN
-        boolean isAdmin = userAuthProvider.getUserDetails().getRoles().contains(Roles.ADMIN.name());
-        if (!isAdmin) {
-            throw new InvalidArgumentException(massagesUtil.languageProcess("global.access.denied.message", null));
-        }
-
         ExpenseConfiguration entity = expenseConfigurationRepo.findByIdAndDeletedFalse(request.getId())
                 .orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("global.entity.notFound.message", null)));
 
@@ -115,12 +99,6 @@ public class ExpenseConfigurationService extends BrokerAppBaseService {
      * Delete (soft delete) an expense configuration.
      */
     public void deleteExpenseConfiguration(Long id) throws EntityNotFoundException, InvalidArgumentException, AppException {
-        // Check if current user is ADMIN
-        boolean isAdmin = userAuthProvider.getUserDetails().getRoles().contains(Roles.ADMIN.name());
-        if (!isAdmin) {
-            throw new InvalidArgumentException(massagesUtil.languageProcess("global.access.denied.message", null));
-        }
-
         ExpenseConfiguration entity = expenseConfigurationRepo.findByIdAndDeletedFalse(id)
                 .orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("global.entity.notFound.message", null)));
 
@@ -130,4 +108,3 @@ public class ExpenseConfigurationService extends BrokerAppBaseService {
         expenseConfigurationRepo.save(entity);
     }
 }
-

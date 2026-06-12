@@ -23,7 +23,6 @@ import com.upheadmanagment.millmitra.enums.features.VisitPartyType;
 import com.upheadmanagment.millmitra.enums.features.VisitStatus;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
-import com.upheadmanagment.millmitra.repository.features.broker_app.goal_planning.RoutesRepo;
 import com.upheadmanagment.millmitra.repository.features.broker_app.order.OrderRepo;
 import com.upheadmanagment.millmitra.repository.features.broker_app.re_assign.VisitRepo;
 import com.upheadmanagment.millmitra.repository.features.broker_app.spec.OrderSpecification;
@@ -50,19 +49,12 @@ public class VisitService extends BrokerAppBaseService {
 
     private final VisitRepo visitRepo;
     private final OrderRepo orderRepo;
-    private final RoutesRepo routesRepo;
 
     public VisitResponse createVisit(VisitRequest request) throws AppException, InvalidArgumentException {
         User user = userAuthProvider.getUser();
 
         if (request.getVisitToType().equals(VisitPartyType.BROKER))
             request.setVisitToType(VisitPartyType.RETAILER);
-
-        // Validate route if provided
-        if (request.getRouteId() != null && routesRepo.findByIdAndDeletedFalse(request.getRouteId()).isEmpty()) {
-            throw new AppException(massagesUtil.languageProcess("global.entity.not.found.message", null));
-        }
-
         // Only fetch customer if visitToType is DISTRIBUTOR or TRADER
         Customer customer = null;
         if (request.getVisitToType() == VisitPartyType.DISTRIBUTOR ||
@@ -105,11 +97,6 @@ public class VisitService extends BrokerAppBaseService {
 
         if (request.getVisitToType().equals(VisitPartyType.BROKER))
             request.setVisitToType(VisitPartyType.RETAILER);
-
-        // Validate route if provided
-        if (request.getRouteId() != null && routesRepo.findByIdAndDeletedFalse(request.getRouteId()).isEmpty()) {
-            throw new AppException(massagesUtil.languageProcess("global.entity.not.found.message", null));
-        }
 
         // Only fetch customer if visitToType is DISTRIBUTOR or TRADER
         Customer customer = null;
@@ -175,11 +162,6 @@ public class VisitService extends BrokerAppBaseService {
 //            throw new InvalidArgumentException(massagesUtil.languageProcess("global.access.denied.message", null));
 //        }
 
-        // Validate route if provided
-        if (request.getRouteId() != null && routesRepo.findByIdAndDeletedFalse(request.getRouteId()).isEmpty()) {
-            throw new AppException(massagesUtil.languageProcess("global.entity.not.found.message", null));
-        }
-
         // Partial updates
         PartialUpdateUtil.updateIfNotNull(request.getVisitTo(), existing::setVisitTo);
         PartialUpdateUtil.updateIfNotNull(request.getVisitToType(), existing::setVisitToType);
@@ -188,7 +170,6 @@ public class VisitService extends BrokerAppBaseService {
         PartialUpdateUtil.updateIfNotNull(request.getVisitEnd(), existing::setVisitEnd);
         PartialUpdateUtil.updateIfNotNull(request.getReVisitDate(), existing::setReVisitDate);
         PartialUpdateUtil.updateIfNotNull(request.getVisitStatus(), existing::setVisitStatus);
-        PartialUpdateUtil.updateIfNotNull(request.getRouteId(), existing::setRouteId);
 
         Visit updated = visitRepo.save(existing);
         return mapToDTO(updated, null, null);

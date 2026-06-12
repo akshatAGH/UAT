@@ -108,6 +108,11 @@ public class BrokerAppBaseService extends BaseService {
         if (user != null) {
             response.setUser(super.mapFromUserEntity(user));
         }
+        // Map route from Routes entity based on routeId
+        if (expense.getRouteId() != null) {
+            routesRepo.findByIdAndDeletedFalse(expense.getRouteId())
+                    .ifPresent(route -> response.setRoute(mapToDTO(route)));
+        }
         return response;
     }
 
