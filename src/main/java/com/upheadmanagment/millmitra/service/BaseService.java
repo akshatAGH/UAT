@@ -49,6 +49,7 @@ import com.upheadmanagment.millmitra.dto.request_response.setting.production.Bag
 import com.upheadmanagment.millmitra.dto.request_response.setting.purchase.ShortageMarginDTO;
 import com.upheadmanagment.millmitra.dto.request_response.setting.purchase.StateDTO;
 import com.upheadmanagment.millmitra.dto.request_response.setting.sales.RegionDTO;
+import com.upheadmanagment.millmitra.dto.request_response.tally.BrokerCodeDTO;
 import com.upheadmanagment.millmitra.dto.request_response.tally.CollectionDTO;
 import com.upheadmanagment.millmitra.dto.request_response.tally.StockItemDTO;
 import com.upheadmanagment.millmitra.dto.request_response.tally.TemporaryLeaderDTO;
@@ -89,6 +90,7 @@ import com.upheadmanagment.millmitra.entity.settings.*;
 import com.upheadmanagment.millmitra.entity.settings.production.ProductionLine;
 import com.upheadmanagment.millmitra.entity.settings.purchase.*;
 import com.upheadmanagment.millmitra.entity.settings.sales.Region;
+import com.upheadmanagment.millmitra.entity.tally.BrokerCode;
 import com.upheadmanagment.millmitra.entity.tally.Collection;
 import com.upheadmanagment.millmitra.entity.tally.StockItem;
 import com.upheadmanagment.millmitra.entity.tally.TemporaryLeader;
@@ -2317,6 +2319,18 @@ public class BaseService {
         }
         StockItemDTO response = modelMapper.map(stockItem, StockItemDTO.class);
         response.setName(response.getName().strip());
+        return response;
+    }
+
+    public BrokerCodeDTO mapFromBrokerCodeEntity(BrokerCode brokerCode) {
+        if (brokerCode == null) {
+            return null;
+        }
+        BrokerCodeDTO response = modelMapper.map(brokerCode, BrokerCodeDTO.class);
+        response.setName(response.getName().strip());
+        if (response.getCode() != null) {
+            response.setCode(response.getCode().strip());
+        }
         return response;
     }
 
