@@ -16,12 +16,15 @@ import com.upheadmanagment.millmitra.repository.inward.ShipmentRepo;
 import com.upheadmanagment.millmitra.repository.sauda.purchase.SaudaBookRepo;
 import com.upheadmanagment.millmitra.service.BaseService;
 import com.upheadmanagment.millmitra.service.sauda.purchase.SaudaService;
+import com.upheadmanagment.millmitra.utils.ReportQueryHelper;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.Comparator;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -52,19 +55,28 @@ public class ReportingService extends BaseService {
      * @return A list of grouped Sauda reports as GroupedReportDTOs.
      */
     public List<GroupedReportDTO> generateGroupedSaudaReport(LocalDateTime startDate, LocalDateTime endDate) {
+        return generateGroupedSaudaReport(startDate, endDate, null, null);
+    }
+
+    public List<GroupedReportDTO> generateGroupedSaudaReport(
+            LocalDateTime startDate,
+            LocalDateTime endDate,
+            Long millId,
+            String order
+    ) {
+        List<Long> filterMillIds = resolveReportMillIds(millId);
+        Sort.Direction createdAtOrder = ReportQueryHelper.parseCreatedAtOrder(order);
+        Comparator<SaudaBookDTO> saudaCreatedAtComparator = ReportQueryHelper.baseDtoCreatedAtComparator(createdAtOrder);
+
         List<SaudaBook> saudaBooks;
         if (startDate == null || endDate == null) {
-            saudaBooks = saudaBookRepo.findAllByDeletedFalse().stream()
-//                    .filter(saudaBook -> !List.of(SaudaStatus.UNLOADING_COMPLETE, SaudaStatus.PAYMENT_COMPLETED, SaudaStatus.CLOSED)
-//                            .contains(saudaBook.getStatus()))
-                    .toList();
+            saudaBooks = saudaBookRepo.findAllByDeletedFalse();
         } else {
-            saudaBooks = saudaBookRepo.findAllByCreatedAtBetweenAndDeletedFalse(startDate, endDate).stream()
-//                    .filter(saudaBook -> !List.of(SaudaStatus.UNLOADING_COMPLETE, SaudaStatus.PAYMENT_COMPLETED, SaudaStatus.CLOSED)
-//                            .contains(saudaBook.getStatus()))
-                    .toList();
+            saudaBooks = saudaBookRepo.findAllByCreatedAtBetweenAndDeletedFalse(startDate, endDate);
         }
-
+        saudaBooks = saudaBooks.stream()
+                .filter(book -> matchesAnyMill(book.getAssociatedMillIds(), filterMillIds))
+                .toList();
 
         List<Shipment> shipments = shipmentRepo.findAllBySaudaBookIds(
                 saudaBooks.stream().map(SaudaBook::getId).collect(Collectors.toList())
@@ -72,6 +84,7 @@ public class ReportingService extends BaseService {
 
         List<SaudaBookDTO> saudaBookDTOs = saudaBooks.stream()
                 .map(saudaService::mapToSaudaBookEntity)
+                .sorted(saudaCreatedAtComparator)
                 .toList();
 
         List<ShipmentDTO> shipmentDTOs = shipments.stream()
@@ -89,6 +102,7 @@ public class ReportingService extends BaseService {
                 .map(entry -> {
                     LocalDate date = entry.getKey();
                     List<ReportDTO> information = entry.getValue().stream()
+                            .sorted(saudaCreatedAtComparator)
                             .map(sauda -> {
                                 List<ShipmentDTO> saudaShipments = shipmentDTOs.stream()
                                         .filter(shipment -> shipment.getSaudaId().equals(sauda.getId()))

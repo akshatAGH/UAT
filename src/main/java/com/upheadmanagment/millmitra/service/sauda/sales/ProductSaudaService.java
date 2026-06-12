@@ -72,6 +72,8 @@ import com.upheadmanagment.millmitra.service.setting.sales.ProductService;
 import com.upheadmanagment.millmitra.utils.ListUtils;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import com.upheadmanagment.millmitra.utils.PartialUpdateUtil;
+import com.upheadmanagment.millmitra.utils.ReportQueryHelper;
+import org.springframework.data.domain.Sort;
 import com.upheadmanagment.millmitra.utils.sauda.sales.ProductHelper;
 import com.upheadmanagment.millmitra.utils.sauda.sales.SalesSaudaHelper;
 import jakarta.transaction.Transactional;
@@ -790,8 +792,20 @@ public class ProductSaudaService extends BaseService {
      * @return A map containing the report and product list.
      */
     public Map<String, Object> saudaStatusReport(LocalDateTime fromDate, LocalDateTime toDate, String search, boolean includeHidden) {
+        return saudaStatusReport(fromDate, toDate, search, includeHidden, null, null);
+    }
+
+    public Map<String, Object> saudaStatusReport(
+            LocalDateTime fromDate,
+            LocalDateTime toDate,
+            String search,
+            boolean includeHidden,
+            Long millId,
+            String order
+    ) {
         // Normalise search: treat blank as null so SQL `:search IS NULL` branch fires
         final String searchParam = (search != null && !search.isBlank()) ? search.trim() : null;
+        Sort.Direction createdAtOrder = ReportQueryHelper.parseCreatedAtOrder(order);
 
         // Resolve date range only when at least one date is provided or no search term
         final LocalDateTime resolvedFrom;
@@ -810,9 +824,18 @@ public class ProductSaudaService extends BaseService {
             resolvedTo = null;
         }
 
+        List<Long> filterMillIds = resolveReportMillIds(millId);
+        String millIdsJson = null;
+        try {
+            millIdsJson = filterMillIds.isEmpty() ? null : objectMapper.writeValueAsString(filterMillIds);
+        } catch (JsonProcessingException e) {
+            throw new RuntimeException(e);
+        }
+
         // Fetch entities first so we can build the open-sauda enrichment map in a single DB call
         List<PurchaseOrderInformation> entities = purchaseOrderInformationRepo
-                .findAllByCreatedAtBetweenAndDeletedFalseWithSearch(resolvedFrom, resolvedTo, searchParam, includeHidden);
+                .findAllByCreatedAtBetweenAndDeletedFalseWithSearch(
+                        resolvedFrom, resolvedTo, searchParam, includeHidden, millIdsJson);
 
         // Build open-sauda map: purchaseOrderInformationId → OpenSalesSauda (one batch query)
         Map<Long, com.upheadmanagment.millmitra.entity.sauda.sales.OpenSalesSauda> openSaudaMap = new HashMap<>();
@@ -866,6 +889,7 @@ public class ProductSaudaService extends BaseService {
                     return dto;
                 })
                 .filter(Objects::nonNull)
+                .sorted(ReportQueryHelper.baseDtoCreatedAtComparator(createdAtOrder))
                 .toList();
 
         return Map.of(
@@ -1719,10 +1743,18 @@ public class ProductSaudaService extends BaseService {
                                                            LocalDateTime fromDate, LocalDateTime toDate,
                                                            String location, int page, int size, String search,
                                                            boolean includeHidden) throws JsonProcessingException {
+        return getSalesPendingSauda(millIds, requestDate, fromDate, toDate, location, page, size, search, includeHidden, null);
+    }
+
+    public ContainWithPageInformation getSalesPendingSauda(List<Long> millIds, LocalDateTime requestDate,
+                                                           LocalDateTime fromDate, LocalDateTime toDate,
+                                                           String location, int page, int size, String search,
+                                                           boolean includeHidden, String order) throws JsonProcessingException {
         // Normalise search: treat blank as null so SQL `:search IS NULL` branch fires
         final String searchParam = (search != null && !search.isBlank()) ? search.trim() : null;
 
-        Pageable pageable = PageRequest.of(page, size);
+        Sort.Direction createdAtOrder = ReportQueryHelper.parseCreatedAtOrder(order);
+        Pageable pageable = PageRequest.of(page, size, ReportQueryHelper.productSaudaNativeSort(createdAtOrder));
         Page<ProductSaudaResponse> responsePage;
         LocalDateTime effectiveRequestDate = Objects.requireNonNullElse(requestDate, LocalDateTime.now());
 
