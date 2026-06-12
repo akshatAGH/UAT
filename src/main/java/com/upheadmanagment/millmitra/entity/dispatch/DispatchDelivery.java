@@ -13,6 +13,7 @@ import com.upheadmanagment.millmitra.enums.sales.DispatchType;
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.DynamicUpdate;
+import org.hibernate.annotations.SQLRestriction;
 import org.hibernate.envers.Audited;
 
 import java.math.BigDecimal;
@@ -25,6 +26,7 @@ import java.math.BigDecimal;
 @Builder
 @DynamicUpdate
 @Audited
+@SQLRestriction("hidden = false or hidden is null")
 public class DispatchDelivery extends BaseEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -55,6 +57,12 @@ public class DispatchDelivery extends BaseEntity {
     private String biltyNo;
     private boolean invoice;
 
-    /** User-editable Tally voucher number sent in sales voucher preview. */
+    /**
+     * User-editable Tally voucher number sent in sales voucher preview.
+     */
     private String tallyVoucherNumber;
+
+    @Builder.Default
+    @Column(nullable = false)
+    private boolean hidden = false;
 }

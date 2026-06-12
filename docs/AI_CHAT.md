@@ -1,6 +1,7 @@
 # Mill Mitra AI Chatbot
 
-Natural-language assistant over mill operational data. Ported from the Node chatbot service into Spring Boot; uses the **same MySQL datasource** as the main application (via `JdbcTemplate` / `spring.datasource.*`).
+Natural-language assistant over mill operational data. Ported from the Node chatbot service into Spring Boot; uses the *
+*same MySQL datasource** as the main application (via `JdbcTemplate` / `spring.datasource.*`).
 
 ## Configuration
 
@@ -8,8 +9,8 @@ Natural-language assistant over mill operational data. Ported from the Node chat
 
 The AI module beans (`AiProperties`, OpenAI client, services, controller) are registered only when:
 
-| Key | Base default | Description |
-|-----|--------------|-------------|
+| Key                       | Base default                    | Description                                  |
+|---------------------------|---------------------------------|----------------------------------------------|
 | `feature.ai.chat.enabled` | `false` in `feature.properties` | Enable AI chat for the active Spring profile |
 
 Override per profile in `feature_{profile}.properties` (e.g. `feature_local.properties` sets `true` for local dev).
@@ -18,12 +19,12 @@ Override per profile in `feature_{profile}.properties` (e.g. `feature_local.prop
 
 Configure in `application.properties` or `application-{profile}.properties`:
 
-| Property | Example | Description |
-|----------|---------|-------------|
-| `millmitra.ai.openai-api-key` | `sk-...` | OpenAI API key |
-| `millmitra.ai.model` | `gpt-4o-mini` | Chat model |
-| `millmitra.ai.max-completion-tokens` | `4096` | Max tokens per completion |
-| `millmitra.ai.max-tool-rounds` | `8` | Max SQL tool-call loops per user message |
+| Property                             | Example       | Description                              |
+|--------------------------------------|---------------|------------------------------------------|
+| `millmitra.ai.openai-api-key`        | `sk-...`      | OpenAI API key                           |
+| `millmitra.ai.model`                 | `gpt-4o-mini` | Chat model                               |
+| `millmitra.ai.max-completion-tokens` | `4096`        | Max tokens per completion                |
+| `millmitra.ai.max-tool-rounds`       | `8`           | Max SQL tool-call loops per user message |
 
 Example (`application.properties`):
 
@@ -80,7 +81,8 @@ Returns AI module availability (does not call OpenAI).
 ## Security
 
 - Only **SELECT** (or **WITH … SELECT**) queries are executed.
-- Blocked before execution: `INSERT`, `UPDATE`, `DELETE`, `TRUNCATE`, `ALTER`, `CREATE`, `DROP`, `REPLACE`, `MERGE`, grants, locks, `SELECT … INTO OUTFILE`, `FOR UPDATE`, multiple statements (`;`), and other write/DDL/admin keywords.
+- Blocked before execution: `INSERT`, `UPDATE`, `DELETE`, `TRUNCATE`, `ALTER`, `CREATE`, `DROP`, `REPLACE`, `MERGE`,
+  grants, locks, `SELECT … INTO OUTFILE`, `FOR UPDATE`, multiple statements (`;`), and other write/DDL/admin keywords.
 - Queries run inside a **read-only transaction** (`@Transactional(readOnly = true)`).
 - Non-ADMIN users receive mill-scoping instructions based on JWT `AuthUserDetails.mills`.
 - Active rows are filtered with `deleted = 'false'` (TEXT column stores JSON boolean strings, not 0/1).

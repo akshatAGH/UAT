@@ -22,6 +22,7 @@ import org.springframework.stereotype.Repository;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -116,6 +117,42 @@ public interface InboundDetailsRepo extends JpaRepository<InboundDetails, Long> 
             @Param("startDate") LocalDateTime startDate,
             @Param("endDate") LocalDateTime endDate);
 
+    @Query(value = """
+            SELECT b.* FROM inbound_details b
+            INNER JOIN unloading_report ur ON ur.id = b.unloading_report_id AND ur.deleted = 'false'
+            WHERE b.sauda_status IN (:saudaStatuses)
+            AND b.deleted = false
+            AND (
+              CASE
+                WHEN ur.total_bags IS NOT NULL AND ur.total_bags > 0 THEN ur.updated_at
+                ELSE b.payment_completion_time
+              END
+            ) BETWEEN :startDate AND :endDate
+            """, nativeQuery = true)
+    List<InboundDetails> findAllBySaudaStatusesAndInwardSummaryDateBetween(
+            @Param("saudaStatuses") List<String> saudaStatuses,
+            @Param("startDate") LocalDateTime startDate,
+            @Param("endDate") LocalDateTime endDate);
+
+    @Query(value = """
+            SELECT b.* FROM inbound_details b
+            INNER JOIN unloading_report ur ON ur.id = b.unloading_report_id AND ur.deleted = 'false'
+            WHERE b.sauda_status IN (:saudaStatuses)
+            AND b.deleted = false
+            AND JSON_OVERLAPS(b.mill_ids, CAST(:millIds AS JSON))
+            AND (
+              CASE
+                WHEN ur.total_bags IS NOT NULL AND ur.total_bags > 0 THEN ur.updated_at
+                ELSE b.payment_completion_time
+              END
+            ) BETWEEN :startDate AND :endDate
+            """, nativeQuery = true)
+    List<InboundDetails> findAllBySaudaStatusesAndInwardSummaryDateBetweenAndMillIdsWithin(
+            @Param("saudaStatuses") List<String> saudaStatuses,
+            @Param("startDate") LocalDateTime startDate,
+            @Param("endDate") LocalDateTime endDate,
+            @Param("millIds") String millIds);
+
     Optional<InboundDetails> findByShipmentIdAndSaudaId(Long shipmentId, Long saudaId);
 
     @Query(value = "select id from UnloadingReport where id = :unloadingReportId")
@@ -165,6 +202,8 @@ public interface InboundDetailsRepo extends JpaRepository<InboundDetails, Long> 
     List<InboundDetails> findAllByInwardWeightIdInAndDeletedFalseAndCreatedAtBetween(List<Long> inwardWeightIds, LocalDateTime createdAtAfter, LocalDateTime createdAtBefore);
 
     List<InboundDetails> findAllByUnloadingReportIdInAndDeletedFalseAndCreatedAtBetween(List<Long> unloadingReportId, LocalDateTime createdAtAfter, LocalDateTime createdAtBefore);
+
+    List<InboundDetails> findAllByUnloadingReportIdInAndDeletedFalse(Collection<Long> unloadingReportIds);
 
     List<InboundDetails> findAllByTotalClaimCountGreaterThanAndCreatedAtBetweenAndDeletedFalse(int totalClaimCountIsGreaterThan, LocalDateTime fromDate, LocalDateTime toDate);
 

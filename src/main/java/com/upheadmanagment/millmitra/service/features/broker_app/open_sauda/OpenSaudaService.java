@@ -360,7 +360,7 @@ public class OpenSaudaService extends BrokerAppBaseService {
             Map<Long, ProductBagMapping> productsMap = productBagMappingRepo.findAllByIdIn(productIds).stream()
                     .collect(Collectors.toMap(ProductBagMapping::getId, productBagMapping -> productBagMapping));
 
-            dispatchDeliveryRepo.save(dispatchDelivery);
+            dispatchDeliveryService.initDispatchWeight(dispatchDelivery);
 
             for (DeliveryLogDTO deliveryLogDTO : dispatchDeliveryDTO.getDeliveryLog()) {
                 DeliveryLog deliveryLog = DeliveryLog.builder()
@@ -427,7 +427,7 @@ public class OpenSaudaService extends BrokerAppBaseService {
             Map<Long, ProductBagMapping> productsMap = productBagMappingRepo.findAllById(productIds).stream()
                     .collect(Collectors.toMap(ProductBagMapping::getId, productBagMapping -> productBagMapping));
 
-            dispatchDeliveryRepo.save(dispatchDelivery);
+            dispatchDeliveryService.initDispatchWeight(dispatchDelivery);
 
             for (DeliveryLogDTO deliveryLogDTO : dispatchDeliveryDTO.getDeliveryLog()) {
                 DeliveryLog deliveryLog = DeliveryLog.builder()
@@ -732,16 +732,10 @@ public class OpenSaudaService extends BrokerAppBaseService {
     }
 
     private void applyDispatchToStock(List<DispatchProductsRecord> records, java.time.LocalDateTime fallbackTime) {
+        java.time.LocalDateTime stockDateTime = java.util.Objects.requireNonNullElse(fallbackTime, java.time.LocalDateTime.now());
         for (DispatchProductsRecord record : records) {
-            if (record.getProductId() == null || record.getQuantityInQuintal() == null) {
-                continue;
-            }
             try {
-                stockManagementService.updateDispatch(
-                        record.getProductId(),
-                        record.getQuantityInQuintal(),
-                        java.util.Objects.requireNonNullElse(fallbackTime, java.time.LocalDateTime.now())
-                );
+                stockManagementService.updateDispatchFromRecord(record, stockDateTime);
             } catch (Exception ex) {
                 log.warn("Open sauda stock dispatch update skipped for productId={} due to: {}", record.getProductId(), ex.getMessage());
             }

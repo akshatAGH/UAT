@@ -1,5 +1,5 @@
 /*
- * Copyright (c) Uphead Management 2025.  All rights reserved.
+ * Copyright (c) Uphead Management 2026.  All rights reserved.
  * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
  * including photocopying, recording, or other electronic or mechanical methods.
  */
@@ -35,16 +35,24 @@ public class InventoryDTO extends BaseDTO {
     private BigDecimal stockQuantity;
     private InventoryEnums.QuantityType quantityType;
 
-    /** HSN (Harmonised System of Nomenclature) code. Defaults to 1000001 if not provided. */
+    /**
+     * HSN (Harmonised System of Nomenclature) code. Defaults to 1000001 if not provided.
+     */
     private String hsnCode = "1000001";
 
-    /** Tally stock-item name for this inventory. */
+    /**
+     * Tally stock-item name for this inventory.
+     */
     private String tallyItemName;
 
-    /** Tally purchase ledger account for this inventory. */
+    /**
+     * Tally purchase ledger account for this inventory.
+     */
     private String tallyPurchaseAccountName;
 
-    /** Mill ID for scoping stock quantity during batch creation. */
+    /**
+     * Mill ID for scoping stock quantity during batch creation.
+     */
     private Long millId;
 
     @JsonInclude(JsonInclude.Include.NON_NULL)

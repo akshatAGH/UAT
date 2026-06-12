@@ -40,4 +40,40 @@ public interface UnloadingReportRepo extends JpaRepository<UnloadingReport, Long
 
     List<UnloadingReport> findAllByTotalBagsIsNotNullAndTotalBagsGreaterThanAndCreatedAtBetweenAndDeletedFalse(Long totalBagsIsGreaterThan, LocalDateTime createdAtAfter, LocalDateTime createdAtBefore);
 
+    @Query(value = """
+            SELECT DISTINCT ur.* FROM unloading_report ur
+            INNER JOIN inbound_details b ON b.unloading_report_id = ur.id AND b.deleted = false
+            WHERE ur.deleted = 'false'
+            AND b.sauda_status IN (:saudaStatuses)
+            AND (
+              CASE
+                WHEN ur.total_bags IS NOT NULL AND ur.total_bags > 0 THEN ur.updated_at
+                ELSE b.payment_completion_time
+              END
+            ) BETWEEN :fromDate AND :toDate
+            """, nativeQuery = true)
+    List<UnloadingReport> findAllByInwardSummaryDateBetweenAndDeletedFalse(
+            @Param("saudaStatuses") List<String> saudaStatuses,
+            @Param("fromDate") LocalDateTime fromDate,
+            @Param("toDate") LocalDateTime toDate);
+
+    @Query(value = """
+            SELECT DISTINCT ur.* FROM unloading_report ur
+            INNER JOIN inbound_details b ON b.unloading_report_id = ur.id AND b.deleted = false
+            WHERE ur.deleted = 'false'
+            AND b.sauda_status IN (:saudaStatuses)
+            AND JSON_OVERLAPS(b.mill_ids, CAST(:millIds AS JSON))
+            AND (
+              CASE
+                WHEN ur.total_bags IS NOT NULL AND ur.total_bags > 0 THEN ur.updated_at
+                ELSE b.payment_completion_time
+              END
+            ) BETWEEN :fromDate AND :toDate
+            """, nativeQuery = true)
+    List<UnloadingReport> findAllByInwardSummaryDateBetweenAndDeletedFalseAndMillIdsWithin(
+            @Param("saudaStatuses") List<String> saudaStatuses,
+            @Param("fromDate") LocalDateTime fromDate,
+            @Param("toDate") LocalDateTime toDate,
+            @Param("millIds") String millIds);
+
 }

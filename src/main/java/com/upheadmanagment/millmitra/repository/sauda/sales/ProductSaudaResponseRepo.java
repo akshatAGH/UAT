@@ -12,6 +12,7 @@ import com.upheadmanagment.millmitra.repository.helper.ProductQuantity;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -29,13 +30,22 @@ public interface ProductSaudaResponseRepo extends JpaRepository<ProductSaudaResp
 
     @Query(value = "SELECT * FROM product_sauda_response b " +
             "WHERE b.product_bhaav_book_id IS NULL AND b.deleted = 'false' AND b.created_at BETWEEN :startDate AND :endDate " +
+            "AND (b.hidden = false OR b.hidden IS NULL) " +
             "AND JSON_OVERLAPS( b.mill_ids, cast(:millIds as JSON) )", nativeQuery = true)
     List<ProductSaudaResponse> findAllDirectSauda(@Param("startDate") LocalDateTime startDate,
                                                   @Param("endDate") LocalDateTime endDate,
                                                   @Param("millIds") String millIds);
 
     @Query(value = "SELECT * FROM product_sauda_response b " +
+            "WHERE b.product_bhaav_book_id IS NULL AND b.deleted = 'false' AND b.created_at BETWEEN :startDate AND :endDate " +
+            "AND JSON_OVERLAPS( b.mill_ids, cast(:millIds as JSON) )", nativeQuery = true)
+    List<ProductSaudaResponse> findAllDirectSaudaIncludingHidden(@Param("startDate") LocalDateTime startDate,
+                                                                 @Param("endDate") LocalDateTime endDate,
+                                                                 @Param("millIds") String millIds);
+
+    @Query(value = "SELECT * FROM product_sauda_response b " +
             "WHERE b.officer_status IN :officerStatusList AND b.deleted = 'false' AND b.created_at BETWEEN :startDate AND :endDate " +
+            "AND (b.hidden = false OR b.hidden IS NULL) " +
             "AND JSON_OVERLAPS( b.mill_ids, cast(:millIds as JSON))", nativeQuery = true)
     List<ProductSaudaResponse> findAllByOfficerStatusAndCreatedAtBetweenAndDeletedFalse(List<String> officerStatusList, @Param("startDate") LocalDateTime startDate,
                                                                                         @Param("endDate") LocalDateTime endDate, @Param("millIds") String millIds);
@@ -55,6 +65,7 @@ public interface ProductSaudaResponseRepo extends JpaRepository<ProductSaudaResp
 
     @Query(value = "SELECT * FROM product_sauda_response b " +
             "WHERE b.officer_status = :officerStatus AND b.deleted = 'false' AND b.created_at < :requestDate " +
+            "AND (b.hidden = false OR b.hidden IS NULL) " +
             "AND JSON_OVERLAPS( b.mill_ids, cast(:millIds as JSON))", nativeQuery = true)
     List<ProductSaudaResponse> findAllByOfficerStatusWithMill(@Param("officerStatus") String officerStatus, @Param("requestDate") LocalDateTime requestDate,
                                                               @Param("millIds") String millIds);
@@ -65,6 +76,7 @@ public interface ProductSaudaResponseRepo extends JpaRepository<ProductSaudaResp
             LEFT JOIN customer c ON c.id = psr.customer_id
             WHERE psr.officer_status = :officerStatus
               AND psr.deleted = 'false'
+              AND (:includeHidden = true OR psr.hidden = false OR psr.hidden IS NULL)
               AND psr.created_at < :requestDate
               AND JSON_OVERLAPS(psr.mill_ids, cast(:millIds as JSON))
               AND (:search IS NULL
@@ -79,6 +91,7 @@ public interface ProductSaudaResponseRepo extends JpaRepository<ProductSaudaResp
             LEFT JOIN customer c ON c.id = psr.customer_id
             WHERE psr.officer_status = :officerStatus
               AND psr.deleted = 'false'
+              AND (:includeHidden = true OR psr.hidden = false OR psr.hidden IS NULL)
               AND psr.created_at < :requestDate
               AND JSON_OVERLAPS(psr.mill_ids, cast(:millIds as JSON))
               AND (:search IS NULL
@@ -92,6 +105,7 @@ public interface ProductSaudaResponseRepo extends JpaRepository<ProductSaudaResp
             @Param("requestDate") LocalDateTime requestDate,
             @Param("millIds") String millIds,
             @Param("search") String search,
+            @Param("includeHidden") boolean includeHidden,
             Pageable pageable
     );
 
@@ -101,6 +115,7 @@ public interface ProductSaudaResponseRepo extends JpaRepository<ProductSaudaResp
             LEFT JOIN customer c ON c.id = psr.customer_id
             WHERE psr.officer_status = :officerStatus
               AND psr.deleted = 'false'
+              AND (:includeHidden = true OR psr.hidden = false OR psr.hidden IS NULL)
               AND psr.created_at < :requestDate
               AND (:search IS NULL
                    OR psr.product_sauda_id LIKE CONCAT('%', :search, '%')
@@ -114,6 +129,7 @@ public interface ProductSaudaResponseRepo extends JpaRepository<ProductSaudaResp
             LEFT JOIN customer c ON c.id = psr.customer_id
             WHERE psr.officer_status = :officerStatus
               AND psr.deleted = 'false'
+              AND (:includeHidden = true OR psr.hidden = false OR psr.hidden IS NULL)
               AND psr.created_at < :requestDate
               AND (:search IS NULL
                    OR psr.product_sauda_id LIKE CONCAT('%', :search, '%')
@@ -125,6 +141,7 @@ public interface ProductSaudaResponseRepo extends JpaRepository<ProductSaudaResp
             @Param("officerStatus") String officerStatus,
             @Param("requestDate") LocalDateTime requestDate,
             @Param("search") String search,
+            @Param("includeHidden") boolean includeHidden,
             Pageable pageable
     );
 
@@ -134,6 +151,7 @@ public interface ProductSaudaResponseRepo extends JpaRepository<ProductSaudaResp
             LEFT JOIN customer c ON c.id = psr.customer_id
             WHERE psr.officer_status = :officerStatus
               AND psr.deleted = 'false'
+              AND (:includeHidden = true OR psr.hidden = false OR psr.hidden IS NULL)
               AND psr.created_at BETWEEN :fromDate AND :toDate
               AND JSON_OVERLAPS(psr.mill_ids, cast(:millIds as JSON))
               AND (:search IS NULL
@@ -148,6 +166,7 @@ public interface ProductSaudaResponseRepo extends JpaRepository<ProductSaudaResp
             LEFT JOIN customer c ON c.id = psr.customer_id
             WHERE psr.officer_status = :officerStatus
               AND psr.deleted = 'false'
+              AND (:includeHidden = true OR psr.hidden = false OR psr.hidden IS NULL)
               AND psr.created_at BETWEEN :fromDate AND :toDate
               AND JSON_OVERLAPS(psr.mill_ids, cast(:millIds as JSON))
               AND (:search IS NULL
@@ -162,6 +181,7 @@ public interface ProductSaudaResponseRepo extends JpaRepository<ProductSaudaResp
             @Param("toDate") LocalDateTime toDate,
             @Param("millIds") String millIds,
             @Param("search") String search,
+            @Param("includeHidden") boolean includeHidden,
             Pageable pageable
     );
 
@@ -171,6 +191,7 @@ public interface ProductSaudaResponseRepo extends JpaRepository<ProductSaudaResp
             LEFT JOIN customer c ON c.id = psr.customer_id
             WHERE psr.officer_status = :officerStatus
               AND psr.deleted = 'false'
+              AND (:includeHidden = true OR psr.hidden = false OR psr.hidden IS NULL)
               AND psr.created_at BETWEEN :fromDate AND :toDate
               AND (:search IS NULL
                    OR psr.product_sauda_id LIKE CONCAT('%', :search, '%')
@@ -184,6 +205,7 @@ public interface ProductSaudaResponseRepo extends JpaRepository<ProductSaudaResp
             LEFT JOIN customer c ON c.id = psr.customer_id
             WHERE psr.officer_status = :officerStatus
               AND psr.deleted = 'false'
+              AND (:includeHidden = true OR psr.hidden = false OR psr.hidden IS NULL)
               AND psr.created_at BETWEEN :fromDate AND :toDate
               AND (:search IS NULL
                    OR psr.product_sauda_id LIKE CONCAT('%', :search, '%')
@@ -196,6 +218,7 @@ public interface ProductSaudaResponseRepo extends JpaRepository<ProductSaudaResp
             @Param("fromDate") LocalDateTime fromDate,
             @Param("toDate") LocalDateTime toDate,
             @Param("search") String search,
+            @Param("includeHidden") boolean includeHidden,
             Pageable pageable
     );
 
@@ -209,6 +232,7 @@ public interface ProductSaudaResponseRepo extends JpaRepository<ProductSaudaResp
             LEFT JOIN customer c ON c.id = psr.customer_id
             WHERE psr.officer_status = :officerStatus
               AND psr.deleted = 'false'
+              AND (:includeHidden = true OR psr.hidden = false OR psr.hidden IS NULL)
               AND JSON_OVERLAPS(psr.mill_ids, cast(:millIds as JSON))
               AND (:search IS NULL
                    OR psr.product_sauda_id LIKE CONCAT('%', :search, '%')
@@ -222,6 +246,7 @@ public interface ProductSaudaResponseRepo extends JpaRepository<ProductSaudaResp
             LEFT JOIN customer c ON c.id = psr.customer_id
             WHERE psr.officer_status = :officerStatus
               AND psr.deleted = 'false'
+              AND (:includeHidden = true OR psr.hidden = false OR psr.hidden IS NULL)
               AND JSON_OVERLAPS(psr.mill_ids, cast(:millIds as JSON))
               AND (:search IS NULL
                    OR psr.product_sauda_id LIKE CONCAT('%', :search, '%')
@@ -233,6 +258,7 @@ public interface ProductSaudaResponseRepo extends JpaRepository<ProductSaudaResp
             @Param("officerStatus") String officerStatus,
             @Param("millIds") String millIds,
             @Param("search") String search,
+            @Param("includeHidden") boolean includeHidden,
             Pageable pageable
     );
 
@@ -245,6 +271,7 @@ public interface ProductSaudaResponseRepo extends JpaRepository<ProductSaudaResp
             LEFT JOIN customer c ON c.id = psr.customer_id
             WHERE psr.officer_status = :officerStatus
               AND psr.deleted = 'false'
+              AND (:includeHidden = true OR psr.hidden = false OR psr.hidden IS NULL)
               AND (:search IS NULL
                    OR psr.product_sauda_id LIKE CONCAT('%', :search, '%')
                    OR b.name LIKE CONCAT('%', :search, '%')
@@ -257,6 +284,7 @@ public interface ProductSaudaResponseRepo extends JpaRepository<ProductSaudaResp
             LEFT JOIN customer c ON c.id = psr.customer_id
             WHERE psr.officer_status = :officerStatus
               AND psr.deleted = 'false'
+              AND (:includeHidden = true OR psr.hidden = false OR psr.hidden IS NULL)
               AND (:search IS NULL
                    OR psr.product_sauda_id LIKE CONCAT('%', :search, '%')
                    OR b.name LIKE CONCAT('%', :search, '%')
@@ -266,6 +294,7 @@ public interface ProductSaudaResponseRepo extends JpaRepository<ProductSaudaResp
     Page<ProductSaudaResponse> findPendingSaudaWithSearchNoDate(
             @Param("officerStatus") String officerStatus,
             @Param("search") String search,
+            @Param("includeHidden") boolean includeHidden,
             Pageable pageable
     );
 
@@ -277,6 +306,7 @@ public interface ProductSaudaResponseRepo extends JpaRepository<ProductSaudaResp
             SELECT * FROM product_sauda_response b
             WHERE b.officer_status = :officerStatus
               AND b.deleted = 'false'
+              AND (b.hidden = false OR b.hidden IS NULL)
               AND b.created_at BETWEEN :startDate AND :endDate
               AND JSON_OVERLAPS(b.mill_ids, cast(:millIds as JSON))
             """, nativeQuery = true)
@@ -319,4 +349,21 @@ public interface ProductSaudaResponseRepo extends JpaRepository<ProductSaudaResp
     );
 
     List<ProductSaudaResponse> findAllByResponseByUserIdInAndCreatedAtBetweenAndDeletedFalse(Collection<Long> userIds, LocalDateTime start, LocalDateTime end);
+
+    @Query(value = "SELECT * FROM product_sauda_response b " +
+            "WHERE b.product_bhaav_book_id IN :productBhaavBookIds AND b.deleted = 'false'", nativeQuery = true)
+    List<ProductSaudaResponse> findAllByProductBhaavBookIdsIncludingHidden(@Param("productBhaavBookIds") List<Long> productBhaavBookIds);
+
+    // ── Visibility management (bypass @SQLRestriction via native queries) ──
+
+    @Query(value = "SELECT * FROM product_sauda_response WHERE hidden = true AND deleted = false", nativeQuery = true)
+    List<ProductSaudaResponse> findAllHidden();
+
+    @Modifying
+    @jakarta.transaction.Transactional
+    @Query(value = "UPDATE product_sauda_response SET hidden = :hidden WHERE id = :id", nativeQuery = true)
+    void setHidden(@Param("id") Long id, @Param("hidden") boolean hidden);
+
+    @Query(value = "SELECT * FROM product_sauda_response WHERE id = :id AND deleted = false", nativeQuery = true)
+    Optional<ProductSaudaResponse> findByIdIgnoreHidden(@Param("id") Long id);
 }

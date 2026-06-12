@@ -32,23 +32,35 @@ public class PurchaseOrderDTO extends BaseDTO {
     @RequireField(message = "Invoice number is required")
     private String invoiceNumber;
 
-    /** PO number (e.g. PO-2526-001) */
+    /**
+     * PO number (e.g. PO-2526-001)
+     */
     private String poNumber;
 
-    /** Purchase Order date */
+    /**
+     * Purchase Order date
+     */
     @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd")
     private LocalDate poDate;
 
-    /** Requisition ID this PO was raised from (optional — prefill helper) */
+    /**
+     * Requisition ID this PO was raised from (optional — prefill helper)
+     */
     private String requisitionId;
-    /** Multiple requisition IDs allowed for a single PO */
+    /**
+     * Multiple requisition IDs allowed for a single PO
+     */
     private List<String> requisitionIds;
 
-    /** Supplier ID (write) */
+    /**
+     * Supplier ID (write)
+     */
     @RequireField(message = "Supplier ID is required")
     private Long supplierId;
 
-    /** Supplier snapshot (read-only, returned in response) */
+    /**
+     * Supplier snapshot (read-only, returned in response)
+     */
     private InventorySupplierDTO supplier;
 
     @RequireField(message = "Order date is required")
@@ -66,31 +78,49 @@ public class PurchaseOrderDTO extends BaseDTO {
 
     // ── Billing Information ───────────────────────────────────────────────────
 
-    /** Auto-computed from line items (read-only on response; ignored on create) */
+    /**
+     * Auto-computed from line items (read-only on response; ignored on create)
+     */
     private BigDecimal totalAmount;
 
-    /** SGST % (e.g. 9 for 9%) */
+    /**
+     * SGST % (e.g. 9 for 9%)
+     */
     private BigDecimal sgstPercentage;
 
-    /** CGST % (e.g. 9 for 9%) */
+    /**
+     * CGST % (e.g. 9 for 9%)
+     */
     private BigDecimal cgstPercentage;
 
-    /** Computed SGST amount (read-only) */
+    /**
+     * Computed SGST amount (read-only)
+     */
     private BigDecimal sgstAmount;
 
-    /** Computed CGST amount (read-only) */
+    /**
+     * Computed CGST amount (read-only)
+     */
     private BigDecimal cgstAmount;
 
-    /** IGST % (e.g. 18 for 18%) — used for inter-state purchases instead of SGST+CGST */
+    /**
+     * IGST % (e.g. 18 for 18%) — used for inter-state purchases instead of SGST+CGST
+     */
     private BigDecimal igstPercentage;
 
-    /** Computed IGST amount (read-only) */
+    /**
+     * Computed IGST amount (read-only)
+     */
     private BigDecimal igstAmount;
 
-    /** totalAmount + sgstAmount + cgstAmount + igstAmount (read-only) */
+    /**
+     * totalAmount + sgstAmount + cgstAmount + igstAmount (read-only)
+     */
     private BigDecimal totalWithGst;
 
-    /** User-editable Tally voucher number for inventory purchase preview. */
+    /**
+     * User-editable Tally voucher number for inventory purchase preview.
+     */
     private String tallyVoucherNumber;
 }
 

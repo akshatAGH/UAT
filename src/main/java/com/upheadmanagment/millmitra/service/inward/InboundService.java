@@ -177,6 +177,8 @@ public class InboundService extends BaseService {
         InboundDetails inboundDetails = inboundDetailsRepo.findById(requestDTO.id()).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("InboundService.updateInboundDetails.EntityNotFoundException.message", null)));
 
         BigDecimal oldFinalWeight = inboundDetails.getFinalWeight();
+        LocalDateTime oldPaymentCompletionTime = inboundDetails.getPaymentCompletionTime();
+        LocalDateTime oldCreatedAt = inboundDetails.getCreatedAt();
 
 //        if (Objects.nonNull(requestDTO.freight())) {
 //            Shipment shipment = shipmentRepo.findById(inboundDetails.getShipmentId()).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("InboundService.updateInboundDetails.ShipmentNotFound.message", null)));
@@ -213,31 +215,9 @@ public class InboundService extends BaseService {
 
         inboundDetails = inboundDetailsRepo.save(inboundDetails);
 
-        // Track finalWeight changes as received in wheat stock (always, regardless of feature flags)
-        // This ensures that whenever finalWeight is updated on the inbound, the delta is persisted
-        if (requestDTO.finalWeight() != null) {
-            // Use paymentCompletionTime as the tracking date for wheat stock,
-            // since the inward summary groups records by paymentCompletionTime.
-            // This ensures 'received' shows on the same date the user sees the inbound record.
-            // Falls back to createdAt if payment hasn't been completed yet.
-            LocalDateTime trackingDate = inboundDetails.getPaymentCompletionTime();
-            if (trackingDate == null) {
-                trackingDate = Objects.requireNonNullElse(inboundDetails.getCreatedAt(), LocalDateTime.now());
-            }
-            log.info("InboundService.updateInboundDetails: resolved trackingDate={} (paymentCompletionTime={}, createdAt={})",
-                    trackingDate, inboundDetails.getPaymentCompletionTime(), inboundDetails.getCreatedAt());
-            BigDecimal newFinalWeight = inboundDetails.getFinalWeight();
-            BigDecimal delta = (oldFinalWeight == null) ? newFinalWeight : newFinalWeight.subtract(oldFinalWeight);
-
-            if (delta != null && delta.compareTo(BigDecimal.ZERO) != 0) {
-                log.info("InboundService.updateInboundDetails: id={}, oldFinalWeight={}, newFinalWeight={}, delta={}, trackingDate={}",
-                        inboundDetails.getId(), oldFinalWeight, newFinalWeight, delta, trackingDate);
-                log.info("InboundService.updateInboundDetails: calling wheatStockService.addReceivedForDate(trackingDate={}, deltaKg={})", trackingDate, delta);
-                wheatStockService.addReceivedForDate(trackingDate, delta);
-                log.info("InboundService.updateInboundDetails: wheatStockService.addReceivedForDate() returned successfully");
-            } else {
-                log.info("InboundService.updateInboundDetails: delta is zero or null, skipping wheat stock update");
-            }
+        if (requestDTO.finalWeight() != null
+                && featureSource.isEnabled(FEATURE_RECEIVED_DATE_USE_PAYMENT_COMPLETE)) {
+            applyWheatStockReceivedChange(inboundDetails, oldFinalWeight, oldPaymentCompletionTime, oldCreatedAt);
         }
 
         return super.mapFromInboundDetailsEntity(inboundDetails);
@@ -351,6 +331,9 @@ public class InboundService extends BaseService {
      * <p>
      * Logic:
      * - Fetches inbound details based on Sauda statuses, date range, and user role.
+     * - Date range uses unload completion ({@code unloading_report.updated_at} when bags are recorded),
+     *   otherwise {@link InboundDetails#getPaymentCompletionTime()} — so a truck that entered on an
+     *   earlier day but was unloaded/paid later appears on the correct business day.
      * - Groups the details by Sauda ID and maps them to InboundResponseDTO.
      *
      * @param fromDate the start date of the range
@@ -374,8 +357,8 @@ public class InboundService extends BaseService {
         }
         Map<Long, List<InboundingDTO>> groupedBySaudaId;
         List<InboundDetails> summaryEntities = isAdmin
-                ? inboundDetailsRepo.findAllBySaudaStatusesAndPaymentCompletionTimeBetween(saudaStatuses, startDate, endDate)
-                : inboundDetailsRepo.findAllBySaudaStatusesAndPaymentCompletionTimeBetweenAndMillIdsWithin(saudaStatuses, startDate, endDate, millsJson);
+                ? inboundDetailsRepo.findAllBySaudaStatusesAndInwardSummaryDateBetween(saudaStatuses, startDate, endDate)
+                : inboundDetailsRepo.findAllBySaudaStatusesAndInwardSummaryDateBetweenAndMillIdsWithin(saudaStatuses, startDate, endDate, millsJson);
         groupedBySaudaId = summaryEntities.stream()
                 .map(this::mapInwardSummaryInbound)
                 .filter(Objects::nonNull)
@@ -460,9 +443,7 @@ public class InboundService extends BaseService {
                     SaudaTermEnums.PaymentTerm paymentTerm = sauda != null && sauda.getSaudaTerm() != null
                             ? sauda.getSaudaTerm().getPaymentTerm() : null;
                     voucher.setDiscount(paymentTerm != null ? paymentTerm.getCashDiscountPercent() : 0);
-                    voucher.setSoudaRetention(sauda != null && sauda.getSaudaTerm() != null && sauda.getSaudaTerm().getSaudaRetention() != null ?
-                            sauda.getSaudaTerm().getSaudaRetention().doubleValue() : 0
-                    );
+                    voucher.setSoudaRetention(calculateSoudaRetentionAmount(sauda, inbound.getFinalWeight()));
                     voucher.setUnloadingCharges(
                             inbound.getUnloadingCharge() != null ?
                                     inbound.getUnloadingCharge().doubleValue() : 0
@@ -728,11 +709,14 @@ public class InboundService extends BaseService {
     @Transactional
     public InboundingDTO paymentComplete(PaymentRequest paymentRequest) throws EntityNotFoundException {
         InboundDetails inboundDetails = inboundDetailsRepo.findById(paymentRequest.id()).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("InboundService.getInboundDetails.EntityNotFoundException.message", null)));
+        LocalDateTime paymentTime = LocalDateTime.now();
+        if (featureSource.isEnabled(FEATURE_RECEIVED_DATE_USE_PAYMENT_COMPLETE)) {
+            reattributeWheatStockReceivedOnPaymentComplete(inboundDetails, paymentTime);
+        }
         inboundDetails.setPaymentAmount(paymentRequest.amount());
         inboundDetails.setRemark(paymentRequest.remark());
         inboundDetails.setDeductedPaymentAmount(paymentRequest.deductedAmount());
         inboundDetails.setSaudaStatus(SaudaStatus.PAYMENT_COMPLETED);
-        LocalDateTime paymentTime = LocalDateTime.now();
         inboundDetails.setPaymentCompletionTime(paymentTime);
         inboundDetails = inboundDetailsRepo.save(inboundDetails);
 
@@ -873,9 +857,6 @@ public class InboundService extends BaseService {
                             ? sauda.getSaudaTerm().getPaymentTerm() : null;
                     int cashDiscountPercent = paymentTerm != null ? paymentTerm.getCashDiscountPercent() : 0;
                     voucher.setDiscount(cashDiscountPercent);
-                    voucher.setSoudaRetention(sauda != null && sauda.getSaudaTerm() != null && sauda.getSaudaTerm().getSaudaRetention() != null ?
-                            sauda.getSaudaTerm().getSaudaRetention().doubleValue() : 0
-                    );
                     voucher.setUnloadingCharges(
                             inbound.getUnloadingCharge() != null ?
                                     inbound.getUnloadingCharge().doubleValue() : 0
@@ -965,6 +946,7 @@ public class InboundService extends BaseService {
                             : BigDecimal.ZERO;
                     BigDecimal retentionAmountBD = Objects.requireNonNullElse(inbound.getFinalWeight(), BigDecimal.ZERO)
                             .multiply(retentionPctBD).setScale(0, RoundingMode.HALF_UP);
+                    voucher.setSoudaRetention(retentionAmountBD.doubleValue());
                     BigDecimal amountAfterRetentionBD = subtotalAfterDiscountBD.subtract(retentionAmountBD);
                     BigDecimal qualityClaimAmountBD = BigDecimal.ZERO;
                     if (inbound.getClaims() != null) {
@@ -2313,5 +2295,173 @@ public class InboundService extends BaseService {
         avgReport.setShipmentId(shipmentId);
 
         return avgReport;
+    }
+
+    /**
+     * Rebuilds wheat-stock "received" for each day in [fromDate, toDate] from inbound
+     * final gross weights bucketed by {@link InboundDetails#getPaymentCompletionTime()},
+     * matching the inward summary report. Use once to correct historical mismatches.
+     */
+    @Transactional
+    public void rebuildWheatStockReceivedFromInbounds(LocalDate fromDate, LocalDate toDate) {
+        if (fromDate == null) {
+            fromDate = LocalDate.now();
+        }
+        if (toDate == null) {
+            toDate = fromDate;
+        }
+        if (toDate.isBefore(fromDate)) {
+            LocalDate swap = fromDate;
+            fromDate = toDate;
+            toDate = swap;
+        }
+
+        List<String> saudaStatuses = List.of(SaudaStatus.PAYMENT_COMPLETED.name(), SaudaStatus.UNLOADING_COMPLETE.name());
+        List<InboundDetails> inbounds = inboundDetailsRepo.findAllBySaudaStatusesAndPaymentCompletionTimeBetween(
+                saudaStatuses, fromDate.atStartOfDay(), toDate.atTime(23, 59, 59));
+
+        Map<Long, BigDecimal> shipmentWeights = loadShipmentWeights(inbounds);
+
+        Map<LocalDate, BigDecimal> expectedByDate = new HashMap<>();
+        for (InboundDetails inbound : inbounds) {
+            if (inbound.getFinalWeight() == null || inbound.getPaymentCompletionTime() == null) {
+                continue;
+            }
+            BigDecimal partyWeight = shipmentWeights.getOrDefault(inbound.getShipmentId(), BigDecimal.ZERO);
+            BigDecimal stockKg = resolveReceivedStockKg(inbound.getFinalWeight(), partyWeight);
+            if (stockKg.compareTo(BigDecimal.ZERO) <= 0) {
+                continue;
+            }
+            expectedByDate.merge(inbound.getPaymentCompletionTime().toLocalDate(), stockKg, BigDecimal::add);
+        }
+
+        LocalDate cursor = fromDate;
+        while (!cursor.isAfter(toDate)) {
+            BigDecimal expected = expectedByDate.getOrDefault(cursor, BigDecimal.ZERO);
+            wheatStockService.setReceivedForDate(cursor, expected);
+            cursor = cursor.plusDays(1);
+        }
+        log.info("rebuildWheatStockReceivedFromInbounds: rebuilt received for {} to {} ({} inbound rows)",
+                fromDate, toDate, inbounds.size());
+    }
+
+    private void applyWheatStockReceivedChange(InboundDetails inbound, BigDecimal oldFinalWeight,
+            LocalDateTime oldPaymentCompletionTime, LocalDateTime oldCreatedAt) {
+        BigDecimal partyWeight = resolvePartyWeight(inbound.getShipmentId());
+        BigDecimal oldKg = Objects.requireNonNullElse(resolveReceivedStockKg(oldFinalWeight, partyWeight),
+                BigDecimal.ZERO);
+        BigDecimal newKg = Objects.requireNonNullElse(resolveReceivedStockKg(inbound.getFinalWeight(), partyWeight),
+                BigDecimal.ZERO);
+
+        LocalDateTime oldDate = resolveReceivedStockDate(oldPaymentCompletionTime, oldCreatedAt);
+        LocalDateTime newDate = resolveReceivedStockDate(inbound.getPaymentCompletionTime(), inbound.getCreatedAt());
+
+        if (oldDate.toLocalDate().equals(newDate.toLocalDate())) {
+            BigDecimal delta = newKg.subtract(oldKg);
+            if (delta.compareTo(BigDecimal.ZERO) != 0) {
+                log.info(
+                        "InboundService.applyWheatStockReceivedChange: inboundId={}, date={}, oldKg={}, newKg={}, delta={}",
+                        inbound.getId(), newDate.toLocalDate(), oldKg, newKg, delta);
+                wheatStockService.addReceivedForDate(newDate, delta);
+            }
+            return;
+        }
+
+        if (oldKg.compareTo(BigDecimal.ZERO) > 0) {
+            log.info(
+                    "InboundService.applyWheatStockReceivedChange: inboundId={}, removing {} kg from {}",
+                    inbound.getId(), oldKg, oldDate.toLocalDate());
+            wheatStockService.addReceivedForDate(oldDate, oldKg.negate());
+        }
+        if (newKg.compareTo(BigDecimal.ZERO) > 0) {
+            log.info(
+                    "InboundService.applyWheatStockReceivedChange: inboundId={}, adding {} kg to {}",
+                    inbound.getId(), newKg, newDate.toLocalDate());
+            wheatStockService.addReceivedForDate(newDate, newKg);
+        }
+    }
+
+    /**
+     * When payment completes after final weight was already entered, stock was booked on
+     * {@code createdAt}. Move it to {@code paymentCompletionTime} so wheat stock summary
+     * matches the inward summary date.
+     */
+    private void reattributeWheatStockReceivedOnPaymentComplete(InboundDetails inbound, LocalDateTime paymentTime) {
+        if (inbound.getFinalWeight() == null || inbound.getPaymentCompletionTime() != null) {
+            return;
+        }
+
+        BigDecimal partyWeight = resolvePartyWeight(inbound.getShipmentId());
+        BigDecimal stockKg = resolveReceivedStockKg(inbound.getFinalWeight(), partyWeight);
+        if (stockKg == null || stockKg.compareTo(BigDecimal.ZERO) <= 0) {
+            return;
+        }
+
+        LocalDateTime priorDate = Objects.requireNonNullElse(inbound.getCreatedAt(), paymentTime);
+        if (priorDate.toLocalDate().equals(paymentTime.toLocalDate())) {
+            return;
+        }
+
+        log.info(
+                "InboundService.reattributeWheatStockReceivedOnPaymentComplete: inboundId={}, moving {} kg from {} to {}",
+                inbound.getId(), stockKg, priorDate.toLocalDate(), paymentTime.toLocalDate());
+        wheatStockService.addReceivedForDate(priorDate, stockKg.negate());
+        wheatStockService.addReceivedForDate(paymentTime, stockKg);
+    }
+
+    /**
+     * Same value shown as "Final Gross Weight" in inward summary:
+     * min(finalWeight, shipment party weight) when mill weight exceeds party weight.
+     */
+    private BigDecimal resolveReceivedStockKg(BigDecimal finalWeight, BigDecimal partyWeight) {
+        if (finalWeight == null) {
+            return null;
+        }
+        BigDecimal safePartyWeight = Objects.requireNonNullElse(partyWeight, BigDecimal.ZERO);
+        return finalWeight.compareTo(safePartyWeight) > 0 ? safePartyWeight : finalWeight;
+    }
+
+    private BigDecimal resolvePartyWeight(Long shipmentId) {
+        if (shipmentId == null) {
+            return BigDecimal.ZERO;
+        }
+        return shipmentRepo.findById(shipmentId)
+                .map(shipment -> Objects.requireNonNullElse(shipment.getWeight(), BigDecimal.ZERO))
+                .orElse(BigDecimal.ZERO);
+    }
+
+    private Map<Long, BigDecimal> loadShipmentWeights(List<InboundDetails> inbounds) {
+        Set<Long> shipmentIds = inbounds.stream()
+                .map(InboundDetails::getShipmentId)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
+        if (shipmentIds.isEmpty()) {
+            return Map.of();
+        }
+        return shipmentRepo.findAllById(shipmentIds).stream()
+                .collect(Collectors.toMap(Shipment::getId,
+                        shipment -> Objects.requireNonNullElse(shipment.getWeight(), BigDecimal.ZERO),
+                        (a, b) -> a));
+    }
+
+    private LocalDateTime resolveReceivedStockDate(LocalDateTime paymentCompletionTime, LocalDateTime createdAt) {
+        if (paymentCompletionTime != null) {
+            return paymentCompletionTime;
+        }
+        return Objects.requireNonNullElse(createdAt, LocalDateTime.now());
+    }
+
+    /**
+     * Retention charge amount = finalWeight × (saudaRetention% / 100).
+     * Matches payment advice ({@code ReceiptGenerated}) and Tally DALALI line item.
+     */
+    private double calculateSoudaRetentionAmount(SaudaBookDTO sauda, BigDecimal finalWeight) {
+        BigDecimal retentionPct = (sauda != null && sauda.getSaudaTerm() != null && sauda.getSaudaTerm().getSaudaRetention() != null)
+                ? sauda.getSaudaTerm().getSaudaRetention().divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP)
+                : BigDecimal.ZERO;
+        return Objects.requireNonNullElse(finalWeight, BigDecimal.ZERO)
+                .multiply(retentionPct)
+                .setScale(0, RoundingMode.HALF_UP)
+                .doubleValue();
     }
 }

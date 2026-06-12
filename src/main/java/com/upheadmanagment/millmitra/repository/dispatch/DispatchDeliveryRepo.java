@@ -8,6 +8,7 @@ package com.upheadmanagment.millmitra.repository.dispatch;
 
 import com.upheadmanagment.millmitra.entity.dispatch.DispatchDelivery;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -20,6 +21,7 @@ public interface DispatchDeliveryRepo extends JpaRepository<DispatchDelivery, Lo
     @Query(value = "SELECT * FROM dispatch_delivery dd " +
             "WHERE dd.created_at between :startDate and :endDate " +
             "AND JSON_OVERLAPS( dd.associated_mill_ids, cast(:millIds as JSON) ) " +
+            "AND (dd.hidden = false OR dd.hidden IS NULL) " +
             "AND dd.deleted = 'false'",
             nativeQuery = true
     )
@@ -30,6 +32,7 @@ public interface DispatchDeliveryRepo extends JpaRepository<DispatchDelivery, Lo
 
     @Query(value = "SELECT * FROM dispatch_delivery dd " +
             "WHERE JSON_OVERLAPS( dd.associated_mill_ids, cast(:millIds as JSON) ) " +
+            "AND (dd.hidden = false OR dd.hidden IS NULL) " +
             "AND dd.deleted = 'false'",
             nativeQuery = true
     )
@@ -44,4 +47,9 @@ public interface DispatchDeliveryRepo extends JpaRepository<DispatchDelivery, Lo
     Optional<DispatchDelivery> findTopByProductSaudaResponseIdAndDeletedFalseOrderByCreatedAtDescIdDesc(Long productSaudaResponseId);
 
     List<DispatchDelivery> findAllByCreatedAtBetweenAndDeletedFalse(LocalDateTime from, LocalDateTime to);
+
+    @Modifying
+    @jakarta.transaction.Transactional
+    @Query(value = "UPDATE dispatch_delivery SET hidden = :hidden WHERE product_sauda_response_id = :productSaudaResponseId", nativeQuery = true)
+    void setHiddenByProductSaudaResponseId(@Param("productSaudaResponseId") Long productSaudaResponseId, @Param("hidden") boolean hidden);
 }

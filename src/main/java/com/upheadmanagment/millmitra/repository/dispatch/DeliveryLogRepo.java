@@ -9,7 +9,9 @@ package com.upheadmanagment.millmitra.repository.dispatch;
 import com.upheadmanagment.millmitra.entity.dispatch.DeliveryLog;
 import org.springframework.data.jpa.repository.JpaRepository;
 
+import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
 
 public interface DeliveryLogRepo extends JpaRepository<DeliveryLog, Long> {
     List<DeliveryLog> findAllByDispatchDeliveryId(Long dispatchDeliveryId);
@@ -17,4 +19,10 @@ public interface DeliveryLogRepo extends JpaRepository<DeliveryLog, Long> {
     List<DeliveryLog> findAllByDispatchDeliveryIdIn(List<Long> dispatchDeliveryIds);
 
     List<DeliveryLog> findAllByDispatchDeliveryIdInAndDeletedFalse(List<Long> dispatchDeliveryIds);
+
+    Optional<DeliveryLog> findTopByTruckNameIgnoreCaseAndDeletedFalseAndCreatedAtBetweenOrderByCreatedAtDesc(
+            String truckName,
+            LocalDateTime from,
+            LocalDateTime to
+    );
 }

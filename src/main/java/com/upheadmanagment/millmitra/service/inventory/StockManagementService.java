@@ -9,6 +9,7 @@ package com.upheadmanagment.millmitra.service.inventory;
 import com.upheadmanagment.millmitra.dto.request_response.inventory.StockStatementDTO;
 import com.upheadmanagment.millmitra.dto.request_response.inventory.RepackagingSourceStockStatementDTO;
 import com.upheadmanagment.millmitra.dto.request_response.setting.product.ProductBagMappingDTO;
+import com.upheadmanagment.millmitra.entity.dispatch.DispatchProductsRecord;
 import com.upheadmanagment.millmitra.entity.inventory.StockStatement;
 import com.upheadmanagment.millmitra.entity.settings.ProductBagMapping;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
@@ -186,7 +187,7 @@ public class StockManagementService extends BaseService {
     }
 
     /**
-     * Update dispatch/sales quantity
+     * Update dispatch/sales quantity in bags.
      */
     @Transactional
     public StockStatement updateDispatch(Long productBagMappingId, BigDecimal quantity, LocalDateTime dateTime) {
@@ -195,6 +196,46 @@ public class StockManagementService extends BaseService {
         stock.setDispatch(currentDispatch.add(quantity));
         stock.setClosing(calculateClosingStock(stock));
         return stockStatementRepo.save(stock);
+    }
+
+    /**
+     * Applies a dispatch product record to stock summary using bag quantity.
+     * {@link DispatchProductsRecord#getQuantity()} is the primary unit (bags);
+     * quintal is only used as a legacy fallback when bags were not persisted.
+     */
+    @Transactional
+    public void updateDispatchFromRecord(DispatchProductsRecord record, LocalDateTime dateTime) {
+        if (record.getProductId() == null) {
+            return;
+        }
+        BigDecimal bagQuantity = resolveDispatchBagQuantity(record);
+        if (bagQuantity == null || bagQuantity.compareTo(BigDecimal.ZERO) == 0) {
+            return;
+        }
+        updateDispatch(
+                record.getProductId(),
+                bagQuantity,
+                Objects.requireNonNullElse(dateTime, LocalDateTime.now())
+        );
+    }
+
+    private BigDecimal resolveDispatchBagQuantity(DispatchProductsRecord record) {
+        if (record.getQuantity() != null && record.getQuantity().compareTo(BigDecimal.ZERO) != 0) {
+            return record.getQuantity();
+        }
+        if (record.getQuantityInQuintal() == null || record.getProductId() == null) {
+            return null;
+        }
+        return productBagMappingRepo.findByIdAndDeletedFalse(record.getProductId())
+                .or(() -> productBagMappingRepo.findById(record.getProductId()))
+                .map(mapping -> {
+                    BigDecimal bagWeight = mapping.getBagWeight() != null
+                            ? BigDecimal.valueOf(mapping.getBagWeight())
+                            : BigDecimal.ONE;
+                    BigDecimal noPerUnit = mapping.getNoPerUnit() != null ? mapping.getNoPerUnit() : BigDecimal.ONE;
+                    return salesSaudaHelper.getBagValueFromQuintal(record.getQuantityInQuintal(), bagWeight, noPerUnit);
+                })
+                .orElse(null);
     }
 
     /**

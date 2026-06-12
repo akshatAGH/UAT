@@ -99,6 +99,7 @@ public class ProductSaudaResponseDTO extends BaseDTO {
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     private PurchaseOrderInformationDTO purchaseOrderInformation;
     private boolean directRequest;
+    private boolean hidden;
 
     private ProductSaudaTermDTO saudaTerm;
     private boolean openSauda;
