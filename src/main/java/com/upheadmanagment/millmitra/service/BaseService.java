@@ -2152,9 +2152,14 @@ public class BaseService {
      */
     protected InventoryStockReportDTO mapFromInventoryStockReportEntity(InventoryStockReport inventoryStockReport) {
         InventoryStockReportDTO inventoryStockReportDTO = modelMapper.map(inventoryStockReport, InventoryStockReportDTO.class);
-        inventoryStockReportDTO.setInventory(modelMapper.map(inventoryStockReport.getInventory(), InventoryDTO.class));
+        if (inventoryStockReport.getInventory() != null) {
+            inventoryStockReportDTO.setInventory(modelMapper.map(inventoryStockReport.getInventory(), InventoryDTO.class));
+            inventoryStockReportDTO.setInventoryId(inventoryStockReport.getInventory().getId());
+        }
         if (inventoryStockReport.getMillId() != null) {
-            inventoryStockReportDTO.setMillIds(List.of(inventoryStockReport.getMillId()));
+            List<Long> millIds = List.of(inventoryStockReport.getMillId());
+            inventoryStockReportDTO.setMillIds(millIds);
+            inventoryStockReportDTO.setAssociatedMillIds(millIds);
         }
         return inventoryStockReportDTO;
     }

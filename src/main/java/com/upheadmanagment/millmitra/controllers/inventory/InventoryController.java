@@ -344,9 +344,11 @@ public class InventoryController {
     /**
      * Updates the inventory stock report.
      *
-     * @param inventoryStockReportDTO the list of inventory stock report data transfer objects containing details for the stock report to be updated
+     * @param inventoryStockReportDTO the list of inventory stock report data transfer objects containing details for the stock report to be updated.
+     *                                When {@code id} is null, {@code inventoryId}, {@code millIds}, and {@code createdAt} are required to create a row on that date.
      * @return ResponseEntity containing a GlobalResponse with the updated inventory stock report details
      * @implNote This endpoint allows the update of an existing inventory stock report in the system.
+     *           When {@code id} is null, a new daily stock row is created on {@code createdAt} for each {@code millIds} entry and later rows are recascaded.
      * @apiNote {@code PUT /api/v1/mill-mitra/inventory/update/stock}
      * @author SUNIT MAL
      * @since 21-07-25

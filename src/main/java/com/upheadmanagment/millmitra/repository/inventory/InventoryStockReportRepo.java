@@ -8,6 +8,7 @@ package com.upheadmanagment.millmitra.repository.inventory;
 
 import com.upheadmanagment.millmitra.entity.inventory.InventoryStockReport;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -70,4 +71,20 @@ public interface InventoryStockReportRepo extends JpaRepository<InventoryStockRe
     );
 
     List<InventoryStockReport> findAllByDeletedFalseAndCreatedAtBetween(LocalDateTime createdAtAfter, LocalDateTime createdAtBefore);
+
+    @Query(value = "SELECT * FROM inventory_stock_report i " +
+            "WHERE i.inventory_id = :inventoryId " +
+            "AND i.mill_id = :millId " +
+            "AND i.deleted = false " +
+            "AND i.created_at > :after " +
+            "ORDER BY i.created_at ASC", nativeQuery = true)
+    List<InventoryStockReport> findAllByInventoryIdAndMillIdAndDeletedFalseAndCreatedAtAfterOrderByCreatedAtAsc(
+            @Param("inventoryId") Long inventoryId,
+            @Param("millId") Long millId,
+            @Param("after") LocalDateTime after
+    );
+
+    @Modifying
+    @Query(value = "UPDATE inventory_stock_report SET created_at = :createdAt WHERE id = :id", nativeQuery = true)
+    void updateCreatedAt(@Param("id") Long id, @Param("createdAt") LocalDateTime createdAt);
 }
