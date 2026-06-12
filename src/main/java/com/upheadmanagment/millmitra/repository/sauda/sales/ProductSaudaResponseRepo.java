@@ -83,7 +83,6 @@ public interface ProductSaudaResponseRepo extends JpaRepository<ProductSaudaResp
                    OR psr.product_sauda_id LIKE CONCAT('%', :search, '%')
                    OR b.name LIKE CONCAT('%', :search, '%')
                    OR c.name LIKE CONCAT('%', :search, '%'))
-            ORDER BY psr.created_at DESC, psr.id DESC
             """,
             countQuery = """
             SELECT COUNT(psr.id) FROM product_sauda_response psr
@@ -121,7 +120,6 @@ public interface ProductSaudaResponseRepo extends JpaRepository<ProductSaudaResp
                    OR psr.product_sauda_id LIKE CONCAT('%', :search, '%')
                    OR b.name LIKE CONCAT('%', :search, '%')
                    OR c.name LIKE CONCAT('%', :search, '%'))
-            ORDER BY psr.created_at DESC, psr.id DESC
             """,
             countQuery = """
             SELECT COUNT(psr.id) FROM product_sauda_response psr
@@ -158,7 +156,6 @@ public interface ProductSaudaResponseRepo extends JpaRepository<ProductSaudaResp
                    OR psr.product_sauda_id LIKE CONCAT('%', :search, '%')
                    OR b.name LIKE CONCAT('%', :search, '%')
                    OR c.name LIKE CONCAT('%', :search, '%'))
-            ORDER BY psr.created_at DESC, psr.id DESC
             """,
             countQuery = """
             SELECT COUNT(psr.id) FROM product_sauda_response psr
@@ -197,7 +194,6 @@ public interface ProductSaudaResponseRepo extends JpaRepository<ProductSaudaResp
                    OR psr.product_sauda_id LIKE CONCAT('%', :search, '%')
                    OR b.name LIKE CONCAT('%', :search, '%')
                    OR c.name LIKE CONCAT('%', :search, '%'))
-            ORDER BY psr.created_at DESC, psr.id DESC
             """,
             countQuery = """
             SELECT COUNT(psr.id) FROM product_sauda_response psr
@@ -238,7 +234,6 @@ public interface ProductSaudaResponseRepo extends JpaRepository<ProductSaudaResp
                    OR psr.product_sauda_id LIKE CONCAT('%', :search, '%')
                    OR b.name LIKE CONCAT('%', :search, '%')
                    OR c.name LIKE CONCAT('%', :search, '%'))
-            ORDER BY psr.created_at DESC, psr.id DESC
             """,
             countQuery = """
             SELECT COUNT(psr.id) FROM product_sauda_response psr
@@ -276,7 +271,6 @@ public interface ProductSaudaResponseRepo extends JpaRepository<ProductSaudaResp
                    OR psr.product_sauda_id LIKE CONCAT('%', :search, '%')
                    OR b.name LIKE CONCAT('%', :search, '%')
                    OR c.name LIKE CONCAT('%', :search, '%'))
-            ORDER BY psr.created_at DESC, psr.id DESC
             """,
             countQuery = """
             SELECT COUNT(psr.id) FROM product_sauda_response psr

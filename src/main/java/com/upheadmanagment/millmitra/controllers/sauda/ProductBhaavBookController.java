@@ -175,9 +175,11 @@ public class ProductBhaavBookController {
     public ResponseEntity<Object> getAllSaudaStatusReport(@RequestParam(name = "fromDate", required = false) LocalDateTime fromDate,
                                                           @RequestParam(name = "toDate", required = false) LocalDateTime toDate,
                                                           @RequestParam(name = "search", required = false) String search,
+                                                          @RequestParam(name = "millId", required = false) Long millId,
+                                                          @RequestParam(name = "order", required = false, defaultValue = "DESC") String order,
                                                           @RequestParam(name = "hidden", required = false, defaultValue = "false") boolean hidden) {
         GlobalResponse<Object> response = new GlobalResponse<>();
-        response.setData(productSaudaService.saudaStatusReport(fromDate, toDate, search, hidden));
+        response.setData(productSaudaService.saudaStatusReport(fromDate, toDate, search, hidden, millId, order));
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
         return new ResponseEntity<>(response, HttpStatus.OK);
@@ -447,6 +449,7 @@ public class ProductBhaavBookController {
                                                       @RequestParam(name = "page", defaultValue = "0") int page,
                                                       @RequestParam(name = "size", defaultValue = "20") int size,
                                                       @RequestParam(name = "search", required = false) String search,
+                                                      @RequestParam(name = "order", required = false, defaultValue = "DESC") String order,
                                                       @RequestParam(name = "hidden", required = false, defaultValue = "false") boolean hidden) throws JsonProcessingException {
           GlobalResponse<Object> response = new GlobalResponse<>();
           LocalDateTime requestDateTime;
@@ -466,7 +469,8 @@ public class ProductBhaavBookController {
                   page,
                   size,
                   search,
-                  hidden
+                  hidden,
+                  order
           ));
           response.setStatus(HttpStatus.OK.value());
           response.setMessage(massagesUtil.languageProcess("global.success.message", null));

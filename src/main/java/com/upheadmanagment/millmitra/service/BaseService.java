@@ -933,6 +933,30 @@ public class BaseService {
      * @param inventory The `Inventory` entity to map.
      * @return The mapped `InventoryDTO` object with additional details.
      */
+    /**
+     * Resolves mill scope for report endpoints.
+     * Explicit {@code millId} wins; ADMIN without {@code millId} sees all mills; other roles use connected mills.
+     */
+    protected List<Long> resolveReportMillIds(Long millId) {
+        if (millId != null) {
+            return List.of(millId);
+        }
+        if (userAuthProvider.getUserDetails().getRoles().contains(Roles.ADMIN.name())) {
+            return List.of();
+        }
+        return Objects.requireNonNullElse(userAuthProvider.getUserDetails().getMills(), List.of());
+    }
+
+    protected boolean matchesAnyMill(List<Long> associatedMillIds, List<Long> filterMillIds) {
+        if (filterMillIds == null || filterMillIds.isEmpty()) {
+            return true;
+        }
+        if (associatedMillIds == null || associatedMillIds.isEmpty()) {
+            return false;
+        }
+        return associatedMillIds.stream().anyMatch(filterMillIds::contains);
+    }
+
     @SneakyThrows
     public InventoryDTO mapFromInventoryEntity(Inventory inventory) {
         if (inventory == null) {
