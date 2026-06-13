@@ -8,6 +8,7 @@ package com.upheadmanagment.millmitra.controllers.features.broker_app.route;
 
 import com.upheadmanagment.millmitra.controllers.BaseController;
 import com.upheadmanagment.millmitra.dto.features.broker_app.request.route.RoutesRequest;
+import com.upheadmanagment.millmitra.dto.features.broker_app.response.route.RetailerCountResponse;
 import com.upheadmanagment.millmitra.dto.features.broker_app.response.route.RoutesResponse;
 import com.upheadmanagment.millmitra.dto.request_response.GlobalResponse;
 import com.upheadmanagment.millmitra.exception.AppException;
@@ -112,6 +113,17 @@ public class RoutesController implements BaseController {
         response.setStatus(HttpStatus.OK.value());
         response.setData(routesService.getRoutesFromTodayVisits(salesPersonId));
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+        return ResponseEntity.ok(response);
+    }
+
+    @GetMapping("/retailer-count")
+    public ResponseEntity<GlobalResponse<RetailerCountResponse>> getRetailerCount(
+            @RequestParam Long routeId,
+            @RequestParam Long customerId) throws AppException {
+        GlobalResponse<RetailerCountResponse> response = new GlobalResponse<>();
+        response.setStatus(HttpStatus.OK.value());
+        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+        response.setData(routesService.getRetailerCountInRoute(routeId, customerId));
         return ResponseEntity.ok(response);
     }
 }

@@ -8,12 +8,16 @@ package com.upheadmanagment.millmitra.service.features.broker_app.route;
 
 import com.upheadmanagment.millmitra.dto.features.broker_app.helper.CustomResponseWithPage;
 import com.upheadmanagment.millmitra.dto.features.broker_app.request.route.RoutesRequest;
+import com.upheadmanagment.millmitra.dto.features.broker_app.response.route.RetailerCountResponse;
 import com.upheadmanagment.millmitra.dto.features.broker_app.response.route.RoutesResponse;
 import com.upheadmanagment.millmitra.dto.helper.Pagination;
+import com.upheadmanagment.millmitra.entity.contactmanagement.Broker;
+import com.upheadmanagment.millmitra.entity.contactmanagement.Customer;
 import com.upheadmanagment.millmitra.entity.features.broker_app.re_assign.Visit;
 import com.upheadmanagment.millmitra.entity.features.broker_app.route.Routes;
 import com.upheadmanagment.millmitra.enums.auth.Roles;
 import com.upheadmanagment.millmitra.exception.AppException;
+import com.upheadmanagment.millmitra.repository.contactmanagement.BrokerRepo;
 import com.upheadmanagment.millmitra.repository.features.broker_app.goal_planning.RoutesRepo;
 import com.upheadmanagment.millmitra.repository.features.broker_app.re_assign.VisitRepo;
 import com.upheadmanagment.millmitra.security.auth.UserAuthProvider;
@@ -45,6 +49,7 @@ public class RoutesService extends BrokerAppBaseService {
     private final MassagesUtil massagesUtil;
     private final UserAuthProvider userAuthProvider;
     private final VisitRepo visitRepo;
+    private final BrokerRepo brokerRepo;
 
     /**
      * getAllRoutes - Retrieves all routes with pagination and optional millId filter.
@@ -190,6 +195,59 @@ public class RoutesService extends BrokerAppBaseService {
         }
     }
 
+    /**
+     * getRetailerCountInRoute - Gets the count of retailers within a specific route for a customer.
+     * <p>
+     * Logic:
+     * Finds the route by ID, then counts all retailers (Brokers with associatedTrader=customerId and retailer=true and salesSupplier=true)
+     * that fall within the route's geographic area (center + radius using Haversine formula).
+     *
+     * @param routeId    The ID of the route.
+     * @param customerId The ID of the customer/distributor.
+     * @return RetailerCountResponse containing the route, customer, and retailer count.
+     * @throws AppException If the route is not found.
+     */
+    public RetailerCountResponse getRetailerCountInRoute(Long routeId, Long customerId) throws AppException {
+        Routes route = routesRepo.findByIdAndDeletedFalse(routeId)
+                .orElseThrow(() -> {
+                    log.error("Route with id {} not found when fetching retailer count", routeId);
+                    return new AppException(massagesUtil.languageProcess("global.entity.not.found.message", null));
+                });
+
+        // Validate customer/distributor exists
+        if (!customerRepo.existsByIdAndDeletedFalse(customerId)) {
+            log.error("Customer with id {} not found when fetching retailer count", customerId);
+            throw new AppException(massagesUtil.languageProcess("global.entity.not.found.message", null));
+        }
+
+        // Fetch all active retailers (sales suppliers who are retailers) associated with the given customer
+        List<Broker> allRetailers = brokerRepo.findAllByAssociatedTraderAndBlockFalseAndSalesSupplierTrueAndRetailerTrueAndDeletedFalse(customerId);
+
+        // Count retailers that fall within the route's geographic area
+        long retailerCount = 0;
+        if (route.getLatitude() != null && route.getLongitude() != null && route.getRadiusInKm() > 0) {
+            retailerCount = allRetailers.stream()
+                    .filter(retailer -> retailer.getLatitude() != null && retailer.getLongitude() != null)
+                    .filter(retailer -> {
+                        double distanceKm = calculateHaversineDistance(
+                                route.getLatitude(),
+                                route.getLongitude(),
+                                retailer.getLatitude(),
+                                retailer.getLongitude()
+                        );
+                        // Check if retailer falls within route's radius (with 1 km tolerance)
+                        return distanceKm <= (route.getRadiusInKm() + 1.0);
+                    })
+                    .count();
+        }
+
+        return RetailerCountResponse.builder()
+                .routeId(routeId)
+                .customerId(customerId)
+                .retailerCount(retailerCount)
+                .build();
+    }
+
     // ==========================
     // ===== Helper Methods =====
     // ==========================
@@ -204,8 +262,8 @@ public class RoutesService extends BrokerAppBaseService {
             for (Routes route : allRoutes) {
                 if (route.getLatitude() != null && route.getLongitude() != null) {
                     double distanceKm = calculateHaversineDistance(
-                            route.getLatitude().doubleValue(),
-                            route.getLongitude().doubleValue(),
+                            route.getLatitude(),
+                            route.getLongitude(),
                             latitude,
                             longitude
                     );
@@ -239,4 +297,3 @@ public class RoutesService extends BrokerAppBaseService {
     }
 
 }
-
