@@ -702,6 +702,27 @@ public class DispatchDeliveryService extends BaseService {
     }
 
     /**
+     * Update POD image URL for a delivery log.
+     *
+     * @param deliveryLogId the delivery log ID
+     * @param podImageUrl the POD image URL
+     * @return updated DeliveryLogDTO
+     * @throws EntityNotFoundException if delivery log not found
+     */
+    @Transactional
+    public DeliveryLogDTO updateDeliveryLogPodImage(Long deliveryLogId, String podImageUrl) throws EntityNotFoundException {
+        DeliveryLog deliveryLog = deliveryLogRepo.findById(deliveryLogId)
+                .orElseThrow(() -> new EntityNotFoundException(
+                    massagesUtil.languageProcess("DispatchDeliveryService.DeliveryLog.Invalid.message")));
+        
+        deliveryLog.setPodImageUrl(podImageUrl);
+        deliveryLog = deliveryLogRepo.save(deliveryLog);
+        
+        log.info("POD image updated for deliveryLogId={}, imageUrl={}", deliveryLogId, podImageUrl);
+        return modelMapper.map(deliveryLog, DeliveryLogDTO.class);
+    }
+
+    /**
      * Maps a DispatchDelivery entity to a DispatchDeliveryDTO.
      *
      * @param dispatchType The DispatchDelivery entity to map.
@@ -921,3 +942,4 @@ public class DispatchDeliveryService extends BaseService {
     private record ValidRequest(boolean allMatch, boolean partialDispatch) {
     }
 }
+
