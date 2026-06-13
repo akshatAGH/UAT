@@ -464,7 +464,9 @@ public class InboundService extends BaseService {
                             inbound.getUnloadingCharge() != null ?
                                     inbound.getUnloadingCharge().doubleValue() : 0
                     );
-                    voucher.setDate(inbound.getCreatedAt() != null ? inbound.getCreatedAt().toLocalDate() : null);
+                    voucher.setDate(inbound.getPaymentCompletionTime() != null ? inbound.getPaymentCompletionTime().toLocalDate() : (
+                            inbound.getCreatedAt() != null ? inbound.getCreatedAt().toLocalDate() : null
+                    ));
                     voucher.setBrokerCode(
                             inbound.getBroker() != null && inbound.getBroker().getTallyBrokerCode() != null ?
                                     inbound.getBroker().getTallyBrokerCode() : null
@@ -888,7 +890,9 @@ public class InboundService extends BaseService {
                             inbound.getUnloadingCharge() != null ?
                                     inbound.getUnloadingCharge().doubleValue() : 0
                     );
-                    voucher.setDate(inbound.getCreatedAt() != null ? inbound.getCreatedAt().toLocalDate() : null);
+                    voucher.setDate(inbound.getPaymentCompletionTime() != null ? inbound.getPaymentCompletionTime().toLocalDate() : (
+                            inbound.getCreatedAt() != null ? inbound.getCreatedAt().toLocalDate() : null
+                            ));
                     voucher.setBrokerCode(
                             inbound.getBroker() != null && inbound.getBroker().getTallyBrokerCode() != null ?
                                     inbound.getBroker().getTallyBrokerCode() : null
