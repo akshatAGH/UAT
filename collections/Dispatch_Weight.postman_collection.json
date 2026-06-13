@@ -1,0 +1,172 @@
+{
+  "info": {
+    "_postman_id": "d4e5f6a7-b8c9-4012-d3e4-f5a6b7c8d9e0",
+    "name": "Dispatch Weight API",
+    "description": "CRUD endpoints for dispatch weight records.\n\nBase path: `/api/v1/mill-mitra/dispatch-weights`\n\n## Collection variables\n| Variable | Example | Description |\n|----------|---------|-------------|\n| `base_url` | `http://localhost:8080` | Mill Mitra backend base URL |\n| `token` | `eyJhbGc...` | JWT from `POST /api/v1/mill-mitra/auth/login` |\n| `lang` | `en` | `Process_language` header (`en` / `hi`) |\n| `dispatch_delivery_id` | `101` | Target dispatch delivery ID |\n| `dispatch_weight_id` | `1` | Target dispatch weight ID |\n\n## Notes\n- A dispatch delivery can have at most one active (non-deleted) weight record.\n- New dispatches auto-create an empty weight row via `initDispatchWeight`; use **Update** to fill gross/tare/net values.\n- **Create** fails with 400 if a weight already exists for the given `dispatchDeliveryId`.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost:8080",
+      "type": "string"
+    },
+    {
+      "key": "token",
+      "value": "<your-jwt-token>",
+      "type": "string"
+    },
+    {
+      "key": "lang",
+      "value": "en",
+      "type": "string"
+    },
+    {
+      "key": "dispatch_delivery_id",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "dispatch_weight_id",
+      "value": "1",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "Create Dispatch Weight",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}",
+            "type": "text"
+          },
+          {
+            "key": "Process_language",
+            "value": "{{lang}}",
+            "type": "text"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"dispatchDeliveryId\": {{dispatch_delivery_id}},\n  \"weightTime\": \"2026-06-12T10:30:00.000\",\n  \"grossWeight\": 32500.0,\n  \"tareWeight\": 12500.0,\n  \"extraWeight\": 0.0,\n  \"netWeight\": 20000.0\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{base_url}}/api/v1/mill-mitra/dispatch-weights/create",
+          "host": ["{{base_url}}"],
+          "path": ["api", "v1", "mill-mitra", "dispatch-weights", "create"]
+        },
+        "description": "Creates a new dispatch weight for a dispatch delivery.\n\n**Required:** `dispatchDeliveryId`\n**Optional:** `weightTime`, `grossWeight`, `tareWeight`, `extraWeight`, `netWeight`\n\nReturns **201 Created** on success."
+      },
+      "response": []
+    },
+    {
+      "name": "Get All Dispatch Weights",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}",
+            "type": "text"
+          },
+          {
+            "key": "Process_language",
+            "value": "{{lang}}",
+            "type": "text"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/api/v1/mill-mitra/dispatch-weights/getAll",
+          "host": ["{{base_url}}"],
+          "path": ["api", "v1", "mill-mitra", "dispatch-weights", "getAll"]
+        },
+        "description": "Returns all non-deleted dispatch weight records."
+      },
+      "response": []
+    },
+    {
+      "name": "Update Dispatch Weight",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}",
+            "type": "text"
+          },
+          {
+            "key": "Process_language",
+            "value": "{{lang}}",
+            "type": "text"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"id\": {{dispatch_weight_id}},\n  \"dispatchDeliveryId\": {{dispatch_delivery_id}},\n  \"weightTime\": \"2026-06-12T11:00:00.000\",\n  \"grossWeight\": 32600.0,\n  \"tareWeight\": 12500.0,\n  \"extraWeight\": 50.0,\n  \"netWeight\": 20050.0\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{base_url}}/api/v1/mill-mitra/dispatch-weights/update",
+          "host": ["{{base_url}}"],
+          "path": ["api", "v1", "mill-mitra", "dispatch-weights", "update"]
+        },
+        "description": "Partially updates an existing dispatch weight.\n\n**Required:** `id`\nOnly non-null fields in the body are applied."
+      },
+      "response": []
+    },
+    {
+      "name": "Delete Dispatch Weight",
+      "request": {
+        "method": "DELETE",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}",
+            "type": "text"
+          },
+          {
+            "key": "Process_language",
+            "value": "{{lang}}",
+            "type": "text"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/api/v1/mill-mitra/dispatch-weights/delete?id={{dispatch_weight_id}}",
+          "host": ["{{base_url}}"],
+          "path": ["api", "v1", "mill-mitra", "dispatch-weights", "delete"],
+          "query": [
+            {
+              "key": "id",
+              "value": "{{dispatch_weight_id}}",
+              "description": "Dispatch weight record ID"
+            }
+          ]
+        },
+        "description": "Soft-deletes a dispatch weight record (`deleted = true`)."
+      },
+      "response": []
+    }
+  ]
+}

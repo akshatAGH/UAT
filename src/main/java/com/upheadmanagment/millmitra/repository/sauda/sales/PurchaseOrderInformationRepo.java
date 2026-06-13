@@ -60,6 +60,10 @@ public interface PurchaseOrderInformationRepo extends JpaRepository<PurchaseOrde
                         OR c.name LIKE CONCAT('%', :search, '%')
                         OR psr.product_sauda_id LIKE CONCAT('%', :search, '%')
                     )
+                    AND (
+                        :millIdsJson IS NULL
+                        OR JSON_OVERLAPS(poi.associated_mill_ids, CAST(:millIdsJson AS JSON))
+                    )
                     """,
             nativeQuery = true
     )
@@ -67,7 +71,8 @@ public interface PurchaseOrderInformationRepo extends JpaRepository<PurchaseOrde
             @Param("from") LocalDateTime from,
             @Param("to") LocalDateTime to,
             @Param("search") String search,
-            @Param("includeHidden") boolean includeHidden
+            @Param("includeHidden") boolean includeHidden,
+            @Param("millIdsJson") String millIdsJson
     );
 
     @Query(value = "SELECT * FROM purchase_order_information WHERE product_sauda_response_id = :productSaudaResponseId AND deleted = false", nativeQuery = true)

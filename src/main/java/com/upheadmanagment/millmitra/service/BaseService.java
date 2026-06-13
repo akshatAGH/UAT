@@ -49,6 +49,7 @@ import com.upheadmanagment.millmitra.dto.request_response.setting.production.Bag
 import com.upheadmanagment.millmitra.dto.request_response.setting.purchase.ShortageMarginDTO;
 import com.upheadmanagment.millmitra.dto.request_response.setting.purchase.StateDTO;
 import com.upheadmanagment.millmitra.dto.request_response.setting.sales.RegionDTO;
+import com.upheadmanagment.millmitra.dto.request_response.tally.BrokerCodeDTO;
 import com.upheadmanagment.millmitra.dto.request_response.tally.CollectionDTO;
 import com.upheadmanagment.millmitra.dto.request_response.tally.StockItemDTO;
 import com.upheadmanagment.millmitra.dto.request_response.tally.TemporaryLeaderDTO;
@@ -89,6 +90,7 @@ import com.upheadmanagment.millmitra.entity.settings.*;
 import com.upheadmanagment.millmitra.entity.settings.production.ProductionLine;
 import com.upheadmanagment.millmitra.entity.settings.purchase.*;
 import com.upheadmanagment.millmitra.entity.settings.sales.Region;
+import com.upheadmanagment.millmitra.entity.tally.BrokerCode;
 import com.upheadmanagment.millmitra.entity.tally.Collection;
 import com.upheadmanagment.millmitra.entity.tally.StockItem;
 import com.upheadmanagment.millmitra.entity.tally.TemporaryLeader;
@@ -933,6 +935,30 @@ public class BaseService {
      * @param inventory The `Inventory` entity to map.
      * @return The mapped `InventoryDTO` object with additional details.
      */
+    /**
+     * Resolves mill scope for report endpoints.
+     * Explicit {@code millId} wins; ADMIN without {@code millId} sees all mills; other roles use connected mills.
+     */
+    protected List<Long> resolveReportMillIds(Long millId) {
+        if (millId != null) {
+            return List.of(millId);
+        }
+        if (userAuthProvider.getUserDetails().getRoles().contains(Roles.ADMIN.name())) {
+            return List.of();
+        }
+        return Objects.requireNonNullElse(userAuthProvider.getUserDetails().getMills(), List.of());
+    }
+
+    protected boolean matchesAnyMill(List<Long> associatedMillIds, List<Long> filterMillIds) {
+        if (filterMillIds == null || filterMillIds.isEmpty()) {
+            return true;
+        }
+        if (associatedMillIds == null || associatedMillIds.isEmpty()) {
+            return false;
+        }
+        return associatedMillIds.stream().anyMatch(filterMillIds::contains);
+    }
+
     @SneakyThrows
     public InventoryDTO mapFromInventoryEntity(Inventory inventory) {
         if (inventory == null) {
@@ -2152,9 +2178,14 @@ public class BaseService {
      */
     protected InventoryStockReportDTO mapFromInventoryStockReportEntity(InventoryStockReport inventoryStockReport) {
         InventoryStockReportDTO inventoryStockReportDTO = modelMapper.map(inventoryStockReport, InventoryStockReportDTO.class);
-        inventoryStockReportDTO.setInventory(modelMapper.map(inventoryStockReport.getInventory(), InventoryDTO.class));
+        if (inventoryStockReport.getInventory() != null) {
+            inventoryStockReportDTO.setInventory(modelMapper.map(inventoryStockReport.getInventory(), InventoryDTO.class));
+            inventoryStockReportDTO.setInventoryId(inventoryStockReport.getInventory().getId());
+        }
         if (inventoryStockReport.getMillId() != null) {
-            inventoryStockReportDTO.setMillIds(List.of(inventoryStockReport.getMillId()));
+            List<Long> millIds = List.of(inventoryStockReport.getMillId());
+            inventoryStockReportDTO.setMillIds(millIds);
+            inventoryStockReportDTO.setAssociatedMillIds(millIds);
         }
         return inventoryStockReportDTO;
     }
@@ -2288,6 +2319,18 @@ public class BaseService {
         }
         StockItemDTO response = modelMapper.map(stockItem, StockItemDTO.class);
         response.setName(response.getName().strip());
+        return response;
+    }
+
+    public BrokerCodeDTO mapFromBrokerCodeEntity(BrokerCode brokerCode) {
+        if (brokerCode == null) {
+            return null;
+        }
+        BrokerCodeDTO response = modelMapper.map(brokerCode, BrokerCodeDTO.class);
+        response.setName(response.getName().strip());
+        if (response.getCode() != null) {
+            response.setCode(response.getCode().strip());
+        }
         return response;
     }
 

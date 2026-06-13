@@ -19,6 +19,7 @@ import java.util.List;
 @Builder
 // if any null value replace with 0
 public class InventoryStockReportDTO extends BaseDTO {
+    private Long inventoryId;
     private InventoryDTO inventory;
     private List<Long> millIds;
     private BigDecimal openingStock;

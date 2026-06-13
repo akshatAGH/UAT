@@ -40,6 +40,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
@@ -507,6 +508,7 @@ public class InventoryService extends BaseService {
         dto.setUpdatedBy(entry.getUpdatedBy());
         dto.setAssociatedMillIds(entry.getAssociatedMillIds());
         dto.setInventory(modelMapper.map(inventory, InventoryDTO.class));
+        dto.setInventoryId(inventory.getId());
         dto.setMillIds(entry.getAssociatedMillIds());
         dto.setOpeningStock(entry.getOpeningStock());
         dto.setReceivedStock(entry.getReceivedStock());
@@ -774,37 +776,187 @@ public class InventoryService extends BaseService {
 
     /**
      * Updates inventory stock report information.
+     * When {@code id} is present, updates the existing row in place.
+     * When {@code id} is null, creates (or upserts) a daily stock row on {@code createdAt}
+     * and recascades opening stock for all later persisted rows for the same inventory and mill.
      *
      * @param inventoryStockReports List of inventory stock report DTOs.
      * @return List of updated inventory stock report DTOs.
      */
+    @Transactional
     public List<InventoryStockReportDTO> updateInventoryStockReport(List<InventoryStockReportDTO> inventoryStockReports) {
         List<InventoryStockReportDTO> response = new ArrayList<>();
 
         List<Long> ids = inventoryStockReports.stream()
                 .map(InventoryStockReportDTO::getId)
-                .collect(Collectors.toList());
+                .filter(Objects::nonNull)
+                .toList();
 
-        Map<Long, InventoryStockReport> existingReports = inventoryStockReportRepo.findAllById(ids).stream()
+        Map<Long, InventoryStockReport> existingReports = ids.isEmpty()
+                ? Map.of()
+                : inventoryStockReportRepo.findAllById(ids).stream()
                 .collect(Collectors.toMap(InventoryStockReport::getId, Function.identity()));
 
-        List<InventoryStockReport> toSave = new ArrayList<>();
         for (InventoryStockReportDTO dto : inventoryStockReports) {
-            InventoryStockReport entity = existingReports.get(dto.getId());
-            if (entity != null) {
-                applyUpdates(dto, entity);
-                toSave.add(entity);
+            if (dto.getId() != null) {
+                InventoryStockReport entity = existingReports.get(dto.getId());
+                if (entity != null) {
+                    applyUpdates(dto, entity);
+                    inventoryStockReportRepo.save(entity);
+                    response.add(mapFromInventoryStockReportEntity(entity));
+                } else {
+                    log.info("InventoryStockReport not found for ID: {}", dto.getId());
+                }
             } else {
-                log.info("InventoryStockReport not found for ID: {}", dto.getId());
+                createStockReportOnDate(dto).forEach(entity ->
+                        response.add(mapFromInventoryStockReportEntity(entity)));
             }
         }
 
-        if (!toSave.isEmpty()) {
-            inventoryStockReportRepo.saveAll(toSave);
-            toSave.forEach(entity -> response.add(mapFromInventoryStockReportEntity(entity)));
+        return response;
+    }
+
+    /**
+     * Creates or updates a daily stock report on {@code createdAt} for each target mill,
+     * then recascades opening stock for subsequent persisted rows.
+     */
+    private List<InventoryStockReport> createStockReportOnDate(InventoryStockReportDTO dto) {
+        Long inventoryId = resolveInventoryId(dto);
+        Inventory inventory = inventoryRepo.findById(inventoryId)
+                .orElseThrow(() -> new RuntimeException(massagesUtil.languageProcess("inventory.not.found", null)));
+
+        LocalDateTime targetDateTime = Objects.requireNonNullElse(dto.getCreatedAt(), LocalDate.now().atStartOfDay());
+        LocalDate targetDate = targetDateTime.toLocalDate();
+        LocalDateTime dayStart = targetDate.atStartOfDay();
+        LocalDateTime dayEnd = targetDate.atTime(23, 59, 59);
+
+        List<Long> targetMills = resolveTargetMills(dto);
+        if (targetMills.isEmpty()) {
+            throw new RuntimeException(massagesUtil.languageProcess("global.mill.notFound.message", null));
         }
 
-        return response;
+        List<InventoryStockReport> savedReports = new ArrayList<>();
+        int millCount = targetMills.size();
+
+        for (int millIndex = 0; millIndex < targetMills.size(); millIndex++) {
+            Long millId = targetMills.get(millIndex);
+            Optional<InventoryStockReport> existingForDay = inventoryStockReportRepo
+                    .findByInventoryAndMillIdAndCreatedAtBetweenAndDeletedFalse(inventoryId, millId, dayStart, dayEnd);
+            boolean isNew = existingForDay.isEmpty();
+
+            InventoryStockReport entity = existingForDay
+                    .orElseGet(() -> buildNewStockReport(inventory, millId, dayStart));
+
+            applyStockValues(dto, entity, millCount, millIndex);
+            entity.setAssociatedMillIds(List.of(millId));
+            entity = inventoryStockReportRepo.saveAndFlush(entity);
+
+            if (isNew) {
+                inventoryStockReportRepo.updateCreatedAt(entity.getId(), dayStart);
+                entity.setCreatedAt(dayStart);
+            }
+
+            recascadeOpeningFromDate(inventoryId, millId, targetDate);
+            savedReports.add(entity);
+        }
+
+        return savedReports;
+    }
+
+    private InventoryStockReport buildNewStockReport(Inventory inventory, Long millId, LocalDateTime dayStart) {
+        BigDecimal opening = inventoryStockReportRepo
+                .findLastInventoryStockBefore(inventory.getId(), millId, dayStart)
+                .map(this::computeClosingStockFromEntity)
+                .orElse(BigDecimal.ZERO);
+
+        return InventoryStockReport.builder()
+                .inventory(inventory)
+                .millId(millId)
+                .openingStock(opening)
+                .receivedStock(BigDecimal.ZERO)
+                .issuedStock(BigDecimal.ZERO)
+                .paltiStock(BigDecimal.ZERO)
+                .productionStock(BigDecimal.ZERO)
+                .unusedStock(BigDecimal.ZERO)
+                .shortageStock(BigDecimal.ZERO)
+                .excessStock(BigDecimal.ZERO)
+                .build();
+    }
+
+    /**
+     * Recomputes opening stock for all persisted rows after {@code changedDate}
+     * for the same inventory and mill.
+     */
+    private void recascadeOpeningFromDate(Long inventoryId, Long millId, LocalDate changedDate) {
+        LocalDateTime dayStart = changedDate.atStartOfDay();
+        LocalDateTime dayEnd = changedDate.atTime(23, 59, 59);
+
+        BigDecimal runningClosing = inventoryStockReportRepo
+                .findByInventoryAndMillIdAndCreatedAtBetweenAndDeletedFalse(inventoryId, millId, dayStart, dayEnd)
+                .map(this::computeClosingStockFromEntity)
+                .orElse(BigDecimal.ZERO);
+
+        List<InventoryStockReport> subsequentReports = inventoryStockReportRepo
+                .findAllByInventoryIdAndMillIdAndDeletedFalseAndCreatedAtAfterOrderByCreatedAtAsc(
+                        inventoryId, millId, dayEnd);
+
+        if (subsequentReports.isEmpty()) {
+            return;
+        }
+
+        List<InventoryStockReport> toSave = new ArrayList<>();
+        for (InventoryStockReport report : subsequentReports) {
+            report.setOpeningStock(runningClosing);
+            runningClosing = computeClosingStockFromEntity(report);
+            toSave.add(report);
+        }
+        inventoryStockReportRepo.saveAll(toSave);
+        log.info("recascadeOpeningFromDate: updated opening for {} inventory stock rows after {} (inventoryId={}, millId={})",
+                toSave.size(), changedDate, inventoryId, millId);
+    }
+
+    private Long resolveInventoryId(InventoryStockReportDTO dto) {
+        if (dto.getInventoryId() != null) {
+            return dto.getInventoryId();
+        }
+        if (dto.getInventory() != null && dto.getInventory().getId() != null) {
+            return dto.getInventory().getId();
+        }
+        throw new RuntimeException(massagesUtil.languageProcess("inventory.not.found", null));
+    }
+
+    private List<Long> resolveTargetMills(InventoryStockReportDTO dto) {
+        if (dto.getMillIds() != null && !dto.getMillIds().isEmpty()) {
+            return dto.getMillIds();
+        }
+        if (dto.getAssociatedMillIds() != null && !dto.getAssociatedMillIds().isEmpty()) {
+            return dto.getAssociatedMillIds();
+        }
+        return resolveMills(null);
+    }
+
+    private void applyStockValues(InventoryStockReportDTO dto, InventoryStockReport entity, int millCount, int millIndex) {
+        if (millCount <= 1) {
+            applyUpdates(dto, entity);
+            return;
+        }
+        entity.setPaltiStock(splitAcrossMills(dto.getPaltiStock(), millCount, millIndex));
+        entity.setProductionStock(splitAcrossMills(dto.getProductionStock(), millCount, millIndex));
+        entity.setUnusedStock(splitAcrossMills(dto.getUnusedStock(), millCount, millIndex));
+        entity.setShortageStock(splitAcrossMills(dto.getShortageStock(), millCount, millIndex));
+        entity.setExcessStock(splitAcrossMills(dto.getExcessStock(), millCount, millIndex));
+    }
+
+    private BigDecimal splitAcrossMills(BigDecimal total, int millCount, int millIndex) {
+        BigDecimal safeTotal = Objects.requireNonNullElse(total, BigDecimal.ZERO);
+        if (millCount <= 1) {
+            return safeTotal;
+        }
+        BigDecimal base = safeTotal.divide(BigDecimal.valueOf(millCount), 3, RoundingMode.DOWN);
+        if (millIndex == millCount - 1) {
+            return safeTotal.subtract(base.multiply(BigDecimal.valueOf(millCount - 1)));
+        }
+        return base;
     }
 
     /**

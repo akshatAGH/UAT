@@ -158,14 +158,17 @@ public class InboundController {
     public ResponseEntity<Object> getInwardSummery(
             @RequestParam(name = "date", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime date,
             @RequestParam(name = "fromDate", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime fromDate,
-            @RequestParam(name = "toDate", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime toDate) throws JsonProcessingException {
+            @RequestParam(name = "toDate", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime toDate,
+            @RequestParam(name = "millId", required = false) Long millId,
+            @RequestParam(name = "order", required = false, defaultValue = "DESC") String order) throws JsonProcessingException {
         GlobalResponse<Object> response = new GlobalResponse<>();
+        List<Long> millIds = millId != null ? List.of(millId) : null;
         if (date != null) {
             fromDate = date.withHour(0).withMinute(0).withSecond(0);
             toDate = date.withHour(23).withMinute(59).withSecond(59);
-            response.setData(inboundService.getInwardSummery(fromDate, toDate, null));
+            response.setData(inboundService.getInwardSummery(fromDate, toDate, millIds, order));
         } else {
-            response.setData(inboundService.getInwardSummery(fromDate, toDate, null));
+            response.setData(inboundService.getInwardSummery(fromDate, toDate, millIds, order));
         }
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
