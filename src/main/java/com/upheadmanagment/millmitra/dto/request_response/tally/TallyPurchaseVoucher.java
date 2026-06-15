@@ -79,4 +79,8 @@ public class TallyPurchaseVoucher {
     private String narration;
     private String invoiceNumber;  // from Shipment entity
     private String tallyVoucherNumber;
+    private LocalDate invoiceDate;
+    private LocalDate form9RDate;
+    private LocalDate form5RDate;
+
 }

@@ -53,8 +53,6 @@ import com.upheadmanagment.millmitra.service.notification.FirebaseService;
 import com.upheadmanagment.millmitra.service.sauda.purchase.SaudaService;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import com.upheadmanagment.millmitra.utils.PartialUpdateUtil;
-import com.upheadmanagment.millmitra.utils.ReportQueryHelper;
-import org.springframework.data.domain.Sort;
 import jakarta.transaction.Transactional;
 import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
@@ -323,7 +321,7 @@ public class InboundService extends BaseService {
             groupedBySaudaId.computeIfAbsent(dto.getSaudaId(), k -> new ArrayList<>()).add(dto);
         }
 
-        return sortAndBuildInboundResponses(groupedBySaudaId, null);
+        return sortAndBuildInboundResponses(groupedBySaudaId);
     }
 
     /**
@@ -333,9 +331,6 @@ public class InboundService extends BaseService {
      * <p>
      * Logic:
      * - Fetches inbound details based on Sauda statuses, date range, and user role.
-     * - Date range uses unload completion ({@code unloading_report.updated_at} when bags are recorded),
-     *   otherwise {@link InboundDetails#getPaymentCompletionTime()} — so a truck that entered on an
-     *   earlier day but was unloaded/paid later appears on the correct business day.
      * - Groups the details by Sauda ID and maps them to InboundResponseDTO.
      *
      * @param fromDate the start date of the range
@@ -345,174 +340,35 @@ public class InboundService extends BaseService {
      * @throws JsonProcessingException if there is an error in JSON processing
      */
     public List<InboundResponseDTO> getInwardSummery(LocalDateTime fromDate, LocalDateTime toDate, List<Long> millIds) throws JsonProcessingException {
-        return getInwardSummery(fromDate, toDate, millIds, null);
-    }
-
-    public List<InboundResponseDTO> getInwardSummery(
-            LocalDateTime fromDate,
-            LocalDateTime toDate,
-            List<Long> millIds,
-            String order
-    ) throws JsonProcessingException {
         List<String> saudaStatuses = List.of(SaudaStatus.PAYMENT_COMPLETED.name(), SaudaStatus.UNLOADING_COMPLETE.name());
         boolean isAdmin = userAuthProvider.getUserDetails().getRoles().contains(Roles.ADMIN.name());
         LocalDateTime effectiveFromDate = Objects.requireNonNullElse(fromDate, Objects.requireNonNullElse(toDate, LocalDateTime.now()));
         LocalDateTime effectiveToDate = Objects.requireNonNullElse(toDate, effectiveFromDate);
         LocalDateTime startDate = effectiveFromDate.toLocalDate().atStartOfDay();
         LocalDateTime endDate = effectiveToDate.toLocalDate().atTime(23, 59, 59);
-
-        List<Long> resolvedMillIds = millIds;
-        if (resolvedMillIds == null || resolvedMillIds.isEmpty()) {
-            resolvedMillIds = resolveReportMillIds(null);
-        }
-        boolean applyMillFilter = !resolvedMillIds.isEmpty();
-
-        List<InboundDetails> summaryEntities;
-        if (applyMillFilter) {
-            String millsJson = objectMapper.writeValueAsString(resolvedMillIds);
-            summaryEntities = inboundDetailsRepo.findAllBySaudaStatusesAndInwardSummaryDateBetweenAndMillIdsWithin(
-                    saudaStatuses, startDate, endDate, millsJson);
-        } else if (isAdmin) {
-            summaryEntities = inboundDetailsRepo.findAllBySaudaStatusesAndInwardSummaryDateBetween(
-                    saudaStatuses, startDate, endDate);
+        String millsJson;
+        if (Objects.isNull(millIds)) {
+            millsJson = objectMapper.writeValueAsString(Objects.requireNonNullElse(userAuthProvider.getUserDetails().getMills(), List.of()));
         } else {
-            String millsJson = objectMapper.writeValueAsString(
-                    Objects.requireNonNullElse(userAuthProvider.getUserDetails().getMills(), List.of()));
-            summaryEntities = inboundDetailsRepo.findAllBySaudaStatusesAndInwardSummaryDateBetweenAndMillIdsWithin(
-                    saudaStatuses, startDate, endDate, millsJson);
+            millsJson = objectMapper.writeValueAsString(millIds);
         }
-
-        Map<Long, List<InboundingDTO>> groupedBySaudaId = summaryEntities.stream()
+        Map<Long, List<InboundingDTO>> groupedBySaudaId;
+        List<InboundDetails> summaryEntities = isAdmin
+                ? inboundDetailsRepo.findAllBySaudaStatusesAndPaymentCompletionTimeBetween(saudaStatuses, startDate, endDate)
+                : inboundDetailsRepo.findAllBySaudaStatusesAndPaymentCompletionTimeBetweenAndMillIdsWithin(saudaStatuses, startDate, endDate, millsJson);
+        groupedBySaudaId = summaryEntities.stream()
                 .map(this::mapInwardSummaryInbound)
                 .filter(Objects::nonNull)
                 .collect(Collectors.groupingBy(InboundingDTO::getSaudaId));
 
-        return sortAndBuildInboundResponses(groupedBySaudaId, order);
-    }
-
-    public List<TallyPurchaseVoucher> getPurchaseVoucherPreview(LocalDateTime fromDate, LocalDateTime toDate, List<Long> millIds) throws JsonProcessingException {
-        List<String> saudaStatuses = List.of(SaudaStatus.PAYMENT_COMPLETED.name(), SaudaStatus.UNLOADING_COMPLETE.name());
-
-        LocalDateTime start = fromDate.toLocalDate().atStartOfDay();
-        LocalDateTime end = toDate.toLocalDate().plusDays(1).atStartOfDay().minusSeconds(1);
-        List<InboundDetails> inboundEntities = inboundDetailsRepo.findAllBySaudaStatusesAndPaymentCompletionTimeBetween(saudaStatuses, start, end);
-
-        List<InboundingDTO> inboundDTOs = inboundEntities.stream()
-                .map(this::mapFromInboundDetailsEntity)
+        return groupedBySaudaId.entrySet().stream()
+                .filter(entry -> entry.getKey() != null && entry.getValue() != null && !entry.getValue().isEmpty())
+                .map(entry -> InboundResponseDTO.builder()
+                        .inboundingDetails(entry.getValue())
+                        .saudaBookDetails(saudaService.mapToSaudaBookEntity(
+                                saudaBookRepo.findById(entry.getKey()).orElse(SaudaBook.builder().build())))
+                        .build())
                 .toList();
-
-        Set<Long> supplierIds = inboundDTOs.stream()
-                .filter(i -> i.getShipment() != null)
-                .map(i -> i.getShipment().getSupplierId())
-                .filter(Objects::nonNull)
-                .collect(Collectors.toSet());
-
-        Map<Long, PartyDto> supplierMap =
-                partyRepo.findAllById(supplierIds)
-                        .stream()
-                        .collect(Collectors.toMap(
-                                Party::getId,
-                                this::mapFromPartyEntity
-                        ));
-        Set<Long> saudaIds = inboundDTOs.stream()
-                .map(InboundingDTO::getSaudaId)
-                .collect(Collectors.toSet());
-
-        Map<Long, SaudaBookDTO> saudaMap =
-                saudaBookRepo.findAllById(saudaIds)
-                        .stream()
-                        .collect(Collectors.toMap(
-                                SaudaBook::getId,
-                                saudaService::mapToSaudaBookEntity
-                        ));
-
-        return inboundDTOs.stream()
-                .map(inbound -> {
-
-                    inbound.setClaims(claimsInformationForTallyPreview(inbound));
-
-                    if (inbound.getShipment() != null && inbound.getShipment().getSupplierResponse() == null) {
-                        Long supplierId = inbound.getShipment().getSupplierId();
-                        if (supplierId != null) {
-                            inbound.getShipment()
-                                    .setSupplierResponse(supplierMap.get(supplierId));
-                        }
-                    }
-
-                    SaudaBookDTO sauda = saudaMap.get(inbound.getSaudaId());
-
-                    TallyPurchaseVoucher voucher = new TallyPurchaseVoucher();
-
-                    voucher.setInboundId(inbound.getId());
-                    voucher.setPartyName(inbound.getParty() != null && inbound.getParty().getName() != null ? inbound.getParty().getName() : null);
-                    voucher.setPartyState(inbound.getParty() != null && inbound.getParty().getState() != null ? inbound.getParty().getState() : null);
-                    String defaultReference = inbound.getShipment() != null && inbound.getShipment().getInvoiceNumber() != null
-                            ? inbound.getShipment().getInvoiceNumber() : null;
-                    voucher.setTallyVoucherNumber(inbound.getTallyVoucherNumber());
-                    voucher.setReference(StringUtils.hasText(inbound.getTallyVoucherNumber())
-                            ? inbound.getTallyVoucherNumber() : defaultReference);
-                    // Set invoice number from shipment entity
-                    voucher.setInvoiceNumber(inbound.getShipment() != null && inbound.getShipment().getInvoiceNumber() != null ? inbound.getShipment().getInvoiceNumber() : null);
-                    voucher.setRate(sauda != null && sauda.getPrice() != null ? sauda.getPrice().doubleValue() : 0);
-                    voucher.setQuantity(inbound.getFinalWeight() != null ? inbound.getFinalWeight().doubleValue() : 0);
-                    voucher.setGrossWeightOrNetWeight(inbound.getFinalGrossWeight() != null ? "GROSS" : "NET");
-                    SaudaTermEnums.PaymentTerm paymentTerm = sauda != null && sauda.getSaudaTerm() != null
-                            ? sauda.getSaudaTerm().getPaymentTerm() : null;
-                    voucher.setDiscount(paymentTerm != null ? paymentTerm.getCashDiscountPercent() : 0);
-                    voucher.setSoudaRetention(calculateSoudaRetentionAmount(sauda, inbound.getFinalWeight()));
-                    voucher.setUnloadingCharges(
-                            inbound.getUnloadingCharge() != null ?
-                                    inbound.getUnloadingCharge().doubleValue() : 0
-                    );
-                    voucher.setDate(inbound.getPaymentCompletionTime() != null ? inbound.getPaymentCompletionTime().toLocalDate() : (
-                            inbound.getCreatedAt() != null ? inbound.getCreatedAt().toLocalDate() : null
-                    ));
-                    voucher.setBrokerCode(
-                            inbound.getBroker() != null && inbound.getBroker().getTallyBrokerCode() != null ?
-                                    inbound.getBroker().getTallyBrokerCode() : null
-                    );
-                    voucher.setTruckNumber(
-                            inbound.getShipment() != null ?
-                                    inbound.getShipment().getTruckNumber() : null
-                    );
-                    voucher.setClaims(inbound.getClaims() != null ? inbound.getClaims() : List.of());
-                    voucher.setGodownLocation(
-                            inbound.getGodown() != null && inbound.getGodown().getName() != null ?
-                                    inbound.getGodown().getName() : null
-                    );
-                    voucher.setLess(
-                            inbound.getLess() != null ? inbound.getLess().doubleValue() :
-                                    voucher.getQuantity() * 0.01
-                    );
-
-                    voucher.setBrokerName(inbound.getBroker() != null ? inbound.getBroker().getName() : null);
-                    voucher.setBags(inbound.getUnloadingReport() != null && inbound.getUnloadingReport().getTotalBags() != null ? inbound.getUnloadingReport().getTotalBags().intValue() : null);
-                    voucher.setBiltyNo(inbound.getBiltyNo());
-                    voucher.setDeliveryDestination(inbound.getDeliveryDestination());
-                    voucher.setForm9R(inbound.getForm9R());
-                    voucher.setForm5R(inbound.getForm5R());
-                    voucher.setNarration(inbound.getRemark());
-
-                    // TDS amount: 1% of (quantity × rate) when tdsApplicable is true
-                    if (inbound.isTdsApplicable()) {
-                        double purchaseValue = voucher.getQuantity() * voucher.getRate();
-                        double tdsPercentage = (inbound.getShipment().getSupplierResponse() != null
-                                ? inbound.getShipment().getSupplierResponse().getTdsPercentage() != null
-                                ? inbound.getShipment().getSupplierResponse().getTdsPercentage() : 0 : 0) / 100;
-                        voucher.setTdsAmount(BigDecimal.valueOf(purchaseValue * tdsPercentage)
-                                .setScale(2, RoundingMode.HALF_UP).doubleValue());
-                    } else {
-                        voucher.setTdsAmount(0);
-                    }
-
-                    // RTGS amount stored on the inbound record
-                    voucher.setRtgsAmount(
-                            inbound.getRtgsAmount() != null ? inbound.getRtgsAmount().doubleValue() : 0
-                    );
-
-                    return voucher;
-
-                }).toList();
     }
 
     /**
@@ -633,7 +489,7 @@ public class InboundService extends BaseService {
             }
             groupedBySaudaId.computeIfAbsent(dto.getSaudaId(), k -> new ArrayList<>()).add(dto);
         }
-        return sortAndBuildInboundResponses(groupedBySaudaId, null);
+        return sortAndBuildInboundResponses(groupedBySaudaId);
     }
 
     private boolean isValidInboundResponseRecord(InboundDetails entity, InboundingDTO dto) {
@@ -661,39 +517,31 @@ public class InboundService extends BaseService {
         return inboundingDTO;
     }
 
-    private List<InboundResponseDTO> sortAndBuildInboundResponses(Map<Long, List<InboundingDTO>> groupedBySaudaId, String order) {
-        Sort.Direction createdAtOrder = ReportQueryHelper.parseCreatedAtOrder(order);
-        boolean desc = createdAtOrder == Sort.Direction.DESC;
-        Comparator<LocalDateTime> createdAtComparator = ReportQueryHelper.createdAtComparator(createdAtOrder);
-        Comparator<Long> idComparator = desc
-                ? Comparator.nullsLast(Comparator.reverseOrder())
-                : Comparator.nullsLast(Comparator.naturalOrder());
-        Comparator<InboundingDTO> inboundCreatedAtComparator = Comparator
-                .comparing(InboundingDTO::getCreatedAt, createdAtComparator)
-                .thenComparing(InboundingDTO::getId, idComparator);
+    private List<InboundResponseDTO> sortAndBuildInboundResponses(Map<Long, List<InboundingDTO>> groupedBySaudaId) {
+        Comparator<InboundingDTO> inboundCreatedAtDesc = Comparator
+                .comparing(InboundingDTO::getCreatedAt, Comparator.nullsLast(Comparator.reverseOrder()))
+                .thenComparing(InboundingDTO::getId, Comparator.nullsLast(Comparator.reverseOrder()));
 
         List<Map.Entry<Long, List<InboundingDTO>>> sortedGroups = groupedBySaudaId.entrySet().stream()
                 .filter(entry -> entry.getKey() != null && entry.getValue() != null && !entry.getValue().isEmpty())
-                .map(entry -> Map.entry(entry.getKey(), entry.getValue().stream()
-                        .filter(dto -> dto != null && dto.getId() != null)
-                        .toList()))
+                .map(entry -> {
+                    List<InboundingDTO> filtered = entry.getValue().stream()
+                            .filter(dto -> dto != null && dto.getId() != null)
+                            .sorted(inboundCreatedAtDesc)
+                            .collect(Collectors.toCollection(ArrayList::new));
+                    return Map.<Long, List<InboundingDTO>>entry(entry.getKey(), filtered);
+                })
                 .filter(entry -> !entry.getValue().isEmpty())
                 .collect(Collectors.toCollection(ArrayList::new));
 
-        for (Map.Entry<Long, List<InboundingDTO>> entry : sortedGroups) {
-            if (entry.getValue() != null) {
-                entry.getValue().sort(inboundCreatedAtComparator);
-            }
-        }
-
         sortedGroups.sort(Comparator
-                .comparing((Map.Entry<Long, List<InboundingDTO>> entry) -> getLatestInboundForSort(entry.getValue(), createdAtOrder),
-                        Comparator.nullsLast(inboundCreatedAtComparator))
-                .thenComparing(Map.Entry::getKey, idComparator));
+                .comparing((Map.Entry<Long, List<InboundingDTO>> entry) -> getLatestInboundForSort(entry.getValue()),
+                        Comparator.nullsLast(inboundCreatedAtDesc))
+                .thenComparing(Map.Entry::getKey, Comparator.nullsLast(Comparator.reverseOrder())));
 
         return sortedGroups.stream()
                 .map(entry -> {
-                    InboundingDTO latestInbound = getLatestInboundForSort(entry.getValue(), createdAtOrder);
+                    InboundingDTO latestInbound = getLatestInboundForSort(entry.getValue());
                     return InboundResponseDTO.builder()
                             .inboundingDetails(entry.getValue())
                             .saudaBookDetails(saudaService.mapToSaudaBookEntity(
@@ -705,19 +553,14 @@ public class InboundService extends BaseService {
                 .toList();
     }
 
-    private InboundingDTO getLatestInboundForSort(List<InboundingDTO> inboundingDetails, Sort.Direction createdAtOrder) {
+    private InboundingDTO getLatestInboundForSort(List<InboundingDTO> inboundingDetails) {
         if (inboundingDetails == null || inboundingDetails.isEmpty()) {
             return null;
         }
-        Comparator<InboundingDTO> comparator = Comparator
-                .comparing(InboundingDTO::getCreatedAt, ReportQueryHelper.createdAtComparator(createdAtOrder))
-                .thenComparing(InboundingDTO::getId, createdAtOrder == Sort.Direction.ASC
-                        ? Comparator.nullsLast(Comparator.naturalOrder())
-                        : Comparator.nullsLast(Comparator.reverseOrder()));
         return inboundingDetails.stream()
                 .filter(Objects::nonNull)
-                .sorted(comparator)
-                .reduce((first, second) -> second)
+                .max(Comparator.comparing(InboundingDTO::getCreatedAt, Comparator.nullsLast(Comparator.naturalOrder()))
+                        .thenComparing(InboundingDTO::getId, Comparator.nullsLast(Comparator.naturalOrder())))
                 .orElse(null);
     }
 
@@ -868,8 +711,8 @@ public class InboundService extends BaseService {
                     // Tally-declared ledger name takes priority; fall back to display name
                     voucher.setPartyName(inbound.getParty() != null
                             ? (StringUtils.hasLength(inbound.getParty().getTallyPartyLedger())
-                            ? inbound.getParty().getTallyPartyLedger()
-                            : inbound.getParty().getName())
+                               ? inbound.getParty().getTallyPartyLedger()
+                               : inbound.getParty().getName())
                             : null);
                     voucher.setPartyState(inbound.getParty() != null && inbound.getParty().getState() != null ? inbound.getParty().getState() : null);
                     String defaultReference = inbound.getShipment() != null && inbound.getShipment().getInvoiceNumber() != null
@@ -877,8 +720,9 @@ public class InboundService extends BaseService {
                     voucher.setTallyVoucherNumber(inbound.getTallyVoucherNumber());
                     voucher.setReference(StringUtils.hasText(inbound.getTallyVoucherNumber())
                             ? inbound.getTallyVoucherNumber() : defaultReference);
-                    // Set invoice number from shipment entity
+                    // Set invoice number and date from shipment entity
                     voucher.setInvoiceNumber(inbound.getShipment() != null && inbound.getShipment().getInvoiceNumber() != null ? inbound.getShipment().getInvoiceNumber() : null);
+                    voucher.setInvoiceDate(inbound.getShipment() != null ? inbound.getShipment().getInvoiceDate().toLocalDate() : null);
                     voucher.setRate(sauda != null && sauda.getPrice() != null ? sauda.getPrice().doubleValue() : 0);
                     voucher.setQuantity(inbound.getFinalWeight() != null ? inbound.getFinalWeight().doubleValue() : 0);
                     voucher.setGrossWeightOrNetWeight(inbound.getFinalGrossWeight() != null ? "GROSS" : "NET");
@@ -968,16 +812,13 @@ public class InboundService extends BaseService {
                     // Discount: TRN_DAYS 1% CD, THREE_TO_FOUR_DAYS 2% CD
                     BigDecimal discountAmountBD = cashDiscountPercent > 0
                             ? grossAmountBD.multiply(BigDecimal.valueOf(cashDiscountPercent))
-                                    .divide(BigDecimal.valueOf(100), 0, RoundingMode.HALF_UP)
+                            .divide(BigDecimal.valueOf(100), 0, RoundingMode.HALF_UP)
                             : BigDecimal.ZERO;
 
                     BigDecimal subtotalAfterDiscountBD = grossAmountBD.subtract(discountAmountBD);
-                    BigDecimal retentionPctBD = (sauda != null && sauda.getSaudaTerm() != null && sauda.getSaudaTerm().getSaudaRetention() != null)
-                            ? sauda.getSaudaTerm().getSaudaRetention().divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP)
-                            : BigDecimal.ZERO;
-                    BigDecimal retentionAmountBD = Objects.requireNonNullElse(inbound.getFinalWeight(), BigDecimal.ZERO)
-                            .multiply(retentionPctBD).setScale(0, RoundingMode.HALF_UP);
-                    voucher.setSoudaRetention(retentionAmountBD.doubleValue());
+                    double retentionAmount = calculateSoudaRetentionAmount(sauda, inbound.getFinalWeight());
+                    voucher.setSoudaRetention(retentionAmount);
+                    BigDecimal retentionAmountBD = BigDecimal.valueOf(retentionAmount);
                     BigDecimal amountAfterRetentionBD = subtotalAfterDiscountBD.subtract(retentionAmountBD);
                     BigDecimal qualityClaimAmountBD = BigDecimal.ZERO;
                     if (inbound.getClaims() != null) {
@@ -1056,6 +897,8 @@ public class InboundService extends BaseService {
                     voucher.setBiltyNo(inbound.getBiltyNo());
                     voucher.setForm9R(inbound.getForm9R());
                     voucher.setForm5R(inbound.getForm5R());
+                    voucher.setForm9RDate(inbound.getForm9RDate() != null ? inbound.getForm9RDate().toLocalDate() : null);
+                    voucher.setForm5RDate(inbound.getForm5RDate() != null ? inbound.getForm5RDate().toLocalDate() : null);
                     voucher.setBags(inbound.getShipment() != null ? inbound.getShipment().getBags() : null);
 
                     // Dynamic deliveryDestination resolving with fallbacks
@@ -2197,10 +2040,7 @@ public class InboundService extends BaseService {
      * claimsInformationForTallyPreview
      * <p>
      * Duplicate of {@link #claimsInformationForTally} used exclusively by
-     * {@link #getPurchaseVoucherPreview}.  Differences from the original:
      * <ul>
-     *   <li>Uses {@link #getClaimInformationForTally} which fetches by ID without a
-     *       per-user mill-scope filter, so valid records are never rejected with 404.</li>
      *   <li>Guards against a {@code null} shipment before accessing freight amount.</li>
      * </ul>
      *
@@ -2377,7 +2217,7 @@ public class InboundService extends BaseService {
     }
 
     private void applyWheatStockReceivedChange(InboundDetails inbound, BigDecimal oldFinalWeight,
-            LocalDateTime oldPaymentCompletionTime, LocalDateTime oldCreatedAt) {
+                                               LocalDateTime oldPaymentCompletionTime, LocalDateTime oldCreatedAt) {
         BigDecimal partyWeight = resolvePartyWeight(inbound.getShipmentId());
         BigDecimal oldKg = Objects.requireNonNullElse(resolveReceivedStockKg(oldFinalWeight, partyWeight),
                 BigDecimal.ZERO);
