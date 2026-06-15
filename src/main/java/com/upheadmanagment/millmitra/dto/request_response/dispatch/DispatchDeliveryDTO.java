@@ -70,7 +70,7 @@ public class DispatchDeliveryDTO extends BaseDTO {
     private String tallyVoucherNumber;
 
     /**
-     * POD (Proof of Delivery) image URL - can be uploaded after delivery
+     * POD (Proof of Delivery) image URLs - can be uploaded after delivery
      */
-    private String podImageUrl;
+    private List<String> podImageUrls;
 }

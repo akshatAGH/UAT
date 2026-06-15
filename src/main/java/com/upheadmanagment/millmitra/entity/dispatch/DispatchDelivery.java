@@ -10,6 +10,7 @@ import com.upheadmanagment.millmitra.entity.BaseEntity;
 import com.upheadmanagment.millmitra.enums.sales.DeliveryType;
 import com.upheadmanagment.millmitra.enums.sales.DispatchStatus;
 import com.upheadmanagment.millmitra.enums.sales.DispatchType;
+import com.upheadmanagment.millmitra.serializer.PodImageUrlsSerializer;
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.DynamicUpdate;
@@ -17,6 +18,7 @@ import org.hibernate.annotations.SQLRestriction;
 import org.hibernate.envers.Audited;
 
 import java.math.BigDecimal;
+import java.util.List;
 
 @EqualsAndHashCode(callSuper = true)
 @Entity
@@ -63,10 +65,11 @@ public class DispatchDelivery extends BaseEntity {
     private String tallyVoucherNumber;
 
     /**
-     * POD (Proof of Delivery) image URL - uploaded after delivery to broker/party
+     * POD (Proof of Delivery) image URLs - uploaded after delivery to broker/party
      */
-    @Column(columnDefinition = "LONGTEXT")
-    private String podImageUrl;
+    @Convert(converter = PodImageUrlsSerializer.class)
+    @Column(name = "pod_image_url", columnDefinition = "LONGTEXT")
+    private List<String> podImageUrls;
 
     @Builder.Default
     @Column(nullable = false)
