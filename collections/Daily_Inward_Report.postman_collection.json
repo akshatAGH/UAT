@@ -1,0 +1,131 @@
+{
+	"info": {
+		"_postman_id": "f4c2a8d1-9b6e-4f21-a3d7-daily-inward-report",
+		"name": "Daily Inward Report",
+		"description": "Test endpoints for daily inward Excel report download and email delivery.",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"item": [
+		{
+			"name": "Download Daily Inward Report Excel",
+			"request": {
+				"method": "GET",
+				"header": [
+					{
+						"key": "Authorization",
+						"value": "Bearer {{token}}",
+						"type": "text"
+					},
+					{
+						"key": "Process_language",
+						"value": "en",
+						"type": "text"
+					}
+				],
+				"url": {
+					"raw": "{{base_url}}/api/v1/mill-mitra/csv-reports/daily-inward-report?millIds=1&millIds=2",
+					"host": [
+						"{{base_url}}"
+					],
+					"path": [
+						"api",
+						"v1",
+						"mill-mitra",
+						"csv-reports",
+						"daily-inward-report"
+					],
+					"query": [
+						{
+							"key": "startDate",
+							"value": "2026-06-15T00:00:00",
+							"disabled": true
+						},
+						{
+							"key": "endDate",
+							"value": "2026-06-15T23:59:59",
+							"disabled": true
+						},
+						{
+							"key": "millIds",
+							"value": "1"
+						},
+						{
+							"key": "millIds",
+							"value": "2"
+						}
+					]
+				},
+				"description": "Downloads the daily inward report Excel file without sending email."
+			},
+			"response": []
+		},
+		{
+			"name": "Send Daily Inward Report Test Email",
+			"request": {
+				"method": "GET",
+				"header": [
+					{
+						"key": "Authorization",
+						"value": "Bearer {{token}}",
+						"type": "text"
+					},
+					{
+						"key": "Process_language",
+						"value": "en",
+						"type": "text"
+					}
+				],
+				"url": {
+					"raw": "{{base_url}}/api/v1/mill-mitra/scheduler/test/daily-inward-report-email?email=sunitmal1832002@gmail.com&millIds=1&millIds=2",
+					"host": [
+						"{{base_url}}"
+					],
+					"path": [
+						"api",
+						"v1",
+						"mill-mitra",
+						"scheduler",
+						"test",
+						"daily-inward-report-email"
+					],
+					"query": [
+						{
+							"key": "email",
+							"value": "sunitmal1832002@gmail.com"
+						},
+						{
+							"key": "millIds",
+							"value": "1"
+						},
+						{
+							"key": "millIds",
+							"value": "2"
+						},
+						{
+							"key": "startDate",
+							"value": "2026-06-15T00:00:00",
+							"disabled": true
+						},
+						{
+							"key": "endDate",
+							"value": "2026-06-15T23:59:59",
+							"disabled": true
+						}
+					]
+				},
+				"description": "Sends the daily inward report Excel attachment to the test receiver email."
+			},
+			"response": []
+		}
+	],
+	"variable": [
+		{
+			"key": "base_url",
+			"value": "http://localhost:8080"
+		},
+		{
+			"key": "token",
+			"value": ""
+		}
+	]
+}

@@ -29,9 +29,7 @@ public final class ReportQueryHelper {
     }
 
     public static Sort productSaudaNativeSort(Sort.Direction direction) {
-        return direction == Sort.Direction.ASC
-                ? JpaSort.unsafe("psr.created_at").ascending().and(JpaSort.unsafe("psr.id").ascending())
-                : JpaSort.unsafe("psr.created_at").descending().and(JpaSort.unsafe("psr.id").descending());
+        return createdAtNativeSort(direction);
     }
 
     public static Comparator<LocalDateTime> createdAtComparator(Sort.Direction direction) {
