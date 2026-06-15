@@ -9,8 +9,6 @@ package com.upheadmanagment.millmitra.dto.features.broker_app.response.route;
 import com.upheadmanagment.millmitra.dto.request_response.BaseDTO;
 import lombok.*;
 
-import java.math.BigDecimal;
-
 /**
  * RoutesDTO Data Transfer Object for Routes entity.
  *
@@ -26,8 +24,8 @@ public class RoutesResponse extends BaseDTO {
     private Long millId;
     private String routeName;
     private String areaCovered;
-    private BigDecimal latitude;
-    private BigDecimal longitude;
+    private Double latitude;
+    private Double longitude;
     private double radiusInKm;
 }
 

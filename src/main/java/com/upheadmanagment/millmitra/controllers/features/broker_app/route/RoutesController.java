@@ -8,6 +8,7 @@ package com.upheadmanagment.millmitra.controllers.features.broker_app.route;
 
 import com.upheadmanagment.millmitra.controllers.BaseController;
 import com.upheadmanagment.millmitra.dto.features.broker_app.request.route.RoutesRequest;
+import com.upheadmanagment.millmitra.dto.features.broker_app.response.route.RetailerCountResponse;
 import com.upheadmanagment.millmitra.dto.features.broker_app.response.route.RoutesResponse;
 import com.upheadmanagment.millmitra.dto.request_response.GlobalResponse;
 import com.upheadmanagment.millmitra.exception.AppException;
@@ -18,6 +19,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
 
 /**
  * RoutesController
@@ -101,6 +104,26 @@ public class RoutesController implements BaseController {
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
         response.setData(routesService.deleteRoute(id));
+        return ResponseEntity.ok(response);
+    }
+
+    @GetMapping("/routes-from-today-visits")
+    public ResponseEntity<GlobalResponse<List<RoutesResponse>>> getRoutesFromTodayVisits(@RequestParam Long salesPersonId) throws AppException {
+        GlobalResponse<List<RoutesResponse>> response = new GlobalResponse<>();
+        response.setStatus(HttpStatus.OK.value());
+        response.setData(routesService.getRoutesFromTodayVisits(salesPersonId));
+        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+        return ResponseEntity.ok(response);
+    }
+
+    @GetMapping("/retailer-count")
+    public ResponseEntity<GlobalResponse<RetailerCountResponse>> getRetailerCount(
+            @RequestParam Long routeId,
+            @RequestParam Long customerId) throws AppException {
+        GlobalResponse<RetailerCountResponse> response = new GlobalResponse<>();
+        response.setStatus(HttpStatus.OK.value());
+        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+        response.setData(routesService.getRetailerCountInRoute(routeId, customerId));
         return ResponseEntity.ok(response);
     }
 }

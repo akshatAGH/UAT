@@ -101,4 +101,26 @@ public interface VisitRepo extends JpaRepository<Visit, Long> {
             @Param("startDate") LocalDateTime startDate,
             @Param("endDate") LocalDateTime endDate
     );
+
+    /**
+     * Find all visits for a user within a date range (by visit start time)
+     *
+     * @param userId The user ID
+     * @param startDate Start of date range
+     * @param endDate End of date range
+     * @return List of visits within the date range
+     */
+    @Query("""
+            SELECT v
+            FROM Visit v
+            WHERE v.userId = :userId
+              AND v.deleted = false
+              AND v.visitStart BETWEEN :startDate AND :endDate
+            ORDER BY v.visitStart DESC
+            """)
+    List<Visit> findByUserIdAndVisitStartBetweenAndDeletedFalse(
+            @Param("userId") Long userId,
+            @Param("startDate") LocalDateTime startDate,
+            @Param("endDate") LocalDateTime endDate
+    );
 }

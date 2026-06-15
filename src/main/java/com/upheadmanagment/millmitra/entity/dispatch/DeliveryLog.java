@@ -7,10 +7,7 @@
 package com.upheadmanagment.millmitra.entity.dispatch;
 
 import com.upheadmanagment.millmitra.entity.BaseEntity;
-import jakarta.persistence.Entity;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
+import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.DynamicUpdate;
 import org.hibernate.envers.Audited;
@@ -33,5 +30,11 @@ public class DeliveryLog extends BaseEntity {
     private String truckName;
     private String inTime;
     private String outTime;
+
+    /**
+     * POD (Proof of Delivery) image URL - uploaded after delivery to broker/party
+     */
+    @Column(columnDefinition = "LONGTEXT")
+    private String podImageUrl;
 
 }

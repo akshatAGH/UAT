@@ -201,6 +201,7 @@ public class RetailerService extends BrokerAppBaseService {
         PartialUpdateUtil.updateIfNotNull(retailerDTO.getAssociatedPriceMillForSales(), broker::setAssociatedPriceMillForSales);
         PartialUpdateUtil.updateIfNotNull(retailerDTO.getLatitude(), broker::setLatitude);
         PartialUpdateUtil.updateIfNotNull(retailerDTO.getLongitude(), broker::setLongitude);
+
         if (!StringUtils.hasLength(broker.getProfileImage())) {
             broker.setProfileImage(baseUrl + "/media/retailer.jpeg");
         }
