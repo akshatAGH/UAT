@@ -31,10 +31,4 @@ public class DeliveryLog extends BaseEntity {
     private String inTime;
     private String outTime;
 
-    /**
-     * POD (Proof of Delivery) image URL - uploaded after delivery to broker/party
-     */
-    @Column(columnDefinition = "LONGTEXT")
-    private String podImageUrl;
-
 }
