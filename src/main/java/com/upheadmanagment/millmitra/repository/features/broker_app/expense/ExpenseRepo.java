@@ -41,4 +41,17 @@ public interface ExpenseRepo extends JpaRepository<Expense, Long> {
                 GROUP BY e.expenseStatus
             """)
     List<Object[]> getExpenseSummary(Long userId);
+
+    @Query("""
+                SELECT e FROM Expense e
+                WHERE e.deleted = false
+                AND e.userId = :userId
+                AND e.expenseDate BETWEEN :startDate AND :endDate
+                ORDER BY e.expenseDate DESC
+            """)
+    List<Expense> findByUserIdAndDateRange(
+            @Param("userId") Long userId,
+            @Param("startDate") java.time.LocalDate startDate,
+            @Param("endDate") java.time.LocalDate endDate
+    );
 }

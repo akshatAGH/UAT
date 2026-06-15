@@ -8,6 +8,7 @@ package com.upheadmanagment.millmitra.service.features.broker_app;
 
 import com.upheadmanagment.millmitra.dto.features.broker_app.response.attendance.AttendanceResponse;
 import com.upheadmanagment.millmitra.dto.features.broker_app.response.document.DocumentResponse;
+import com.upheadmanagment.millmitra.dto.features.broker_app.response.expense.ExpenseConfigurationResponse;
 import com.upheadmanagment.millmitra.dto.features.broker_app.response.expense.ExpenseResponse;
 import com.upheadmanagment.millmitra.dto.features.broker_app.response.goal_planning.DailyGoalProductResponse;
 import com.upheadmanagment.millmitra.dto.features.broker_app.response.goal_planning.DailyGoalResponse;
@@ -15,6 +16,7 @@ import com.upheadmanagment.millmitra.dto.features.broker_app.response.goal_plann
 import com.upheadmanagment.millmitra.dto.features.broker_app.response.goal_planning.MonthlyGoalResponse;
 import com.upheadmanagment.millmitra.dto.features.broker_app.response.order.OrderResponse;
 import com.upheadmanagment.millmitra.dto.features.broker_app.response.order.PaymentResponse;
+import com.upheadmanagment.millmitra.dto.features.broker_app.response.plan.MarketPlanResponse;
 import com.upheadmanagment.millmitra.dto.features.broker_app.response.re_assign.FeedbackResponse;
 import com.upheadmanagment.millmitra.dto.features.broker_app.response.re_assign.VisitResponse;
 import com.upheadmanagment.millmitra.dto.features.broker_app.response.route.RoutesResponse;
@@ -26,12 +28,14 @@ import com.upheadmanagment.millmitra.entity.contactmanagement.Customer;
 import com.upheadmanagment.millmitra.entity.features.broker_app.attendance.Attendance;
 import com.upheadmanagment.millmitra.entity.features.broker_app.document.Document;
 import com.upheadmanagment.millmitra.entity.features.broker_app.expense.Expense;
+import com.upheadmanagment.millmitra.entity.features.broker_app.expense.ExpenseConfiguration;
 import com.upheadmanagment.millmitra.entity.features.broker_app.goal_planning.DailyGoal;
 import com.upheadmanagment.millmitra.entity.features.broker_app.goal_planning.DailyGoalProducts;
 import com.upheadmanagment.millmitra.entity.features.broker_app.goal_planning.MonthlyGoal;
 import com.upheadmanagment.millmitra.entity.features.broker_app.goal_planning.MonthlyGoalProductBase;
 import com.upheadmanagment.millmitra.entity.features.broker_app.order.Order;
 import com.upheadmanagment.millmitra.entity.features.broker_app.order.Payment;
+import com.upheadmanagment.millmitra.entity.features.broker_app.plan.MarketPlan;
 import com.upheadmanagment.millmitra.entity.features.broker_app.re_assign.Feedback;
 import com.upheadmanagment.millmitra.entity.features.broker_app.re_assign.Visit;
 import com.upheadmanagment.millmitra.entity.features.broker_app.route.Routes;
@@ -58,6 +62,63 @@ public class BrokerAppBaseService extends BaseService {
     protected ProductBagMappingRepo productBagMappingRepo;
     @Autowired
     private RoutesRepo routesRepo;
+
+    protected MarketPlanResponse mapToDTO(MarketPlan entity) {
+        if (entity == null) {
+            return null;
+        }
+
+        MarketPlanResponse response = modelMapper.map(entity, MarketPlanResponse.class);
+        // Map user details
+        if (entity.getUserId() != null) {
+            userRepo.findByIdAndDeletedFalse(entity.getUserId())
+                    .ifPresent(user -> response.setUser(mapFromUserEntity(user)));
+        }
+        // Map route details
+        if (entity.getRouteId() != null) {
+            routesRepo.findByIdAndDeletedFalse(entity.getRouteId())
+                    .ifPresent(route -> response.setRoute(mapToDTO(route)));
+        }
+        // Map distributor details
+        if (entity.getAssociatedTrader() != null) {
+            customerRepo.findByIdAndDeletedFalse(entity.getAssociatedTrader())
+                    .ifPresent(trader -> response.setDistributor(mapFromCustomerEntityForSales(trader)));
+        }
+        return response;
+    }
+
+    protected MarketPlanResponse mapToDTO(MarketPlan entity, User user) {
+        if (entity == null) {
+            return null;
+        }
+
+        MarketPlanResponse response = modelMapper.map(entity, MarketPlanResponse.class);
+        // Set user if provided
+        if (user != null) {
+            response.setUser(mapFromUserEntity(user));
+        } else if (entity.getUserId() != null) {
+            userRepo.findByIdAndDeletedFalse(entity.getUserId())
+                    .ifPresent(u -> response.setUser(mapFromUserEntity(u)));
+        }
+        // Map route details
+        if (entity.getRouteId() != null) {
+            routesRepo.findByIdAndDeletedFalse(entity.getRouteId())
+                    .ifPresent(route -> response.setRoute(mapToDTO(route)));
+        }
+        // Map distributor details
+        if (entity.getAssociatedTrader() != null) {
+            customerRepo.findByIdAndDeletedFalse(entity.getAssociatedTrader())
+                    .ifPresent(trader -> response.setDistributor(mapFromCustomerEntityForSales(trader)));
+        }
+        return response;
+    }
+
+    protected ExpenseConfigurationResponse mapToDTO(ExpenseConfiguration entity) {
+        if (entity == null) {
+            return null;
+        }
+        return modelMapper.map(entity, ExpenseConfigurationResponse.class);
+    }
 
     protected DocumentResponse mapToDTO(Document document) {
         if (document == null) {
@@ -98,6 +159,11 @@ public class BrokerAppBaseService extends BaseService {
         ExpenseResponse response = modelMapper.map(expense, ExpenseResponse.class);
         if (user != null) {
             response.setUser(super.mapFromUserEntity(user));
+        }
+        // Map route from Routes entity based on routeId
+        if (expense.getRouteId() != null) {
+            routesRepo.findByIdAndDeletedFalse(expense.getRouteId())
+                    .ifPresent(route -> response.setRoute(mapToDTO(route)));
         }
         return response;
     }

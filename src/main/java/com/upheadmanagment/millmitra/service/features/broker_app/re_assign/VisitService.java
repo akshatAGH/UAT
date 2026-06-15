@@ -97,6 +97,7 @@ public class VisitService extends BrokerAppBaseService {
 
         if (request.getVisitToType().equals(VisitPartyType.BROKER))
             request.setVisitToType(VisitPartyType.RETAILER);
+
         // Only fetch customer if visitToType is DISTRIBUTOR or TRADER
         Customer customer = null;
         if (request.getVisitToType() == VisitPartyType.DISTRIBUTOR ||

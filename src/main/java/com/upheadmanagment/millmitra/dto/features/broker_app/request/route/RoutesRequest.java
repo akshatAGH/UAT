@@ -11,8 +11,6 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
-import java.math.BigDecimal;
-
 /**
  * RoutesDTO Data Transfer Object for Routes entity.
  *
@@ -29,8 +27,8 @@ public class RoutesRequest {
     private Long millId;
     private String routeName;
     private String areaCovered;
-    private BigDecimal latitude;
-    private BigDecimal longitude;
+    private Double latitude;
+    private Double longitude;
     private double radiusInKm;
 }
 

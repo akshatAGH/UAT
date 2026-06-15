@@ -176,4 +176,6 @@ public interface BrokerRepo extends JpaRepository<Broker, Long> {
     @Query("SELECT b FROM Broker b WHERE b.salesSupplier = true AND b.retailer = true AND b.deleted = false " +
             "AND (LOWER(b.name) LIKE LOWER(CONCAT('%', :search, '%')) OR b.whatsappNumber LIKE CONCAT('%', :search, '%') OR b.contactNumber LIKE CONCAT('%', :search, '%'))")
     List<Broker> searchAllBySalesSupplierTrueAndRetailerTrueList(@Param("search") String search);
+
+    List<Broker> findAllByAssociatedTraderAndBlockFalseAndSalesSupplierTrueAndRetailerTrueAndDeletedFalse(Long associatedTrader);
 }

@@ -79,4 +79,5 @@ public interface CustomerRepo extends JpaRepository<Customer, Long> {
 
     List<Customer> findAllByIdInAndSalesSupplierTrueAndDeletedFalse(Collection<Long> ids);
 
+    boolean  existsByIdAndDeletedFalse(Long customerId);
 }

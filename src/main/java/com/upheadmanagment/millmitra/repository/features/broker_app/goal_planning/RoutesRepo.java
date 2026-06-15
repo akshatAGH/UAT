@@ -15,7 +15,9 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 /**
  * RoutesRepo repository interface for managing Routes entities.
@@ -26,6 +28,8 @@ import java.util.Optional;
 @Repository
 public interface RoutesRepo extends JpaRepository<Routes, Long> {
     Optional<Routes> findByIdAndDeletedFalse(Long id);
+
+    List<Routes> findAllByDeletedFalse();
 
     // Paginated queries
     @Query("""
@@ -44,4 +48,6 @@ public interface RoutesRepo extends JpaRepository<Routes, Long> {
             @Param("millIds") Collection<Long> millIds,
             @Param("search") String search,
             Pageable pageable);
+
+    List<Routes> findByIdInAndDeletedFalse(Collection<Long> ids);
 }
