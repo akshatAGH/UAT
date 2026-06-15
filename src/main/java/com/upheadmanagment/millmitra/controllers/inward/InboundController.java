@@ -166,9 +166,9 @@ public class InboundController {
         if (date != null) {
             fromDate = date.withHour(0).withMinute(0).withSecond(0);
             toDate = date.withHour(23).withMinute(59).withSecond(59);
-            response.setData(inboundService.getInwardSummery(fromDate, toDate, millIds, order));
+            response.setData(inboundService.getInwardSummery(fromDate, toDate, millIds));
         } else {
-            response.setData(inboundService.getInwardSummery(fromDate, toDate, millIds, order));
+            response.setData(inboundService.getInwardSummery(fromDate, toDate, millIds));
         }
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
