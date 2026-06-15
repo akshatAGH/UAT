@@ -616,6 +616,7 @@ public class DispatchDeliveryService extends BaseService {
         PartialUpdateUtil.updateIfNotNull(dispatchDeliveryDTO.getLoadingCharges(), dispatchDelivery::setLoadingCharges);
         PartialUpdateUtil.updateIfNotNull(dispatchDeliveryDTO.getBiltyNo(), dispatchDelivery::setBiltyNo);
         PartialUpdateUtil.updateIfNotNull(dispatchDeliveryDTO.getTallyVoucherNumber(), dispatchDelivery::setTallyVoucherNumber);
+        PartialUpdateUtil.updateIfNotNull(dispatchDeliveryDTO.getPodImageUrl(), dispatchDelivery::setPodImageUrl);
         if (Objects.nonNull(dispatchDeliveryDTO.getInvoice())) {
             dispatchDelivery.setInvoice(dispatchDeliveryDTO.getInvoice());
         }
@@ -650,6 +651,7 @@ public class DispatchDeliveryService extends BaseService {
                 PartialUpdateUtil.updateIfNotNull(dispatchDeliveryDTO.getLoadingCharges(), dispatchDelivery::setLoadingCharges);
                 PartialUpdateUtil.updateIfNotNull(dispatchDeliveryDTO.getBiltyNo(), dispatchDelivery::setBiltyNo);
                 PartialUpdateUtil.updateIfNotNull(dispatchDeliveryDTO.getTallyVoucherNumber(), dispatchDelivery::setTallyVoucherNumber);
+                PartialUpdateUtil.updateIfNotNull(dispatchDeliveryDTO.getPodImageUrl(), dispatchDelivery::setPodImageUrl);
                 if (Objects.nonNull(dispatchDeliveryDTO.getInvoice())) {
                     dispatchDelivery.setInvoice(dispatchDeliveryDTO.getInvoice());
                 }
@@ -699,27 +701,6 @@ public class DispatchDeliveryService extends BaseService {
             dispatchDeliveryRepo.save(dispatchDelivery);
         }
         dispatchWeightService.createEmptyDispatchWeight(dispatchDelivery.getId());
-    }
-
-    /**
-     * Update POD image URL for a delivery log.
-     *
-     * @param deliveryLogId the delivery log ID
-     * @param podImageUrl the POD image URL
-     * @return updated DeliveryLogDTO
-     * @throws EntityNotFoundException if delivery log not found
-     */
-    @Transactional
-    public DeliveryLogDTO updateDeliveryLogPodImage(Long deliveryLogId, String podImageUrl) throws EntityNotFoundException {
-        DeliveryLog deliveryLog = deliveryLogRepo.findById(deliveryLogId)
-                .orElseThrow(() -> new EntityNotFoundException(
-                    massagesUtil.languageProcess("DispatchDeliveryService.DeliveryLog.Invalid.message")));
-        
-        deliveryLog.setPodImageUrl(podImageUrl);
-        deliveryLog = deliveryLogRepo.save(deliveryLog);
-        
-        log.info("POD image updated for deliveryLogId={}, imageUrl={}", deliveryLogId, podImageUrl);
-        return modelMapper.map(deliveryLog, DeliveryLogDTO.class);
     }
 
     /**

@@ -62,6 +62,12 @@ public class DispatchDelivery extends BaseEntity {
      */
     private String tallyVoucherNumber;
 
+    /**
+     * POD (Proof of Delivery) image URL - uploaded after delivery to broker/party
+     */
+    @Column(columnDefinition = "LONGTEXT")
+    private String podImageUrl;
+
     @Builder.Default
     @Column(nullable = false)
     private boolean hidden = false;

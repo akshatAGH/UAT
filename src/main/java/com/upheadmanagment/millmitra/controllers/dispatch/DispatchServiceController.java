@@ -227,26 +227,4 @@ public class DispatchServiceController {
         response.setMessage(massagesUtil.languageProcess(successMessage, null));
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
-
-    /**
-     * Update POD (Proof of Delivery) image URL for a delivery log.
-     *
-     * @param deliveryLogId the delivery log ID
-     * @param podImageUrl the image URL
-     * @return ResponseEntity with updated DeliveryLogDTO
-     * @throws EntityNotFoundException if delivery log not found
-     * @apiNote {@code PUT /api/v1/mill-mitra/dispatchDeliveryService/pod-image}
-     */
-    @PutMapping("/pod-image") //
-    @TrackFeature("POD_IMAGE_UPDATE")
-    public ResponseEntity<Object> updatePodImage(
-            @RequestParam(value = "delivery_log_id") Long deliveryLogId,
-            @RequestParam(value = "pod_image_url") String podImageUrl
-    ) throws EntityNotFoundException {
-        GlobalResponse<Object> response = new GlobalResponse<>();
-        response.setData(dispatchDeliveryService.updateDeliveryLogPodImage(deliveryLogId, podImageUrl));
-        response.setStatus(HttpStatus.OK.value());
-        response.setMessage(massagesUtil.languageProcess(successMessage, null));
-        return new ResponseEntity<>(response, HttpStatus.OK);
-    }
 }

@@ -25,9 +25,4 @@ public class DeliveryLogDTO extends BaseDTO {
     private String inTime;
     //    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "HH:mm:ss", timezone = "Asia/Kolkata")
     private String outTime;
-
-    /**
-     * POD (Proof of Delivery) image URL - can be uploaded after delivery
-     */
-    private String podImageUrl;
 }
