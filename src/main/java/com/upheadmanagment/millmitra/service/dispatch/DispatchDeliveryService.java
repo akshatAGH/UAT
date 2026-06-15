@@ -616,7 +616,7 @@ public class DispatchDeliveryService extends BaseService {
         PartialUpdateUtil.updateIfNotNull(dispatchDeliveryDTO.getLoadingCharges(), dispatchDelivery::setLoadingCharges);
         PartialUpdateUtil.updateIfNotNull(dispatchDeliveryDTO.getBiltyNo(), dispatchDelivery::setBiltyNo);
         PartialUpdateUtil.updateIfNotNull(dispatchDeliveryDTO.getTallyVoucherNumber(), dispatchDelivery::setTallyVoucherNumber);
-        PartialUpdateUtil.updateIfNotNull(dispatchDeliveryDTO.getPodImageUrl(), dispatchDelivery::setPodImageUrl);
+        PartialUpdateUtil.updateIfNotNull(dispatchDeliveryDTO.getPodImageUrls(), dispatchDelivery::setPodImageUrls);
         if (Objects.nonNull(dispatchDeliveryDTO.getInvoice())) {
             dispatchDelivery.setInvoice(dispatchDeliveryDTO.getInvoice());
         }
@@ -651,7 +651,7 @@ public class DispatchDeliveryService extends BaseService {
                 PartialUpdateUtil.updateIfNotNull(dispatchDeliveryDTO.getLoadingCharges(), dispatchDelivery::setLoadingCharges);
                 PartialUpdateUtil.updateIfNotNull(dispatchDeliveryDTO.getBiltyNo(), dispatchDelivery::setBiltyNo);
                 PartialUpdateUtil.updateIfNotNull(dispatchDeliveryDTO.getTallyVoucherNumber(), dispatchDelivery::setTallyVoucherNumber);
-                PartialUpdateUtil.updateIfNotNull(dispatchDeliveryDTO.getPodImageUrl(), dispatchDelivery::setPodImageUrl);
+                PartialUpdateUtil.updateIfNotNull(dispatchDeliveryDTO.getPodImageUrls(), dispatchDelivery::setPodImageUrls);
                 if (Objects.nonNull(dispatchDeliveryDTO.getInvoice())) {
                     dispatchDelivery.setInvoice(dispatchDeliveryDTO.getInvoice());
                 }
