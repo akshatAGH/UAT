@@ -510,35 +510,43 @@ public class SchedulerService extends BaseService {
 
     /**
      * sendDispatchReport - Sends the dispatch report email.
-     * Generates a CSV report for dispatch deliveries and sends it to users with the dispatch report property enabled.
-     *
-     * @throws Exception If an error occurs during report generation or email sending.
+     * Generates an Excel report for dispatch deliveries and sends it to users with the dispatch report property enabled.
      */
     @DynamicScheduler(SchedulerPropertyEnum.REPORT_SENDING_CRON)
     public void sendDispatchReport() {
         try {
             List<UserForSchedule> userInformation = schedulerRepository.findAllUserIDByDispatchReportTrueAndDeletedFalse();
             if (userInformation.isEmpty()) {
-                log.error("No user found for the scheduler property when send dispatch report.");
+                log.warn("No user found for the scheduler property.");
+                return;
             }
-            userInformation.forEach(user -> {
-                byte[] csvAttachment;
-                try {
-                    csvAttachment = csvReportGenerator.generateDispatchDeliveriesCSV(LocalDateTime.now().withHour(0).withMinute(0).withSecond(0), LocalDateTime.now().withHour(23).withMinute(59).withSecond(59), true, user.millIds().stream().toList());
-                } catch (IOException e) {
-                    throw new RuntimeException(e);
+
+            LocalDateTime startDate = LocalDate.now().atTime(0, 0, 0);
+            LocalDateTime endDate = LocalDate.now().atTime(23, 59, 59);
+            Map<String, Set<Roles>> rolesByEmail = userRepo.findAllUsers().stream()
+                    .collect(Collectors.toMap(UserDetailsWithRoles::email, UserDetailsWithRoles::roles, (left, right) -> left));
+
+            for (UserForSchedule user : userInformation) {
+                if (!StringUtils.hasLength(user.email())) {
+                    continue;
                 }
 
+                List<Long> millIds = csvReportGenerator.resolveSchedulerMillIds(user, rolesByEmail);
+                if (millIds.isEmpty()) {
+                    log.warn("No mills found for dispatch report user {}", user.email());
+                    continue;
+                }
+
+                log.info("Sending dispatch report to {} for mills {}", user.email(), millIds);
                 mailSender.sendReportToMail(
-                        csvAttachment,
-                        "dispatch_report.csv",
+                        csvReportGenerator.buildDispatchReportAttachments(startDate, endDate, millIds),
                         List.of(user.email()),
                         "Dispatch Report for",
                         "Dispatch"
                 );
-            });
+            }
         } catch (Exception e) {
-            log.error("Error sending Inward Report email: ", e);
+            log.error("Error sending Dispatch Report email: ", e);
         }
     }
 

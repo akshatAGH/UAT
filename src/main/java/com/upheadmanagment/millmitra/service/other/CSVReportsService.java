@@ -15,6 +15,7 @@ import com.upheadmanagment.millmitra.dto.request_response.contactmanagement.Cust
 import com.upheadmanagment.millmitra.dto.request_response.contactmanagement.PartyDto;
 import com.upheadmanagment.millmitra.dto.request_response.inward.*;
 import com.upheadmanagment.millmitra.dto.request_response.notification.Attachment;
+import com.upheadmanagment.millmitra.dto.request_response.challan.DeliveryChallanDTO;
 import com.upheadmanagment.millmitra.dto.request_response.dispatch.*;
 import com.upheadmanagment.millmitra.dto.request_response.inventory.*;
 import com.upheadmanagment.millmitra.dto.request_response.inventory.record.InventoryProductSpec;
@@ -22,6 +23,7 @@ import com.upheadmanagment.millmitra.dto.request_response.inward.qc.QualityCheck
 import com.upheadmanagment.millmitra.dto.request_response.production.*;
 import com.upheadmanagment.millmitra.dto.helper.ContainWithPageInformation;
 import com.upheadmanagment.millmitra.dto.request_response.sauda.sales.ProductSaudaResponseDTO;
+import com.upheadmanagment.millmitra.dto.request_response.sauda.sales.PurchaseOrderInformationDTO;
 import com.upheadmanagment.millmitra.dto.request_response.setting.MillDTO;
 import com.upheadmanagment.millmitra.dto.request_response.setting.product.ProductBagMappingDTO;
 import com.upheadmanagment.millmitra.dto.request_response.setting.product.ProductDTO;
@@ -31,6 +33,8 @@ import com.upheadmanagment.millmitra.enums.production.Shift;
 import com.upheadmanagment.millmitra.enums.auth.Roles;
 import com.upheadmanagment.millmitra.enums.purchase.SaudaStatus;
 import com.upheadmanagment.millmitra.enums.sales.DeliveryType;
+import com.upheadmanagment.millmitra.enums.sales.DispatchStatus;
+import com.upheadmanagment.millmitra.enums.sales.DispatchType;
 import com.upheadmanagment.millmitra.enums.sales.ProductResponse;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
@@ -104,6 +108,13 @@ public class CSVReportsService extends BaseService {
     private static final String[] SAUDA_OUTSTANDING_FIXED_COLUMNS = {
             "Sauda Id", "Date", "Party Name", "Broker", "Delivery Type", "Sauda Type",
             "Total Quantity (QUINTAL)", "Dispatched Quantity (QUINTAL)", "Balance Quantity (QUINTAL)"
+    };
+    private static final String[] DISPATCH_REPORT_FIXED_COLUMNS = {
+            "Sr No", "Date", "Sauda Id", "PO Number", "Party Name", "Broker Name",
+            "Delivery Type", "Dispatch Type", "Dispatch Status", "Sender Name",
+            "Vehicle No", "IN Time", "OUT Time", "Transporter", "Challan No",
+            "Loading Charges", "Bill Weight", "Kanta Weight", "Billing Amount",
+            "Tally Voucher No", "Bilty No"
     };
     private static final int SAUDA_OUTSTANDING_PAGE_SIZE = 100;
 
@@ -1217,6 +1228,238 @@ public class CSVReportsService extends BaseService {
             csvPrinter.flush();
             return outputStream.toByteArray();
         }
+    }
+
+    public byte[] generateDispatchReportExcel(LocalDateTime startDate, LocalDateTime endDate, List<Long> millIds)
+            throws IOException {
+        List<DispatchDeliveryDTO> allDispatches = fetchDispatchDeliveriesForReport(startDate, endDate, millIds);
+        try (XSSFWorkbook workbook = new XSSFWorkbook();
+             ByteArrayOutputStream outputStream = new ByteArrayOutputStream()) {
+            Set<String> usedSheetNames = new HashSet<>();
+            for (Long millId : millIds) {
+                XSSFSheet sheet = workbook.createSheet(getMillSheetName(millId, usedSheetNames));
+                List<DispatchDeliveryDTO> millDispatches = allDispatches.stream()
+                        .filter(dispatch -> matchesDispatchReportMill(dispatch, millId))
+                        .toList();
+                writeDispatchReportSheet(sheet, workbook, millDispatches);
+            }
+            workbook.write(outputStream);
+            return outputStream.toByteArray();
+        }
+    }
+
+    public List<Attachment> buildDispatchReportAttachments(LocalDateTime startDate, LocalDateTime endDate,
+                                                           List<Long> millIds) throws IOException {
+        byte[] excelData = generateDispatchReportExcel(startDate, endDate, millIds);
+        String fileName = millIds.size() == 1
+                ? dispatchReportFileName(millIds.get(0))
+                : "dispatch_report.xlsx";
+        return List.of(new Attachment(fileName, EXCEL_CONTENT_TYPE, excelData));
+    }
+
+    private String dispatchReportFileName(Long millId) {
+        return millRepo.findById(millId)
+                .map(mill -> sanitizeReportFileName(mill.getMillName()) + "_dispatch_report.xlsx")
+                .orElse("dispatch_report_mill_" + millId + ".xlsx");
+    }
+
+    private List<DispatchDeliveryDTO> fetchDispatchDeliveriesForReport(LocalDateTime startDate, LocalDateTime endDate,
+                                                                     List<Long> millIds) {
+        List<DispatchDeliveryDTO> dispatches = dispatchDeliveryService.getAllDispatchDeliveriesByDate(
+                startDate, endDate, true, millIds);
+        if (!dispatches.isEmpty()) {
+            return dispatches;
+        }
+        if (millIds == null || millIds.isEmpty()) {
+            return List.of();
+        }
+        log.warn("Dispatch report primary query returned no rows for mills {} between {} and {}. Trying DTO-level mill matching.",
+                millIds, startDate, endDate);
+        return dispatchDeliveryService.getAllDispatchDeliveriesByDateWithoutMillFilter(startDate, endDate).stream()
+                .filter(dispatch -> matchesDispatchReportMill(dispatch, millIds))
+                .toList();
+    }
+
+    private boolean matchesDispatchReportMill(DispatchDeliveryDTO dispatch, Long millId) {
+        return matchesDispatchReportMill(dispatch, List.of(millId));
+    }
+
+    private boolean matchesDispatchReportMill(DispatchDeliveryDTO dispatch, List<Long> millIds) {
+        if (millIds == null || millIds.isEmpty()) {
+            return true;
+        }
+        if (matchesAnyMill(dispatch.getAssociatedMillIds(), millIds)) {
+            return true;
+        }
+        ProductSaudaResponseDTO sauda = dispatch.getProductSaudaResponseDTO();
+        if (sauda == null) {
+            return false;
+        }
+        if (matchesAnyMill(sauda.getAssociatedMillIds(), millIds)) {
+            return true;
+        }
+        PurchaseOrderInformationDTO purchaseOrder = sauda.getPurchaseOrderInformation();
+        return purchaseOrder != null && matchesAnyMill(purchaseOrder.getAssociatedMillIds(), millIds);
+    }
+
+    private void writeDispatchReportSheet(XSSFSheet sheet, XSSFWorkbook workbook, List<DispatchDeliveryDTO> dispatchList)
+            throws IOException {
+        List<String> productSkus = collectDispatchReportProductSkus(dispatchList);
+        DateTimeFormatter dateFormatter = DateTimeFormatter.ofPattern("dd-MM-yyyy");
+
+        XSSFCellStyle headerStyle = workbook.createCellStyle();
+        XSSFFont boldFont = workbook.createFont();
+        boldFont.setBold(true);
+        headerStyle.setFont(boldFont);
+        applyExcelBorder(headerStyle);
+        headerStyle.setAlignment(HorizontalAlignment.CENTER);
+        headerStyle.setVerticalAlignment(VerticalAlignment.CENTER);
+
+        XSSFCellStyle dataStyle = workbook.createCellStyle();
+        applyExcelBorder(dataStyle);
+        dataStyle.setVerticalAlignment(VerticalAlignment.CENTER);
+
+        List<String> headers = new ArrayList<>(Arrays.asList(DISPATCH_REPORT_FIXED_COLUMNS));
+        headers.addAll(productSkus);
+
+        XSSFRow headerRow = sheet.createRow(0);
+        headerRow.setHeight((short) 520);
+        for (int columnIndex = 0; columnIndex < headers.size(); columnIndex++) {
+            XSSFCell cell = headerRow.createCell(columnIndex);
+            cell.setCellValue(headers.get(columnIndex));
+            cell.setCellStyle(headerStyle);
+        }
+
+        AtomicInteger srNo = new AtomicInteger(1);
+        int rowNum = 1;
+        for (DispatchDeliveryDTO dispatch : dispatchList) {
+            List<DeliveryLogDTO> deliveryLogs = Objects.requireNonNullElse(
+                    dispatch.getDeliveryLog(), List.<DeliveryLogDTO>of());
+            if (deliveryLogs.isEmpty()) {
+                writeDispatchReportRow(sheet, rowNum++, dispatch, null, productSkus, dateFormatter,
+                        srNo.getAndIncrement(), dataStyle);
+                continue;
+            }
+            for (DeliveryLogDTO deliveryLog : deliveryLogs) {
+                writeDispatchReportRow(sheet, rowNum++, dispatch, deliveryLog, productSkus, dateFormatter,
+                        srNo.getAndIncrement(), dataStyle);
+            }
+        }
+
+        for (int columnIndex = 0; columnIndex < headers.size(); columnIndex++) {
+            sheet.autoSizeColumn(columnIndex);
+        }
+    }
+
+    private void writeDispatchReportRow(XSSFSheet sheet, int rowNum, DispatchDeliveryDTO dispatch,
+                                        DeliveryLogDTO deliveryLog, List<String> productSkus,
+                                        DateTimeFormatter dateFormatter, int srNo, XSSFCellStyle dataStyle) {
+        ProductSaudaResponseDTO sauda = dispatch.getProductSaudaResponseDTO();
+        PurchaseOrderInformationDTO purchaseOrder = sauda != null ? sauda.getPurchaseOrderInformation() : null;
+
+        XSSFRow row = sheet.createRow(rowNum);
+        createExcelCell(row, 0, String.valueOf(srNo), dataStyle);
+        createExcelCell(row, 1, dispatch.getCreatedAt() != null ? dispatch.getCreatedAt().format(dateFormatter) : "", dataStyle);
+        createExcelCell(row, 2, sauda != null ? Objects.requireNonNullElse(sauda.getProductSaudaId(), "") : "", dataStyle);
+        createExcelCell(row, 3, purchaseOrder != null ? Objects.requireNonNullElse(purchaseOrder.getPurchaseOrderNumber(), "") : "", dataStyle);
+        createExcelCell(row, 4, resolveDispatchPartyName(dispatch, sauda), dataStyle);
+        createExcelCell(row, 5, sauda != null ? Objects.requireNonNullElseGet(sauda.getBroker(), BrokerDTO::new).getName() : "", dataStyle);
+        createExcelCell(row, 6, formatDeliveryTypeForReport(
+                dispatch.getDeliveryType() != null ? dispatch.getDeliveryType()
+                        : sauda != null ? sauda.getDeliveryType() : null), dataStyle);
+        createExcelCell(row, 7, formatDispatchTypeForReport(dispatch.getDispatchType()), dataStyle);
+        createExcelCell(row, 8, formatDispatchStatusForReport(dispatch.getDispatchStatus()), dataStyle);
+        createExcelCell(row, 9, Objects.requireNonNullElse(dispatch.getSenderName(), ""), dataStyle);
+        createExcelCell(row, 10, deliveryLog != null ? Objects.requireNonNullElse(deliveryLog.getTruckName(), "") : "", dataStyle);
+        createExcelCell(row, 11, deliveryLog != null ? Objects.requireNonNullElse(deliveryLog.getInTime(), "") : "", dataStyle);
+        createExcelCell(row, 12, deliveryLog != null ? Objects.requireNonNullElse(deliveryLog.getOutTime(), "") : "", dataStyle);
+        createExcelCell(row, 13, deliveryLog != null ? Objects.requireNonNullElse(deliveryLog.getTransporterName(), "") : "", dataStyle);
+        createExcelCell(row, 14, resolveDispatchChallanNumbers(dispatch, purchaseOrder), dataStyle);
+        createExcelCell(row, 15, formatReportNumber(dispatch.getLoadingCharges()), dataStyle);
+        createExcelCell(row, 16, formatReportNumber(dispatch.getBillWeight()), dataStyle);
+        createExcelCell(row, 17, formatReportNumber(dispatch.getKathaWeight()), dataStyle);
+        createExcelCell(row, 18, purchaseOrder != null ? formatReportNumber(purchaseOrder.getBillingAmount()) : "", dataStyle);
+        createExcelCell(row, 19, Objects.requireNonNullElse(dispatch.getTallyVoucherNumber(), ""), dataStyle);
+        createExcelCell(row, 20, Objects.requireNonNullElse(dispatch.getBiltyNo(), ""), dataStyle);
+
+        Map<String, BigDecimal> productQuantityMap = deliveryLog != null
+                ? Objects.requireNonNullElse(deliveryLog.getDispatchProducts(), List.<DispatchProductsRecordDTO>of()).stream()
+                .collect(Collectors.toMap(
+                        this::resolveDispatchProductSku,
+                        DispatchProductsRecordDTO::getQuantity,
+                        BigDecimal::add,
+                        LinkedHashMap::new
+                ))
+                : Map.of();
+
+        for (int productIndex = 0; productIndex < productSkus.size(); productIndex++) {
+            String sku = productSkus.get(productIndex);
+            BigDecimal quantity = productQuantityMap.getOrDefault(sku, BigDecimal.ZERO);
+            createExcelCell(row, DISPATCH_REPORT_FIXED_COLUMNS.length + productIndex,
+                    quantity.compareTo(BigDecimal.ZERO) > 0 ? formatReportNumber(quantity) : "", dataStyle);
+        }
+    }
+
+    private List<String> collectDispatchReportProductSkus(List<DispatchDeliveryDTO> dispatchList) {
+        Set<String> productSkus = new TreeSet<>(String.CASE_INSENSITIVE_ORDER);
+        for (DispatchDeliveryDTO dispatch : dispatchList) {
+            for (DeliveryLogDTO deliveryLog : Objects.requireNonNullElse(
+                    dispatch.getDeliveryLog(), List.<DeliveryLogDTO>of())) {
+                for (DispatchProductsRecordDTO product : Objects.requireNonNullElse(
+                        deliveryLog.getDispatchProducts(), List.<DispatchProductsRecordDTO>of())) {
+                    String sku = resolveDispatchProductSku(product);
+                    if (StringUtils.hasLength(sku)) {
+                        productSkus.add(sku);
+                    }
+                }
+            }
+        }
+        return new ArrayList<>(productSkus);
+    }
+
+    private String resolveDispatchPartyName(DispatchDeliveryDTO dispatch, ProductSaudaResponseDTO sauda) {
+        if (sauda != null && sauda.getCustomer() != null && StringUtils.hasLength(sauda.getCustomer().getName())) {
+            return sauda.getCustomer().getName();
+        }
+        return Objects.requireNonNullElse(dispatch.getSenderName(), "");
+    }
+
+    private String resolveDispatchChallanNumbers(DispatchDeliveryDTO dispatch, PurchaseOrderInformationDTO purchaseOrder) {
+        if (purchaseOrder != null && purchaseOrder.getChallans() != null && !purchaseOrder.getChallans().isEmpty()) {
+            return purchaseOrder.getChallans().stream()
+                    .map(DeliveryChallanDTO::getChallanNumber)
+                    .filter(StringUtils::hasLength)
+                    .distinct()
+                    .collect(Collectors.joining(", "));
+        }
+        return dispatch.getChallanId() != null ? String.valueOf(dispatch.getChallanId()) : "";
+    }
+
+    private String resolveDispatchProductSku(DispatchProductsRecordDTO product) {
+        if (product.getProduct() != null) {
+            String sku = resolveProductSku(product.getProduct());
+            if (StringUtils.hasLength(sku)) {
+                return sku;
+            }
+        }
+        return Objects.requireNonNullElse(product.getProductName(), "");
+    }
+
+    private String formatDispatchTypeForReport(DispatchType dispatchType) {
+        if (dispatchType == null) {
+            return "";
+        }
+        return switch (dispatchType) {
+            case CASH -> "Cash";
+            case CREDIT -> "Credit";
+        };
+    }
+
+    private String formatDispatchStatusForReport(DispatchStatus dispatchStatus) {
+        if (dispatchStatus == null) {
+            return "";
+        }
+        return dispatchStatus.name().replace('_', ' ');
     }
 
     /**

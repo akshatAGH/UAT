@@ -679,21 +679,68 @@ public class DispatchDeliveryService extends BaseService {
     public List<DispatchDeliveryDTO> getAllDispatchDeliveriesByDate(LocalDateTime fromDate, LocalDateTime toDate, boolean cron, List<Long> millIds) {
         fromDate = Objects.requireNonNullElse(fromDate, LocalDateTime.now()).toLocalDate().atStartOfDay();
         toDate = Objects.requireNonNullElse(toDate, fromDate).toLocalDate().atTime(23, 59, 59);
-        boolean isAdmin = userAuthProvider.getUserDetails().getRoles().contains(Roles.ADMIN.name());
-        List<Long> millId;
-        if (isAdmin) {
-            millId = millRepo.findAllByDeletedFalse().stream().map(Mill::getId).toList();
-        } else if (cron) {
-            millId = millIds;
-        } else {
-            millId = userAuthProvider.getUserDetails().getMills();
-        }
-        String millsJson = objectMapper.writeValueAsString(Objects.requireNonNullElse(millId, List.of()));
 
-        return dispatchDeliveryRepo.findAllByCreatedAtBetweenAndMillIdsInAndDeletedFalse(fromDate, toDate, millsJson)
-                .stream()
+        List<Long> resolvedMillIds;
+        if (cron) {
+            resolvedMillIds = Objects.requireNonNullElse(millIds, List.of());
+        } else {
+            boolean isAdmin = userAuthProvider.getUserDetails().getRoles().contains(Roles.ADMIN.name());
+            if (isAdmin) {
+                resolvedMillIds = millRepo.findAllByDeletedFalse().stream().map(Mill::getId).toList();
+            } else {
+                resolvedMillIds = userAuthProvider.getUserDetails().getMills();
+            }
+        }
+
+        String millsJson = objectMapper.writeValueAsString(Objects.requireNonNullElse(resolvedMillIds, List.of()));
+        List<DispatchDelivery> entities = dispatchDeliveryRepo
+                .findAllByCreatedAtBetweenAndMillIdsInAndDeletedFalse(fromDate, toDate, millsJson);
+
+        if (cron && entities.isEmpty() && resolvedMillIds != null && !resolvedMillIds.isEmpty()) {
+            log.warn("No dispatch deliveries found via mill JSON filter for mills {} between {} and {}. Falling back to date-only query.",
+                    resolvedMillIds, fromDate, toDate);
+            entities = dispatchDeliveryRepo.findAllByCreatedAtBetweenAndDeletedFalse(fromDate, toDate).stream()
+                    .filter(entity -> matchesDispatchDeliveryMill(entity, resolvedMillIds))
+                    .toList();
+        }
+
+        return entities.stream()
                 .map(this::mapFromDispatchDeliveryEntity)
                 .toList();
+    }
+
+    @SneakyThrows
+    public List<DispatchDeliveryDTO> getAllDispatchDeliveriesByDateWithoutMillFilter(LocalDateTime fromDate, LocalDateTime toDate) {
+        fromDate = Objects.requireNonNullElse(fromDate, LocalDateTime.now()).toLocalDate().atStartOfDay();
+        toDate = Objects.requireNonNullElse(toDate, fromDate).toLocalDate().atTime(23, 59, 59);
+        return dispatchDeliveryRepo.findAllByCreatedAtBetweenAndDeletedFalse(fromDate, toDate).stream()
+                .map(this::mapFromDispatchDeliveryEntity)
+                .toList();
+    }
+
+    private boolean matchesDispatchDeliveryMill(DispatchDelivery dispatch, List<Long> millIds) {
+        if (millIds == null || millIds.isEmpty()) {
+            return true;
+        }
+        if (dispatch.getAssociatedMillIds() != null
+                && dispatch.getAssociatedMillIds().stream().anyMatch(millIds::contains)) {
+            return true;
+        }
+        if (dispatch.getProductSaudaResponseId() == null) {
+            return false;
+        }
+        return productSaudaResponseRepo.findById(dispatch.getProductSaudaResponseId())
+                .map(sauda -> {
+                    if (sauda.getAssociatedMillIds() != null
+                            && sauda.getAssociatedMillIds().stream().anyMatch(millIds::contains)) {
+                        return true;
+                    }
+                    return purchaseOrderInformationRepo.findByProductSaudaResponseId(sauda.getId())
+                            .map(poi -> poi.getAssociatedMillIds() != null
+                                    && poi.getAssociatedMillIds().stream().anyMatch(millIds::contains))
+                            .orElse(false);
+                })
+                .orElse(false);
     }
 
     public void initDispatchWeight(DispatchDelivery dispatchDelivery) {

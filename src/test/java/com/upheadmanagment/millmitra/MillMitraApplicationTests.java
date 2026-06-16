@@ -27,7 +27,7 @@ class MillMitraApplicationTests {
 
     @Test
     void testDashboards() {
-        schedulerService.sendSaudaOutstandingReport();
+        schedulerService.sendDispatchReport();
     }
 
     @Test
