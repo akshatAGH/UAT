@@ -39,6 +39,7 @@ import com.upheadmanagment.millmitra.enums.sales.ProductResponse;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.repository.helper.UserForSchedule;
+import com.upheadmanagment.millmitra.repository.inventory.GodownRepo;
 import com.upheadmanagment.millmitra.serializer.BigDecimalFormat;
 import com.upheadmanagment.millmitra.service.BaseService;
 import com.upheadmanagment.millmitra.service.dispatch.DispatchDeliveryService;
@@ -142,6 +143,8 @@ public class CSVReportsService extends BaseService {
     private InventoryService inventoryService;
     @Autowired
     private ObjectMapper objectMapper;
+    @Autowired
+    private GodownRepo godownRepo;
     @Autowired
     private ProductSaudaService productSaudaService;
 
@@ -491,43 +494,97 @@ public class CSVReportsService extends BaseService {
      * @return the generated CSV as a byte array
      * @throws IOException if an I/O error occurs
      */
-    public byte[] generateWheatStockCSV(List<Long> millIds) throws IOException {
-        WheatStockSummeryDTO wheatStockSummary = wheatStockService.getWheatStockSummery(LocalDateTime.now(), millIds);
-        CSVFormat csvFormat = CSVFormat.Builder.create(CSVFormat.DEFAULT)
-                .setHeader("Location", "Opening Stocks", "Receipts", "Total", "Quantity Consumed", "Closing Balance")
-                .build();
+    public byte[] generateWheatStockCSV(List<Long> millIds) throws IOException, JsonProcessingException {
+        LocalDate reportDate = LocalDate.now();
+        return buildWheatStockSummaryReportCsv(millIds, reportDate, reportDate);
+    }
+
+    private byte[] buildWheatStockSummaryReportCsv(List<Long> millIds, LocalDate fromDate, LocalDate toDate)
+            throws IOException, JsonProcessingException {
+        WheatStockRangeReportDTO summary = wheatStockService.getInStockSummaryByDateRange(fromDate, toDate);
+        MonthlyWheatStockSummaryDTO monthlySummary = wheatStockService.getMonthlyWheatStockSummary(
+                toDate.getYear(), toDate.getMonthValue());
+        String location = resolveWheatStockLocation(millIds);
 
         try (ByteArrayOutputStream outputStream = new ByteArrayOutputStream();
              OutputStreamWriter writer = new OutputStreamWriter(outputStream);
-             CSVPrinter csvPrinter = new CSVPrinter(writer, csvFormat)) {
+             CSVPrinter csvPrinter = new CSVPrinter(writer, CSVFormat.DEFAULT)) {
 
-            // Adding the main wheat stock summary
-            WheatStockEntityDTO wheatStock = Objects.requireNonNullElseGet(wheatStockSummary.getWheatStock(), WheatStockEntityDTO::new);
+            csvPrinter.printRecord("DAILY WHEAT STOCK SUMMARY");
             csvPrinter.printRecord(
-                    "Godown",
-                    Objects.requireNonNullElse(wheatStock.getOpening(), BigDecimal.ZERO),
-                    Objects.requireNonNullElse(wheatStock.getReceived(), BigDecimal.ZERO),
-                    Objects.requireNonNullElse(wheatStock.getTotal(), BigDecimal.ZERO),
-                    Objects.requireNonNullElse(wheatStock.getConsumed(), BigDecimal.ZERO),
-                    Objects.requireNonNullElse(wheatStock.getClosing(), BigDecimal.ZERO)
+                    "Date", "Location", "Opening Stocks (KG)", "Receipts (KG)", "Total (KG)",
+                    "Quantity Consumed (KG)", "Adjustment (KG)", "Closing Balance (KG)"
             );
 
-            // Adding product stock statements
-            List<StockStatementDTO> productStocks = Objects.requireNonNullElse(wheatStockSummary.getProductStocks(), List.of());
-            for (StockStatementDTO stock : productStocks) {
+            for (WheatStockRangeDayDTO day : Objects.requireNonNullElse(
+                    summary.getWheatStock(), List.<WheatStockRangeDayDTO>of())) {
                 csvPrinter.printRecord(
-                        Objects.requireNonNullElseGet(stock.getProductBagMapping(), ProductBagMappingDTO::new).getProduct().getProductName(),
-                        Objects.requireNonNullElse(stock.getOpening(), BigDecimal.ZERO),
-                        Objects.requireNonNullElse(stock.getProduction(), BigDecimal.ZERO),
-                        stock.getOpening().add(stock.getProduction()),
-                        Objects.requireNonNullElse(stock.getDispatch(), BigDecimal.ZERO),
-                        Objects.requireNonNullElse(stock.getClosing(), BigDecimal.ZERO)
+                        day.getDate() != null ? day.getDate() : fromDate,
+                        location,
+                        Objects.requireNonNullElse(day.getOpening(), BigDecimal.ZERO),
+                        Objects.requireNonNullElse(day.getReceived(), BigDecimal.ZERO),
+                        Objects.requireNonNullElse(day.getTotal(), BigDecimal.ZERO),
+                        resolveWheatQuantityConsumed(day),
+                        Objects.requireNonNullElse(day.getAdjustment(), BigDecimal.ZERO),
+                        Objects.requireNonNullElse(day.getClosing(), BigDecimal.ZERO)
                 );
             }
+
+            csvPrinter.println();
+            csvPrinter.printRecord("MONTHLY WHEAT STOCK SUMMARY");
+            csvPrinter.printRecord(
+                    "Year", "Month", "Opening Stock (KG)", "Received (KG)", "Total Consumed (KG)",
+                    "Adjustment (KG)", "Moisture Deduction (KG)", "Closing Stock (KG)",
+                    "Production Consumed (KG)", "Manual Consumed (KG)"
+            );
+            csvPrinter.printRecord(
+                    monthlySummary.getYear(),
+                    monthlySummary.getMonthName(),
+                    Objects.requireNonNullElse(monthlySummary.getOpeningStock(), BigDecimal.ZERO),
+                    Objects.requireNonNullElse(monthlySummary.getReceived(), BigDecimal.ZERO),
+                    Objects.requireNonNullElse(monthlySummary.getTotalConsumed(), BigDecimal.ZERO),
+                    Objects.requireNonNullElse(monthlySummary.getAdjustment(), BigDecimal.ZERO),
+                    Objects.requireNonNullElse(monthlySummary.getMoistureDeductionKg(), BigDecimal.ZERO),
+                    Objects.requireNonNullElse(monthlySummary.getClosingStock(), BigDecimal.ZERO),
+                    Objects.requireNonNullElse(monthlySummary.getProductionConsumed(), BigDecimal.ZERO),
+                    Objects.requireNonNullElse(monthlySummary.getManualConsumed(), BigDecimal.ZERO)
+            );
 
             csvPrinter.flush();
             return outputStream.toByteArray();
         }
+    }
+
+    private BigDecimal resolveWheatQuantityConsumed(WheatStockRangeDayDTO day) {
+        return Objects.requireNonNullElse(day.getConsumed(), BigDecimal.ZERO)
+                .add(Objects.requireNonNullElse(day.getProductionConsumed(), BigDecimal.ZERO));
+    }
+
+    private String resolveWheatStockLocation(List<Long> millIds) {
+        List<Long> effectiveMillIds = millIds != null && !millIds.isEmpty()
+                ? millIds
+                : millRepo.findAllMillIds();
+        if (effectiveMillIds.isEmpty()) {
+            return "Godowns";
+        }
+        try {
+            String millJson = objectMapper.writeValueAsString(effectiveMillIds);
+            String godownNames = godownRepo.findAllByDeletedFalseIsActiveTrueAndMillIds(millJson).stream()
+                    .map(godown -> godown.getName())
+                    .filter(StringUtils::hasLength)
+                    .distinct()
+                    .collect(Collectors.joining(", "));
+            if (StringUtils.hasLength(godownNames)) {
+                return godownNames;
+            }
+        } catch (JsonProcessingException e) {
+            log.warn("Unable to resolve godown location for wheat stock report", e);
+        }
+        String millNames = effectiveMillIds.stream()
+                .map(id -> millRepo.findById(id).map(mill -> mill.getMillName()).orElse(null))
+                .filter(StringUtils::hasLength)
+                .collect(Collectors.joining(", "));
+        return StringUtils.hasLength(millNames) ? millNames : "Godowns";
     }
 
     /**
@@ -1923,26 +1980,29 @@ public class CSVReportsService extends BaseService {
     }
 
     public byte[] generateStockSummary(List<Long> millIds) throws JsonProcessingException {
-        LocalDateTime previousDate = LocalDateTime.now().minusDays(1).withHour(0).withMinute(0).withSecond(0);
-        WheatStockSummeryDTO wheatStockEntityDTOS = wheatStockService.getWheatStockSummery(previousDate, millIds);
+        WheatStockRangeSummaryDTO wheatStockSummary = getStockSummaryForDate(LocalDate.now());
 
         CSVFormat csvFormat = CSVFormat.Builder.create(CSVFormat.DEFAULT)
-                .setHeader("Product Name", "Opening", "Production", "Delivery", "Closing")
+                .setHeader("Product Name", "Opening", "Production", "Repackaging", "Dispatch", "Adjustment", "Closing")
                 .build();
 
         try (ByteArrayOutputStream outputStream = new ByteArrayOutputStream();
              OutputStreamWriter writer = new OutputStreamWriter(outputStream);
              CSVPrinter csvPrinter = new CSVPrinter(writer, csvFormat)) {
 
-            // Adding product stock statements
-            List<StockStatementDTO> productStocks = Objects.requireNonNullElse(wheatStockEntityDTOS.getProductStocks(), List.of());
-            for (StockStatementDTO stock : productStocks) {
+            for (ProductStockRangeDTO productStock : Objects.requireNonNullElse(
+                    wheatStockSummary.getProductStocks(), List.<ProductStockRangeDTO>of())) {
+                StockStatementDTO stock = getLastStockEntry(productStock);
+                if (stock == null) {
+                    continue;
+                }
                 csvPrinter.printRecord(
-                        Objects.requireNonNullElseGet(stock.getProductBagMapping(), ProductBagMappingDTO::new).getProduct().getProductSku(),
+                        resolveProductDisplayName(productStock, stock),
                         Objects.requireNonNullElse(stock.getOpening(), BigDecimal.ZERO),
                         Objects.requireNonNullElse(stock.getProduction(), BigDecimal.ZERO),
-                        stock.getOpening().add(stock.getProduction()),
+                        Objects.requireNonNullElse(stock.getRepackagingIn(), BigDecimal.ZERO),
                         Objects.requireNonNullElse(stock.getDispatch(), BigDecimal.ZERO),
+                        Objects.requireNonNullElse(stock.getAdjustment(), BigDecimal.ZERO),
                         Objects.requireNonNullElse(stock.getClosing(), BigDecimal.ZERO)
                 );
             }
@@ -1952,6 +2012,29 @@ public class CSVReportsService extends BaseService {
         } catch (IOException e) {
             throw new RuntimeException(e);
         }
+    }
+
+    private WheatStockRangeSummaryDTO getStockSummaryForDate(LocalDate reportDate) throws JsonProcessingException {
+        return wheatStockService.getWheatStockSummeryByDateRange(reportDate, reportDate);
+    }
+
+    private StockStatementDTO getLastStockEntry(ProductStockRangeDTO productStock) {
+        List<StockStatementDTO> stock = Objects.requireNonNullElse(productStock.getStock(), List.of());
+        return stock.isEmpty() ? null : stock.get(stock.size() - 1);
+    }
+
+    private String resolveProductDisplayName(ProductStockRangeDTO productStock, StockStatementDTO stock) {
+        if (stock.getProductSKU() != null) {
+            return stock.getProductSKU();
+        }
+        ProductBagMappingDTO mapping = productStock.getProductBagMapping();
+        if (mapping != null && mapping.getProductSKU() != null) {
+            return mapping.getProductSKU();
+        }
+        if (mapping != null && mapping.getProduct() != null && mapping.getProduct().getProductSku() != null) {
+            return mapping.getProduct().getProductSku();
+        }
+        return "N/A";
     }
 
     /**

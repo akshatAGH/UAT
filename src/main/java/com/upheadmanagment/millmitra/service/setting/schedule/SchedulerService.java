@@ -602,16 +602,26 @@ public class SchedulerService extends BaseService {
         try {
             List<UserForSchedule> userInformation = schedulerRepository.findAllUserIDByStockSummaryTrueAndDeletedFalse();
             if (userInformation.isEmpty()) {
-                log.error("No user found for the scheduler property when send stock summery report.");
+                log.warn("No user found for the scheduler property when send stock summary report.");
+                return;
             }
-            userInformation.forEach(user -> {
-                byte[] csvAttachment = null;
-                try {
-                    csvAttachment = csvReportGenerator.generateStockSummary(user.millIds().stream().toList());
-                } catch (JsonProcessingException e) {
-                    throw new RuntimeException(e);
+
+            Map<String, Set<Roles>> rolesByEmail = userRepo.findAllUsers().stream()
+                    .collect(Collectors.toMap(UserDetailsWithRoles::email, UserDetailsWithRoles::roles, (left, right) -> left));
+
+            for (UserForSchedule user : userInformation) {
+                if (!StringUtils.hasLength(user.email())) {
+                    continue;
                 }
 
+                List<Long> millIds = csvReportGenerator.resolveSchedulerMillIds(user, rolesByEmail);
+                if (millIds.isEmpty()) {
+                    log.warn("No mills found for stock summary report user {}", user.email());
+                    continue;
+                }
+
+                log.info("Sending stock summary report to {} for mills {}", user.email(), millIds);
+                byte[] csvAttachment = csvReportGenerator.generateStockSummary(millIds);
                 mailSender.sendReportToMail(
                         csvAttachment,
                         "stock_summary_report.csv",
@@ -619,9 +629,9 @@ public class SchedulerService extends BaseService {
                         "Stock Summary Report for",
                         "Stock Summary"
                 );
-            });
+            }
         } catch (Exception e) {
-            log.error("Error sending Inward Report email: ", e);
+            log.error("Error sending Stock Summary Report email: ", e);
         }
     }
 
@@ -669,15 +679,26 @@ public class SchedulerService extends BaseService {
         try {
             List<UserForSchedule> userInformation = schedulerRepository.findAllUserIDByWheatStockReportTrueAndDeletedFalse();
             if (userInformation.isEmpty()) {
-                log.error("No user found for the scheduler property when send wheat stock reort.");
+                log.warn("No user found for the scheduler property when send wheat stock report.");
+                return;
             }
-            userInformation.forEach(user -> {
-                byte[] csvAttachment;
-                try {
-                    csvAttachment = csvReportGenerator.generateWheatStockCSV(user.millIds().stream().toList());
-                } catch (IOException e) {
-                    throw new RuntimeException(e);
+
+            Map<String, Set<Roles>> rolesByEmail = userRepo.findAllUsers().stream()
+                    .collect(Collectors.toMap(UserDetailsWithRoles::email, UserDetailsWithRoles::roles, (left, right) -> left));
+
+            for (UserForSchedule user : userInformation) {
+                if (!StringUtils.hasLength(user.email())) {
+                    continue;
                 }
+
+                List<Long> millIds = csvReportGenerator.resolveSchedulerMillIds(user, rolesByEmail);
+                if (millIds.isEmpty()) {
+                    log.warn("No mills found for wheat stock report user {}", user.email());
+                    continue;
+                }
+
+                log.info("Sending wheat stock report to {} for mills {}", user.email(), millIds);
+                byte[] csvAttachment = csvReportGenerator.generateWheatStockCSV(millIds);
                 mailSender.sendReportToMail(
                         csvAttachment,
                         "wheat_stock_report.csv",
@@ -685,9 +706,9 @@ public class SchedulerService extends BaseService {
                         "Wheat Stock Report for",
                         "Wheat Stock"
                 );
-            });
+            }
         } catch (Exception e) {
-            log.error("Error sending Inward Report email: ", e);
+            log.error("Error sending Wheat Stock Report email: ", e);
         }
     }
 
@@ -777,6 +798,4 @@ public class SchedulerService extends BaseService {
                 )
         );
     }
-
-
 }
