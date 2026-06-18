@@ -7,6 +7,7 @@
 package com.upheadmanagment.millmitra.dto.features.broker_app.response.expense;
 
 import com.upheadmanagment.millmitra.dto.request_response.BaseDTO;
+import com.upheadmanagment.millmitra.dto.request_response.auth.UserDTO;
 import lombok.*;
 
 import java.math.BigDecimal;
@@ -25,5 +26,6 @@ public class ExpenseConfigurationResponse extends BaseDTO {
     private String userName;
     private BigDecimal ratePerKm;
     private BigDecimal dailyAllowance;
+    private UserDTO user;
 }
 

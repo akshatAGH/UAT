@@ -113,11 +113,19 @@ public class BrokerAppBaseService extends BaseService {
         return response;
     }
 
-    protected ExpenseConfigurationResponse mapToDTO(ExpenseConfiguration entity) {
+    protected ExpenseConfigurationResponse mapToDTO(ExpenseConfiguration entity, User user) {
         if (entity == null) {
             return null;
         }
-        return modelMapper.map(entity, ExpenseConfigurationResponse.class);
+        ExpenseConfigurationResponse response = modelMapper.map(entity, ExpenseConfigurationResponse.class);
+        // Set user if provided
+        if (user != null) {
+            response.setUser(mapFromUserEntity(user));
+        } else if (entity.getUserId() != null) {
+            userRepo.findByIdAndDeletedFalse(entity.getUserId())
+                    .ifPresent(u -> response.setUser(mapFromUserEntity(u)));
+        }
+        return response;
     }
 
     protected DocumentResponse mapToDTO(Document document) {

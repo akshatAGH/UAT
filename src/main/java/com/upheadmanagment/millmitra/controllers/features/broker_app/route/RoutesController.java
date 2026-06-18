@@ -119,7 +119,7 @@ public class RoutesController implements BaseController {
     @GetMapping("/retailer-count")
     public ResponseEntity<GlobalResponse<RetailerCountResponse>> getRetailerCount(
             @RequestParam Long routeId,
-            @RequestParam Long customerId) throws AppException {
+            @RequestParam Long customerId) {
         GlobalResponse<RetailerCountResponse> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));

@@ -45,7 +45,7 @@ public class ExpenseConfigurationService extends BrokerAppBaseService {
 
         ExpenseConfiguration entity = modelMapper.map(request, ExpenseConfiguration.class);
         ExpenseConfiguration saved = expenseConfigurationRepo.save(entity);
-        return mapToDTO(saved);
+        return mapToDTO(saved, null);
     }
 
     /**
@@ -62,7 +62,7 @@ public class ExpenseConfigurationService extends BrokerAppBaseService {
         entity.setUpdatedAt(LocalDateTime.now());
         entity.setUpdatedBy(userAuthProvider.getUser().getId());
         ExpenseConfiguration updated = expenseConfigurationRepo.save(entity);
-        return mapToDTO(updated);
+        return mapToDTO(updated, null);
     }
 
     /**
@@ -72,7 +72,7 @@ public class ExpenseConfigurationService extends BrokerAppBaseService {
         ExpenseConfiguration config = expenseConfigurationRepo.findByUserIdAndDeletedFalse(userId)
                 .orElseThrow(() -> new EntityNotFoundException(
                         massagesUtil.languageProcess("expense.config.notFound.message", null)));
-        return mapToDTO(config);
+        return mapToDTO(config, null);
     }
 
     /**
@@ -82,7 +82,7 @@ public class ExpenseConfigurationService extends BrokerAppBaseService {
         ExpenseConfiguration config = expenseConfigurationRepo.findByIdAndDeletedFalse(configId)
                 .orElseThrow(() -> new EntityNotFoundException(
                         massagesUtil.languageProcess("global.entity.notFound.message", null)));
-        return mapToDTO(config);
+        return mapToDTO(config, null);
     }
 
     /**
@@ -91,7 +91,7 @@ public class ExpenseConfigurationService extends BrokerAppBaseService {
     public List<ExpenseConfigurationResponse> getAllConfigurations() {
         List<ExpenseConfiguration> configs = expenseConfigurationRepo.findAllByDeletedFalse();
         return configs.stream()
-                .map(this::mapToDTO)
+                .map(config -> mapToDTO(config, null))
                 .collect(Collectors.toList());
     }
 
