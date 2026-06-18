@@ -24,6 +24,7 @@ import com.upheadmanagment.millmitra.security.auth.UserAuthProvider;
 import com.upheadmanagment.millmitra.service.features.broker_app.BrokerAppBaseService;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import com.upheadmanagment.millmitra.utils.PartialUpdateUtil;
+import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
@@ -205,19 +206,18 @@ public class RoutesService extends BrokerAppBaseService {
      * @param routeId    The ID of the route.
      * @param customerId The ID of the customer/distributor.
      * @return RetailerCountResponse containing the route, customer, and retailer count.
-     * @throws AppException If the route is not found.
      */
-    public RetailerCountResponse getRetailerCountInRoute(Long routeId, Long customerId) throws AppException {
+    public RetailerCountResponse getRetailerCountInRoute(Long routeId, Long customerId) {
         Routes route = routesRepo.findByIdAndDeletedFalse(routeId)
                 .orElseThrow(() -> {
                     log.error("Route with id {} not found when fetching retailer count", routeId);
-                    return new AppException(massagesUtil.languageProcess("global.entity.not.found.message", null));
+                    return new EntityNotFoundException(massagesUtil.languageProcess("global.entity.not.found.message", null));
                 });
 
         // Validate customer/distributor exists
         if (!customerRepo.existsByIdAndDeletedFalse(customerId)) {
             log.error("Customer with id {} not found when fetching retailer count", customerId);
-            throw new AppException(massagesUtil.languageProcess("global.entity.not.found.message", null));
+            throw new EntityNotFoundException(massagesUtil.languageProcess("global.entity.not.found.message", null));
         }
 
         // Fetch all active retailers (sales suppliers who are retailers) associated with the given customer
