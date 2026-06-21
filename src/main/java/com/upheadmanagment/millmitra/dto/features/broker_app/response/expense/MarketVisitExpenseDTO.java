@@ -44,15 +44,15 @@ public class MarketVisitExpenseDTO {
     /** Distance travelled in kilometres */
     private Integer kms;
 
-    /** Reimbursement rate per kilometre */
+    /** Reimbursement rate per kilometre (derived as total ÷ kms) */
     private BigDecimal ratePerKm;
 
-    /** Travel reimbursement total  =  kms × ratePerKm */
+    /** Travel reimbursement total = sum of all expense amounts for the day */
     private BigDecimal total;
 
     /** Daily Allowance (DA) for the visit */
     private BigDecimal dailyAllowance;
 
-    /** Grand total for the day  =  total + dailyAllowance */
+    /** Grand total for the day = total + dailyAllowance */
     private BigDecimal grandTotal;
 }

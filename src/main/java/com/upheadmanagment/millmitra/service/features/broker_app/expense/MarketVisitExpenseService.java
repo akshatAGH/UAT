@@ -70,11 +70,16 @@ public class MarketVisitExpenseService extends BrokerAppBaseService {
                 .filter(a -> a.getAttendanceDate() != null)
                 .collect(Collectors.toMap(Attendance::getAttendanceDate, a -> a, (a1, a2) -> a1));
 
-        // Map expense records by date for O(1) lookup - now includes all expenses with valid dates
-        Map<LocalDate, Expense> expenseByDate = allExpenses.stream()
+        // Group all expenses by date for total amount calculation
+        Map<LocalDate, List<Expense>> expensesByDate = allExpenses.stream()
+                .filter(exp -> exp.getExpenseDate() != null)
+                .collect(Collectors.groupingBy(Expense::getExpenseDate));
+
+        // Map travel expense by date for kms, mode of travel, and route lookup
+        Map<LocalDate, Expense> travelExpenseByDate = allExpenses.stream()
                 .filter(exp -> exp.getExpenseType() != null && exp.getExpenseType() == ExpenseType.TRAVEL_CONVEYANCE && exp.getExpenseDate() != null)
                 .collect(Collectors.toMap(Expense::getExpenseDate, e -> e, (e1, e2) -> {
-                    // If multiple expenses on same date, prefer the one with valid kms
+                    // If multiple travel expenses on same date, prefer the one with valid kms
                     if (e1.getKms() != null && e1.getKms() > 0) {
                         return e1;
                     }
@@ -108,7 +113,8 @@ public class MarketVisitExpenseService extends BrokerAppBaseService {
         LocalDate currentDate = from;
         while (!currentDate.isAfter(to)) {
             Attendance attendance = attendanceByDate.get(currentDate);
-            Expense expense = expenseByDate.get(currentDate);
+            Expense travelExpense = travelExpenseByDate.get(currentDate);
+            List<Expense> dayExpenses = expensesByDate.getOrDefault(currentDate, List.of());
             List<Visit> dayVisits = visitsByDate.getOrDefault(currentDate, new ArrayList<>());
 
             // Only create entry if there's attendance record (most important) or visits with expense
@@ -154,8 +160,8 @@ public class MarketVisitExpenseService extends BrokerAppBaseService {
                 // Use the expense's auto-resolved routeId if available
                 Routes selectedRoute = null;
 
-                if (expense != null && expense.getRouteId() != null) {
-                    selectedRoute = routesMap.get(expense.getRouteId());
+                if (travelExpense != null && travelExpense.getRouteId() != null) {
+                    selectedRoute = routesMap.get(travelExpense.getRouteId());
                 }
 
                 // Set the route DTO if a route was found
@@ -165,46 +171,40 @@ public class MarketVisitExpenseService extends BrokerAppBaseService {
                     log.debug("Added route for date: {}, routeName: {}", currentDate, selectedRoute.getRouteName());
                 }
 
-                // 4. Set mode of travel and kms from Expense
-                if (expense != null) {
-                    // Convert ModeOfTravel enum to String
-                    if (expense.getModeOfTravel() != null) {
-                        dto.setModeOfTravel(expense.getModeOfTravel().name());
+                // 4. Set mode of travel and kms from travel expense
+                if (travelExpense != null) {
+                    if (travelExpense.getModeOfTravel() != null) {
+                        dto.setModeOfTravel(travelExpense.getModeOfTravel().name());
                     }
-                    if (expense.getKms() != null) {
-                        dto.setKms(expense.getKms());
+                    if (travelExpense.getKms() != null) {
+                        dto.setKms(travelExpense.getKms());
                     }
                 }
 
-                // 5. Set rate/km and calculate totals from ExpenseConfiguration
-                if (config.getRatePerKm() != null) {
-                    dto.setRatePerKm(config.getRatePerKm());
+                // 5. Total = sum of all expenses created on this day
+                BigDecimal dayExpenseTotal = dayExpenses.stream()
+                        .map(Expense::getAmount)
+                        .filter(Objects::nonNull)
+                        .reduce(BigDecimal.ZERO, BigDecimal::add)
+                        .setScale(2, RoundingMode.HALF_UP);
+                dto.setTotal(dayExpenseTotal);
 
-                    // Calculate travel reimbursement: kms × ratePerKm
-                    if (dto.getKms() != null && dto.getKms() > 0) {
-                        BigDecimal travelTotal = BigDecimal.valueOf(dto.getKms())
-                                .multiply(config.getRatePerKm())
-                                .setScale(2, RoundingMode.HALF_UP);
-                        dto.setTotal(travelTotal);
-                    } else {
-                        dto.setTotal(BigDecimal.ZERO);
-                    }
+                // Rate/KM = total expense ÷ kms (derived from actual claims, not config)
+                if (dto.getKms() != null && dto.getKms() > 0 && dayExpenseTotal.compareTo(BigDecimal.ZERO) > 0) {
+                    dto.setRatePerKm(dayExpenseTotal.divide(
+                            BigDecimal.valueOf(dto.getKms()), 2, RoundingMode.HALF_UP));
                 } else {
-                    // Default total to zero if no rate configured
-                    dto.setTotal(BigDecimal.ZERO);
+                    dto.setRatePerKm(BigDecimal.ZERO);
                 }
 
-                // Set daily allowance from ExpenseConfiguration
+                // Daily allowance from ExpenseConfiguration; grand total = expense total + DA
                 if (config.getDailyAllowance() != null) {
                     dto.setDailyAllowance(config.getDailyAllowance());
-
-                    // Calculate grand total: travel total + daily allowance
-                    BigDecimal travelTotal = dto.getTotal() != null ? dto.getTotal() : BigDecimal.ZERO;
-                    BigDecimal grandTotal = travelTotal.add(config.getDailyAllowance())
+                    BigDecimal grandTotal = dayExpenseTotal.add(config.getDailyAllowance())
                             .setScale(2, RoundingMode.HALF_UP);
                     dto.setGrandTotal(grandTotal);
                 } else {
-                    dto.setGrandTotal(dto.getTotal() != null ? dto.getTotal() : BigDecimal.ZERO);
+                    dto.setGrandTotal(dayExpenseTotal);
                 }
 
                 reportList.add(dto);
