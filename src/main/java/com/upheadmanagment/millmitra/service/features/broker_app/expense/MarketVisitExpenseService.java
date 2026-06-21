@@ -70,21 +70,10 @@ public class MarketVisitExpenseService extends BrokerAppBaseService {
                 .filter(a -> a.getAttendanceDate() != null)
                 .collect(Collectors.toMap(Attendance::getAttendanceDate, a -> a, (a1, a2) -> a1));
 
-        // Group all expenses by date for total amount calculation
+        // Group all expenses by date for total amount and travel kms calculation
         Map<LocalDate, List<Expense>> expensesByDate = allExpenses.stream()
                 .filter(exp -> exp.getExpenseDate() != null)
                 .collect(Collectors.groupingBy(Expense::getExpenseDate));
-
-        // Map travel expense by date for kms, mode of travel, and route lookup
-        Map<LocalDate, Expense> travelExpenseByDate = allExpenses.stream()
-                .filter(exp -> exp.getExpenseType() != null && exp.getExpenseType() == ExpenseType.TRAVEL_CONVEYANCE && exp.getExpenseDate() != null)
-                .collect(Collectors.toMap(Expense::getExpenseDate, e -> e, (e1, e2) -> {
-                    // If multiple travel expenses on same date, prefer the one with valid kms
-                    if (e1.getKms() != null && e1.getKms() > 0) {
-                        return e1;
-                    }
-                    return e2;
-                }));
 
         // Group visits by date for O(1) lookup
         Map<LocalDate, List<Visit>> visitsByDate = visits.stream()
@@ -113,8 +102,10 @@ public class MarketVisitExpenseService extends BrokerAppBaseService {
         LocalDate currentDate = from;
         while (!currentDate.isAfter(to)) {
             Attendance attendance = attendanceByDate.get(currentDate);
-            Expense travelExpense = travelExpenseByDate.get(currentDate);
             List<Expense> dayExpenses = expensesByDate.getOrDefault(currentDate, List.of());
+            List<Expense> dayTravelExpenses = dayExpenses.stream()
+                    .filter(exp -> exp.getExpenseType() == ExpenseType.TRAVEL_CONVEYANCE)
+                    .toList();
             List<Visit> dayVisits = visitsByDate.getOrDefault(currentDate, new ArrayList<>());
 
             // Only create entry if there's attendance record (most important) or visits with expense
@@ -156,12 +147,15 @@ public class MarketVisitExpenseService extends BrokerAppBaseService {
                     dto.setVisitHours(String.format("%02d:%02d", hours, minutes));
                 }
 
-                // 3. Set route from expense details
-                // Use the expense's auto-resolved routeId if available
-                Routes selectedRoute = null;
+                // 3. Set route from travel expense details
+                Expense primaryTravelExpense = dayTravelExpenses.stream()
+                        .filter(e -> e.getKms() != null && e.getKms() > 0)
+                        .findFirst()
+                        .orElse(dayTravelExpenses.isEmpty() ? null : dayTravelExpenses.get(0));
 
-                if (travelExpense != null && travelExpense.getRouteId() != null) {
-                    selectedRoute = routesMap.get(travelExpense.getRouteId());
+                Routes selectedRoute = null;
+                if (primaryTravelExpense != null && primaryTravelExpense.getRouteId() != null) {
+                    selectedRoute = routesMap.get(primaryTravelExpense.getRouteId());
                 }
 
                 // Set the route DTO if a route was found
@@ -171,17 +165,21 @@ public class MarketVisitExpenseService extends BrokerAppBaseService {
                     log.debug("Added route for date: {}, routeName: {}", currentDate, selectedRoute.getRouteName());
                 }
 
-                // 4. Set mode of travel and kms from travel expense
-                if (travelExpense != null) {
-                    if (travelExpense.getModeOfTravel() != null) {
-                        dto.setModeOfTravel(travelExpense.getModeOfTravel().name());
-                    }
-                    if (travelExpense.getKms() != null) {
-                        dto.setKms(travelExpense.getKms());
-                    }
+                // 4. Set mode of travel and total kms from all travel expenses for the day
+                if (primaryTravelExpense != null && primaryTravelExpense.getModeOfTravel() != null) {
+                    dto.setModeOfTravel(primaryTravelExpense.getModeOfTravel().name());
                 }
 
-                // 5. Total = sum of all expenses created on this day
+                int totalKms = dayTravelExpenses.stream()
+                        .map(Expense::getKms)
+                        .filter(Objects::nonNull)
+                        .mapToInt(Integer::intValue)
+                        .sum();
+                if (totalKms > 0) {
+                    dto.setKms(totalKms);
+                }
+
+                // 5. Total = sum of all expense amounts created on this day
                 BigDecimal dayExpenseTotal = dayExpenses.stream()
                         .map(Expense::getAmount)
                         .filter(Objects::nonNull)
@@ -189,10 +187,10 @@ public class MarketVisitExpenseService extends BrokerAppBaseService {
                         .setScale(2, RoundingMode.HALF_UP);
                 dto.setTotal(dayExpenseTotal);
 
-                // Rate/KM = total expense ÷ kms (derived from actual claims, not config)
-                if (dto.getKms() != null && dto.getKms() > 0 && dayExpenseTotal.compareTo(BigDecimal.ZERO) > 0) {
+                // Rate/KM = total expense amount ÷ total travel kms
+                if (totalKms > 0 && dayExpenseTotal.compareTo(BigDecimal.ZERO) > 0) {
                     dto.setRatePerKm(dayExpenseTotal.divide(
-                            BigDecimal.valueOf(dto.getKms()), 2, RoundingMode.HALF_UP));
+                            BigDecimal.valueOf(totalKms), 2, RoundingMode.HALF_UP));
                 } else {
                     dto.setRatePerKm(BigDecimal.ZERO);
                 }
