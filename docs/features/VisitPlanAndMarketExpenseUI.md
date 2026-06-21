@@ -81,7 +81,8 @@ flowchart TB
 - Attendance (check-in / check-out)
 - Visits (visit hours, market hours)
 - `TRAVEL_CONVEYANCE` expense (kms, mode of travel, route)
-- Expense configuration (`ratePerKm`, `dailyAllowance`)
+- All expense amounts for the day (summed into `total`)
+- Expense configuration (`dailyAllowance` only; `ratePerKm` is derived as `total ÷ kms`)
 
 A day appears in the report only when attendance has check-in or check-out for that date.
 
@@ -276,8 +277,8 @@ GET /api/v2/mill-mitra/features/expense/market-visit-expense-summary
 | `route` | `RoutesResponse` | From travel expense route |
 | `modeOfTravel` | String | Enum name e.g. `TWO_WHEELER` |
 | `kms` | Integer | From `TRAVEL_CONVEYANCE` expense |
-| `ratePerKm` | Decimal | From expense config |
-| `total` | Decimal | `kms × ratePerKm` |
+| `ratePerKm` | Decimal | `total ÷ kms` (derived from actual expense claims) |
+| `total` | Decimal | Sum of all expense amounts for that date |
 | `dailyAllowance` | Decimal | From expense config |
 | `grandTotal` | Decimal | `total + dailyAllowance` |
 
