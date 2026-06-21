@@ -276,7 +276,7 @@ GET /api/v2/mill-mitra/features/expense/market-visit-expense-summary
 | `visitHours` | String | e.g. `"05:45"` (sum of all visits) |
 | `route` | `RoutesResponse` | From travel expense route |
 | `modeOfTravel` | String | Enum name e.g. `TWO_WHEELER` |
-| `kms` | Integer | From `TRAVEL_CONVEYANCE` expense |
+| `kms` | Integer | Sum of `kms` from all `TRAVEL_CONVEYANCE` expenses for that date |
 | `ratePerKm` | Decimal | `total ÷ kms` (derived from actual expense claims) |
 | `total` | Decimal | Sum of all expense amounts for that date |
 | `dailyAllowance` | Decimal | From expense config |
