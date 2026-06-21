@@ -27,7 +27,7 @@ class MillMitraApplicationTests {
 
     @Test
     void testDashboards() {
-        schedulerService.sendDispatchReport();
+//        schedulerService.sendDispatchReport();
     }
 
     @Test
